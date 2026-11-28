@@ -94,6 +94,13 @@
     overscroll-behavior: contain;
 }
 
+/* The overview, then the advanced stats under it. */
+.railStack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
 /* ── Add button ──────────────────────────────────────────────── */
 /* One button, every width. Below 768px it is the icon alone at a 44px
    target; the label appears when there is room for it. */

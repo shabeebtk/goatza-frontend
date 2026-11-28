@@ -173,6 +173,14 @@ function buildSheetSections(
           icon: "mdi:account-group-outline",
           iconActive: "mdi:account-group",
         },
+        // Any member may open it; its actions are for billing.manage.
+        {
+          id: "billing",
+          label: "Billing",
+          href: `${base}/billing`,
+          icon: "mdi:credit-card-outline",
+          iconActive: "mdi:credit-card",
+        },
         // Only for someone who may see the squads (squads.view), never by role.
         ...(canViewSquads
           ? [
@@ -520,6 +528,7 @@ export default function OrgNav({ orgId }: { orgId: string }) {
     : null
   const networkActive = !!networkHref && pathname.startsWith(networkHref)
   const membersHref = `${orgBase(orgId)}/members`
+  const billingHref = `${orgBase(orgId)}/billing`
   const squadsHref = `${orgBase(orgId)}/squads`
   const pageHref = `${orgBase(orgId)}/page`
   const pageActive = pathname === pageHref || pathname.startsWith(`${pageHref}/`)
@@ -573,6 +582,14 @@ export default function OrgNav({ orgId }: { orgId: string }) {
       href: membersHref,
       icon: "mdi:account-group-outline",
       active: pathname === membersHref || pathname.startsWith(`${membersHref}/`),
+    },
+    {
+      kind: "link",
+      id: "billing",
+      label: "Billing",
+      href: billingHref,
+      icon: "mdi:credit-card-outline",
+      active: pathname === billingHref || pathname.startsWith(`${billingHref}/`),
     },
     {
       kind: "link",

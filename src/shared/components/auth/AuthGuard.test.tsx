@@ -50,6 +50,9 @@ vi.mock("@/features/onboarding/components/OnboardingGate", () => ({
 vi.mock("@/features/legal/components/LegalConsentGate", () => ({
   default: () => null,
 }))
+vi.mock("@/features/plans/components/UpgradeSheet/UpgradeSheetGate", () => ({
+  default: () => <span data-testid="upgrade-sheet-gate" />,
+}))
 
 function setLocation(pathname: string, search = "") {
   nav.pathname = pathname
@@ -166,5 +169,7 @@ describe("AuthGuard", () => {
     expect(screen.getByText("protected")).toBeTruthy()
     expect(nav.replace).not.toHaveBeenCalled()
     expect(nav.push).not.toHaveBeenCalled()
+    // One upgrade sheet for every screen under here.
+    expect(screen.getAllByTestId("upgrade-sheet-gate")).toHaveLength(1)
   })
 })

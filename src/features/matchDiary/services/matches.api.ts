@@ -27,6 +27,7 @@ import { getApiErrorMessage } from "@/core/api/getApiErrorMessage"
 import {
     matchDiarySettingsSchema,
     matchEntrySchema,
+    matchInsightsSchema,
     matchListSchema,
     matchStatFieldListSchema,
     matchSummarySchema,
@@ -35,6 +36,7 @@ import {
     type MatchDiarySettings,
     type MatchEntry,
     type MatchEntryFormValues,
+    type MatchInsights,
     type MatchList,
     type MatchResult,
     type MatchStatFieldList,
@@ -270,6 +272,55 @@ export const fetchPlayerMatchSummaryApi = async (
         }
     )
     return playerMatchSummarySchema.parse(res.data.data)
+}
+
+/**
+ * Advanced stats (Pro: person.match_stats), as the PERSON: the diary is theirs
+ * whichever account they are switched to. Locked is a 200 with the count only.
+ * No `season` reads as every season, the same as the page with no year picked.
+ */
+export const fetchMatchInsightsApi = async (params: {
+    season?: number
+    sport_id?: string
+} = {}): Promise<MatchInsights> => {
+    const res = await api.get(`${BASE}/insights`, {
+        actor: { type: "user" },
+        params: {
+            season: params.season ?? "all",
+            ...(params.sport_id ? { sport_id: params.sport_id } : {}),
+        },
+    })
+    return matchInsightsSchema.parse(res.data.data)
+}
+
+/** How far the lookup below pages before giving up. 10 × 50 is a long season. */
+const LOOKUP_PAGE_SIZE = 50
+const LOOKUP_MAX_PAGES = 10
+
+/**
+ * One PLAYED match by id, for an advanced-stats "Best" link whose row the page
+ * has not loaded. There is no single-match endpoint, so this pages the diary
+ * list narrowed to that match's year (and sport) until it finds it. Null when
+ * it is gone.
+ */
+export const findPlayedMatchApi = async (params: {
+    matchId: string
+    year: number
+    sportId?: string
+}): Promise<MatchEntry | null> => {
+    for (let page = 0; page < LOOKUP_MAX_PAGES; page += 1) {
+        const list = await fetchMatchesApi({
+            status: "played",
+            year: params.year,
+            sport_id: params.sportId,
+            limit: LOOKUP_PAGE_SIZE,
+            offset: page * LOOKUP_PAGE_SIZE,
+        })
+        const found = list.results.find((entry) => entry.id === params.matchId)
+        if (found) return found
+        if ((page + 1) * LOOKUP_PAGE_SIZE >= list.count) return null
+    }
+    return null
 }
 
 /** The stats a player can log for one sport — what the quick-add form is built from. */

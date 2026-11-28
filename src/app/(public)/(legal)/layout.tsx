@@ -1,5 +1,8 @@
 /**
- * The reading container for the four legal documents.
+ * The reading container for the four legal documents, and for the pages a
+ * payment provider checks beside them: the two payment policies
+ * (/refund-policy, /shipping-policy), /about and /contact. Those four are NOT
+ * part of the consent-versioned legal set; they only share the page.
  *
  * A route group, so it adds this layout without adding a URL segment — the
  * pages stay at /terms, /privacy, /guidelines and /safety, which is where the

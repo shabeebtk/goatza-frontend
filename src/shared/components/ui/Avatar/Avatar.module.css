@@ -47,3 +47,28 @@
   border-radius: 50%;
   border: 2px solid var(--color-surface);
 }
+
+/* Goatza Pro. The badge straddles the bottom edge, so the circle stops clipping
+   and the picture is rounded itself. */
+.avatarPro {
+  overflow: visible;
+}
+
+.avatarPro .avatarImg {
+  border-radius: 50%;
+}
+
+.avatarProBadge {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 45%);
+  /* A ring in the surface's colour, so it reads on any photo. */
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+/* The bottom edge is the badge's: the online dot moves to the top. */
+.avatarPro .avatarBadge {
+  top: 1px;
+  bottom: auto;
+}

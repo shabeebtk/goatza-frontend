@@ -60,6 +60,9 @@ const NOTIF_ICON: Record<NotificationType, string> = {
   org_role_changed: "mdi:account-convert-outline",
   org_owner_changed: "mdi:shield-account-outline",
   enquiry_received: "mdi:inbox-arrow-down-outline",
+  enquiry_follow_up: "mdi:bell-ring-outline",
+  trial_match: "mdi:whistle",
+  trial_digest: "mdi:format-list-bulleted-square",
 }
 
 const NOTIF_COLOR: Record<NotificationType, string> = {
@@ -100,6 +103,11 @@ const NOTIF_COLOR: Record<NotificationType, string> = {
   org_owner_changed: "#f59e0b",
   // A lead for the club: the brand, like a join request.
   enquiry_received: "var(--color-brand)",
+  // A reminder they asked for: the warning tone, like anything that is due.
+  enquiry_follow_up: "var(--color-warn-strong)",
+  // A trial that fits them: the brand, like any opportunity.
+  trial_match: "var(--color-brand)",
+  trial_digest: "var(--color-brand)",
 }
 
 // ── Single notification item ──────────────────────────────────
@@ -152,6 +160,8 @@ function NotificationItem({
   // is from Goatza. The text names what failed; the server's sentence for
   // why goes underneath. The row opens the author's own posts / highlights.
   const isPublicationFailed = notif.type === "publication_failed"
+  // The evening trial summary is Goatza speaking too: no actor.
+  const isFromGoatza = isPublicationFailed || notif.type === "trial_digest"
   const publicationError = isPublicationFailed
     ? notif.data?.error_message?.trim()
     : undefined
@@ -197,7 +207,7 @@ function NotificationItem({
               </span>
             ))}
           </div>
-        ) : isPublicationFailed ? (
+        ) : isFromGoatza ? (
           <Avatar src="/brand/goatza-logo.svg" initials="G" alt="Goatza" size="md" />
         ) : (
           <Avatar

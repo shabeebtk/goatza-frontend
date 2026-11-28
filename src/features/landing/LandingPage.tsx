@@ -10,6 +10,7 @@ import { Icon } from "@iconify/react";
 import { Button, Badge } from "@/shared/components/ui";
 import styles from "./LandingPage.module.css";
 import { LOGO_URL } from "@/constants";
+import { COMPANY_PAGES } from "@/shared/constants/companyPages";
 import useTilt from "@/shared/hooks/useTilt";
 import useScrollReveal from "@/shared/hooks/useScrollReveal";
 import useCounter from "@/shared/hooks/useCounter";
@@ -828,10 +829,11 @@ function SiteFooter() {
           <Link href="/privacy" className={styles.footerLink}>Privacy</Link>
           <Link href="/guidelines" className={styles.footerLink}>Guidelines</Link>
           <Link href="/safety" className={styles.footerLink}>Youth Safety</Link>
-          {/* NOTE: /contact has no route — it 404s today, and did before this
-              change. Left in place rather than silently dropped; it needs a
-              page or a mailto, which is a separate decision. */}
-          <Link href="/contact" className={styles.footerLink}>Contact</Link>
+          {/* The pages a payment provider checks the site for. */}
+          <Link href={COMPANY_PAGES.refund.href} className={styles.footerLink}>{COMPANY_PAGES.refund.label}</Link>
+          <Link href={COMPANY_PAGES.shipping.href} className={styles.footerLink}>{COMPANY_PAGES.shipping.label}</Link>
+          <Link href={COMPANY_PAGES.contact.href} className={styles.footerLink}>{COMPANY_PAGES.contact.label}</Link>
+          <Link href={COMPANY_PAGES.about.href} className={styles.footerLink}>{COMPANY_PAGES.about.label}</Link>
         </nav>
         <p className={styles.footerCopy}>
           © {new Date().getFullYear()} Goatza. All rights reserved.

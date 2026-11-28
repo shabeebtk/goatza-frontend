@@ -15,6 +15,8 @@ export interface UserCardData {
   name: string
   headline?: string
   profile_photo?: string
+  /** Draws the Goatza Pro badge on the avatar. */
+  is_pro?: boolean
 }
 
 interface UserCardProps {
@@ -44,6 +46,7 @@ export default function UserCard({ user, action, meta, chip, className }: UserCa
           alt={user.name}
           initials={user.name?.slice(0, 2).toUpperCase()}
           size="lg"
+          pro={user.is_pro}
           className={styles.avatar}
         />
 

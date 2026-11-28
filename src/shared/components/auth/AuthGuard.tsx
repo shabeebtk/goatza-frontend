@@ -7,6 +7,7 @@ import { authUrlWithNext } from "@/shared/services/authRedirect"
 import OnboardingGate from "@/features/onboarding/components/OnboardingGate"
 import LegalConsentGate from "@/features/legal/components/LegalConsentGate"
 import GuardianGate from "@/features/guardian/components/GuardianGate"
+import UpgradeSheetGate from "@/features/plans/components/UpgradeSheet/UpgradeSheetGate"
 
 export default function AuthGuard({
   children,
@@ -65,11 +66,14 @@ export default function AuthGuard({
   // GuardianGate is FIRST because it is the only one that redirects rather than
   // overlaying: a minor waiting on a parent should be moved off the page before
   // the other two start asking them to pick a role or agree to anything.
+  // UpgradeSheetGate is not a gate: it is the sheet a plan refusal opens, once
+  // for every screen under here, and it renders nothing until there is one.
   return (
     <>
       <GuardianGate />
       {children}
       <OnboardingGate />
+      <UpgradeSheetGate />
       <LegalConsentGate />
     </>
   )

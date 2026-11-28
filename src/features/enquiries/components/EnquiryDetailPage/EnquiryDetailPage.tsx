@@ -28,6 +28,7 @@ import {
 import { useEnquiry, useUpdateEnquiry } from "../../hooks/useEnquiries"
 import { ENQUIRY_STATUSES, type EnquiryDetail, type EnquiryStatus } from "../../types"
 import { enquiriesBase } from "../EnquiriesInboxPage/EnquiriesInboxPage"
+import FollowUpBlock from "./FollowUpBlock"
 import styles from "./EnquiryDetailPage.module.css"
 
 export const NOTES_MAX = 2000
@@ -255,6 +256,8 @@ function Detail({ orgId, enquiry }: { orgId: string; enquiry: EnquiryDetail }) {
           onChange={setStatus}
         />
       </section>
+
+      <FollowUpBlock orgId={orgId} enquiry={enquiry} />
 
       <section className={styles.card} aria-label="Notes">
         <PageTextArea

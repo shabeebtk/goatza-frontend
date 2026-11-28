@@ -22,7 +22,13 @@ import { useAuthStore } from "@/store/auth.store"
 import { ORG_PERMISSIONS, hasOrgPermission } from "@/shared/permissions/orgPermissions"
 import type { Theme } from "@/store/theme.store"
 import { useTogglePublicProfile } from "./hooks/usePrivacySettings"
+import {
+  useProfileViewSettings,
+  useSetPrivateBrowsing,
+} from "@/features/profileViews/hooks/useProfileViews"
+import { privateBrowsingDescription } from "@/features/profileViews/copy"
 import LegalSettingsSection from "@/features/legal/components/LegalSettingsSection"
+import PlanSettingsRow from "@/features/plans/components/PlanSettingsRow/PlanSettingsRow"
 import DeleteAccountSection from "./components/DeleteAccountSection/DeleteAccountSection"
 import ProfileLinkRow from "./components/SettingsMenu/ProfileLinkRow"
 import InstallAppRow from "./components/SettingsMenu/InstallAppRow"
@@ -57,11 +63,21 @@ export default function SettingsPage() {
   const theme = useThemeStore((s) => s.theme)
   const setTheme = useThemeStore((s) => s.setTheme)
 
-  // Only someone who handles a page's enquiries has a notification setting
-  // yet (the enquiry emails). A permission, never a role.
+  // Two kinds of notification setting so far: a player's trial alerts, and
+  // the enquiry emails of someone who handles a page's enquiries (a
+  // permission, never a role). The row shows for either.
   const handlesEnquiries = useAuthStore((s) =>
     s.organizations.some((org) => hasOrgPermission(org, ORG_PERMISSIONS.ENQUIRIES_MANAGE))
   )
+  const storeRole = useAuthStore((s) => s.user?.role)
+  const role = profile?.role ?? storeRole
+  const isPlayer = role === "player"
+
+  // Browse privately: the person's own switch, never shown while acting as an
+  // org (whose views are always named).
+  const isPerson = useAuthStore((s) => s.actorType === "user")
+  const viewSettings = useProfileViewSettings(isPerson)
+  const setPrivateBrowsing = useSetPrivateBrowsing()
 
   return (
     <div className={styles.page}>
@@ -87,13 +103,14 @@ export default function SettingsPage() {
           icon="mdi:lock-outline"
           label="Change password"
         />
-        {handlesEnquiries && (
+        {(isPlayer || handlesEnquiries) && (
           <SettingsRow
             href="/settings/notifications"
             icon="mdi:bell-cog-outline"
             label="Notifications"
           />
         )}
+        <PlanSettingsRow audience="person" label="Plan & billing" />
       </SettingsSection>
 
       {/* Straight after Account and before Privacy: it is about how the app
@@ -152,6 +169,19 @@ export default function SettingsPage() {
             label="Match diary"
           />
         )}
+        {/* Browse profiles privately: the people you look at see your kind
+            and place ("A player from Kerala"), never your name. */}
+        {isPerson && (
+          <SettingsToggleRow
+            icon="mdi:incognito"
+            label="Browse profiles privately"
+            description={privateBrowsingDescription(role)}
+            checked={viewSettings.data?.private_browsing ?? false}
+            busy={setPrivateBrowsing.isPending}
+            onChange={(next) => setPrivateBrowsing.mutate(next)}
+          />
+        )}
+
         {/* Last in Privacy, and deliberately here rather than under Content:
             blocking is about who may reach you, not about what you saved. */}
         <SettingsRow

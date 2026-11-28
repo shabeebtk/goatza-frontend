@@ -24,6 +24,19 @@ const HIGHLIGHT_MS = 2000
 const rowId = (orgId: string) => `enquiry-emails-${orgId}`
 
 export default function EnquiryEmailSettingsPage() {
+  return (
+    <div className={styles.page}>
+      <BackHeader title="Notifications" fallback="/settings" />
+      <EnquiryEmailSettings />
+    </div>
+  )
+}
+
+/**
+ * The section on its own: Settings → Notifications (NotificationSettingsPage)
+ * renders it under the trial alerts. The ?org= ring works wherever it is.
+ */
+export function EnquiryEmailSettings() {
   const organizations = useAuthStore((state) => state.organizations)
   // Filtered outside the selector: a new array from a selector re-renders forever.
   const orgs = useMemo(
@@ -50,29 +63,25 @@ export default function EnquiryEmailSettingsPage() {
   }, [orgIds])
 
   return (
-    <div className={styles.page}>
-      <BackHeader title="Notifications" fallback="/settings" />
+    <section className={styles.section} aria-labelledby="enquiry-emails-title">
+      <h2 id="enquiry-emails-title" className={styles.sectionTitle}>
+        Enquiry emails
+      </h2>
+      <p className={styles.intro}>
+        We email you when someone sends an enquiry. At most one email every 30 minutes; more are
+        grouped into one. You still see every enquiry in the app.
+      </p>
 
-      <section className={styles.section} aria-labelledby="enquiry-emails-title">
-        <h2 id="enquiry-emails-title" className={styles.sectionTitle}>
-          Enquiry emails
-        </h2>
-        <p className={styles.intro}>
-          We email you when someone sends an enquiry. At most one email every 30 minutes; more are
-          grouped into one. You still see every enquiry in the app.
-        </p>
-
-        {orgs.length ? (
-          <ul className={styles.rows}>
-            {orgs.map((org) => (
-              <OrgEmailRow key={org.id} org={org} highlighted={highlightId === org.id} />
-            ))}
-          </ul>
-        ) : (
-          <p className={styles.empty}>You don&apos;t handle enquiries for any page.</p>
-        )}
-      </section>
-    </div>
+      {orgs.length ? (
+        <ul className={styles.rows}>
+          {orgs.map((org) => (
+            <OrgEmailRow key={org.id} org={org} highlighted={highlightId === org.id} />
+          ))}
+        </ul>
+      ) : (
+        <p className={styles.empty}>You don&apos;t handle enquiries for any page.</p>
+      )}
+    </section>
   )
 }
 

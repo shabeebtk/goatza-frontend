@@ -21,6 +21,11 @@ vi.mock("@/features/support/components/ProblemReportSheet/ProblemReportSheet", (
   default: () => null,
 }))
 vi.mock("./components/SettingsMenu/ProfileLinkRow", () => ({ default: () => null }))
+vi.mock("@/features/plans/components/PlanSettingsRow/PlanSettingsRow", () => ({
+  default: ({ audience, accountId, label }: { audience: string; accountId?: string; label: string }) => (
+    <span data-testid="plan-row">{`${label} ${audience} ${accountId}`}</span>
+  ),
+}))
 vi.mock("./components/SettingsMenu/SettingsMenu", () => ({
   SettingsSection: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   SettingsActionRow: () => null,
@@ -54,6 +59,18 @@ describe("OrgSettingsPage", () => {
 
     expect(toggle().disabled).toBe(true)
     expect(toggle().title).toBe("Only an owner can change this")
+  })
+
+  it("leads every member to Billing: reading the plan needs no permission", () => {
+    for (const permissions of [["billing.manage"], ["members.view"]]) {
+      mocks.org = { my_role: "staff", my_permissions: permissions }
+      const { unmount } = render(<OrgSettingsPage orgId="org-1" />)
+
+      expect(screen.getByTestId("plan-row").textContent).toBe(
+        "Plan & billing organization org-1"
+      )
+      unmount()
+    }
   })
 
   it("links to the members page", () => {

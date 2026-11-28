@@ -60,3 +60,37 @@ describe("A new enquiry in the foreground", () => {
     expect(queriesToRefresh(undefined)).toEqual([])
   })
 })
+
+describe("A follow-up reminder in the foreground", () => {
+  it("is an info toast whose Open enquiry goes to the server's url", () => {
+    const show = vi.fn()
+    const navigate = vi.fn()
+    const url = "/organization/admin/org-1/enquiries/enq-1"
+
+    handleNotificationToast(
+      {
+        type: "enquiry_follow_up",
+        url,
+        title: "Follow up: Aditya Nair",
+        body: "U12 Football Foundation · you asked to be reminded",
+      },
+      { show, dismiss: vi.fn(), dismissAll: vi.fn() },
+      navigate
+    )
+
+    const toast = show.mock.calls[0][0]
+    expect(toast).toMatchObject({
+      variant: "info",
+      icon: "mdi:bell-ring-outline",
+      title: "Follow up: Aditya Nair",
+      message: "U12 Football Foundation · you asked to be reminded",
+    })
+    expect(toast.action.label).toBe("Open enquiry")
+    toast.action.onClick()
+    expect(navigate).toHaveBeenCalledWith(url)
+  })
+
+  it("makes every enquiries query stale, like a new enquiry", () => {
+    expect(queriesToRefresh("enquiry_follow_up")).toEqual([["enquiries"]])
+  })
+})

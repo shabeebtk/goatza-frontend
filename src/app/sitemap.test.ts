@@ -58,12 +58,31 @@ const FEED = {
   ],
 }
 
+/**
+ * Every static entry, in order: home, the four legal documents, /install, then
+ * the pages a payment provider checks (the two payment policies, About, Contact).
+ */
+const STATIC_PATHS = [
+  "/",
+  "/terms",
+  "/privacy",
+  "/guidelines",
+  "/safety",
+  "/install",
+  "/refund-policy",
+  "/shipping-policy",
+  "/about",
+  "/contact",
+]
+
+const absolute = (path: string) => (path === "/" ? `${SITE}/` : `${SITE}${path}`)
+
 function urls(entries: Array<{ url: string }>) {
   return entries.map((entry) => entry.url)
 }
 
 describe("static entries", () => {
-  it("always lists home, the four legal pages and /install, absolute", async () => {
+  it("always lists home, the legal pages, /install and the payment pages, absolute", async () => {
     process.env.NEXT_PUBLIC_SITE_URL = SITE
     process.env.NEXT_PUBLIC_API_URL = "http://localhost:8000"
     ;(fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
@@ -72,14 +91,7 @@ describe("static entries", () => {
 
     const entries = await (await load())()
 
-    expect(urls(entries)).toEqual([
-      `${SITE}/`,
-      `${SITE}/terms`,
-      `${SITE}/privacy`,
-      `${SITE}/guidelines`,
-      `${SITE}/safety`,
-      `${SITE}/install`,
-    ])
+    expect(urls(entries)).toEqual(STATIC_PATHS.map(absolute))
   })
 
   it("strips a trailing slash off the configured site URL", async () => {
@@ -122,6 +134,22 @@ describe("static entries", () => {
     expect(install?.priority).toBe(0.6)
     expect(install?.changeFrequency).toBe("monthly")
   })
+
+  it.each(["/refund-policy", "/shipping-policy", "/about", "/contact"])(
+    "lists %s yearly, at the floor priority",
+    async (path) => {
+      process.env.NEXT_PUBLIC_SITE_URL = SITE
+      process.env.NEXT_PUBLIC_API_URL = "http://localhost:8000"
+      ;(fetch as ReturnType<typeof vi.fn>).mockResolvedValue(
+        feedResponse({ users: [], organizations: [] })
+      )
+
+      const entries = await (await load())()
+      const entry = entries.find((candidate) => candidate.url === absolute(path))
+
+      expect(entry).toMatchObject({ changeFrequency: "yearly", priority: 0.3 })
+    }
+  )
 })
 
 describe("profile entries", () => {
@@ -197,14 +225,7 @@ describe("degradation", () => {
 
     const entries = await (await load())()
 
-    expect(urls(entries)).toEqual([
-      `${SITE}/`,
-      `${SITE}/terms`,
-      `${SITE}/privacy`,
-      `${SITE}/guidelines`,
-      `${SITE}/safety`,
-      `${SITE}/install`,
-    ])
+    expect(urls(entries)).toEqual(STATIC_PATHS.map(absolute))
   })
 
   it("returns the static entries when the API answers a 5xx", async () => {
@@ -218,23 +239,69 @@ describe("degradation", () => {
 
     const entries = await (await load())()
 
-    expect(entries).toHaveLength(6)
+    expect(entries).toHaveLength(STATIC_PATHS.length)
   })
 
   it("falls back to relative static paths with no site origin", async () => {
     // Nothing set: no NEXT_PUBLIC_SITE_URL and none of Vercel's injected vars.
     const entries = await (await load())()
 
-    expect(urls(entries)).toEqual([
-      "/",
-      "/terms",
-      "/privacy",
-      "/guidelines",
-      "/safety",
-      "/install",
-    ])
+    expect(urls(entries)).toEqual(STATIC_PATHS)
     // And it does not try to build profile URLs it cannot make absolute.
     expect(fetch).not.toHaveBeenCalled()
+  })
+})
+
+describe("the pricing page", () => {
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_SITE_URL = SITE
+    process.env.NEXT_PUBLIC_API_URL = "http://localhost:8000"
+  })
+
+  /** The handles feed and the plans, each from its own endpoint. */
+  function answer(plans: unknown) {
+    ;(fetch as ReturnType<typeof vi.fn>).mockImplementation(async (url: string) =>
+      url.endsWith("/public/billing/plans")
+        ? plans === null
+          ? { ok: false, status: 503, json: async () => ({}) }
+          : feedResponse(plans)
+        : feedResponse(FEED)
+    )
+  }
+
+  it("is listed once it has plans on it", async () => {
+    answer({ pricing_visible: true, subscriptions_open: false, plans: { person: [], organization: [] } })
+
+    const entries = await (await load())()
+    const pricing = entries.find((entry) => entry.url === `${SITE}/pricing`)
+
+    expect(pricing).toMatchObject({ changeFrequency: "monthly", priority: 0.6 })
+    expect(urls(entries)).toContain(`${SITE}/profile/striker`)
+  })
+
+  it.each([
+    ["they are hidden", { pricing_visible: false, subscriptions_open: false, plans: {} }],
+    ["the plans could not be read", null],
+  ])("is left out while %s, and costs nothing else", async (_name, plans) => {
+    answer(plans)
+
+    const entries = await (await load())()
+
+    expect(urls(entries)).not.toContain(`${SITE}/pricing`)
+    expect(urls(entries)).toContain(`${SITE}/profile/striker`)
+  })
+
+  it("survives the handles feed being down", async () => {
+    ;(fetch as ReturnType<typeof vi.fn>).mockImplementation(async (url: string) =>
+      url.endsWith("/public/billing/plans")
+        ? feedResponse({ pricing_visible: true, subscriptions_open: false, plans: {} })
+        : { ok: false, status: 503, json: async () => ({}) }
+    )
+
+    const entries = await (await load())()
+
+    expect(urls(entries)).toContain(`${SITE}/pricing`)
+    expect(entries).toHaveLength(STATIC_PATHS.length + 1)
   })
 })
 

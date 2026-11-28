@@ -12,11 +12,14 @@ import type { OrganizationActor } from "@/store/auth.store"
 import CreateRecruitmentTrigger from "@/features/recruitments/components/CreateRecruitmentModal/CreateRecruitmentTrigger"
 import CreatePostModal from "@/features/posts/components/CreatePostModal/CreatePostModal"
 import DashboardStrip from "@/features/orgPage/components/DashboardStrip/DashboardStrip"
+import { useEntitlements } from "@/features/plans/hooks/usePlans"
+import { openUpgradeForFeature } from "@/features/plans/store/upgradeSheet.store"
 
 import { useDashboard } from "../../hooks/useDashboardQueries"
 import type {
   DashboardData,
   DashboardRange,
+  DashboardRangeLimit,
   NeedsAttention,
   PipelineCounts,
   RecruitmentRow,
@@ -69,6 +72,40 @@ export default function DashboardView({
     range
   )
 
+  // What the plan allows, kept while another range loads (its data is another
+  // query's), so a locked chip never looks open for a moment.
+  const [rangeLimit, setRangeLimit] = useState<DashboardRangeLimit | null>(null)
+  if (data?.range_limit && data.range_limit !== rangeLimit) {
+    setRangeLimit(data.range_limit)
+  }
+  // The range on screen is the one the server says it used, not the one asked for.
+  const shownRange = data?.range ?? range
+
+  const { data: entitlements } = useEntitlements()
+
+  /** A range the plan doesn't have: nothing changes, the sheet says why. */
+  const openRangeUpgrade = (limit: DashboardRangeLimit) => {
+    openUpgradeForFeature(
+      {
+        key: "org.analytics_days",
+        name: "Analytics history",
+        kind: "limit",
+        limit: limit.max_days,
+        used: null,
+        message: `Your plan shows the last ${limit.max_days} days.`,
+        upgrade: limit.upgrade,
+      },
+      entitlements ?? {
+        // The sheet can open before the plan's name is here; the server's own
+        // limit is what it is about.
+        account: { type: "organization", id: organization.id },
+        plan: { key: "", name: "Free", tier: "free", is_default: true },
+        pricing_visible: false,
+        subscriptions_open: false,
+      }
+    )
+  }
+
   const hasRecruitments = (data?.recruitments_table.length ?? 0) > 0
 
   return (
@@ -86,18 +123,32 @@ export default function DashboardView({
             role="tablist"
             aria-label="Time range"
           >
-            {RANGES.map((r) => (
-              <button
-                key={r}
-                type="button"
-                role="tab"
-                aria-selected={range === r}
-                className={`${styles.rangeBtn} ${range === r ? styles.rangeBtnActive : ""}`}
-                onClick={() => setRange(r)}
-              >
-                {r}d
-              </button>
-            ))}
+            {RANGES.map((r) => {
+              const locked = rangeLimit !== null && r > rangeLimit.max_days
+              const selected = shownRange === r
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-label={locked ? `${r} days, Pro` : undefined}
+                  aria-haspopup={locked ? "dialog" : undefined}
+                  className={`${styles.rangeBtn} ${selected ? styles.rangeBtnActive : ""} ${
+                    locked ? styles.rangeBtnLocked : ""
+                  }`}
+                  onClick={() => (locked ? openRangeUpgrade(rangeLimit) : setRange(r))}
+                >
+                  {r}d
+                  {locked && (
+                    <span className={styles.rangeLock} aria-hidden="true">
+                      <Icon icon="mdi:lock" width={11} height={11} />
+                      Pro
+                    </span>
+                  )}
+                </button>
+              )
+            })}
           </div>
 
           <div className={styles.actions}>

@@ -81,6 +81,25 @@
   color: var(--color-on-brand);
 }
 
+/* A range the plan doesn't include: still a button, it opens the upgrade sheet. */
+.rangeBtnLocked {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rangeLock {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 5px;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-subtle);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--color-brand-strong);
+}
+
 .actions {
   display: inline-flex;
   gap: var(--space-2);

@@ -34,6 +34,8 @@ export const ORG_PERMISSIONS = {
   PAGE_MANAGE: "page.manage",
   /** Read and answer the enquiries the page's form brings in (owner, staff). */
   ENQUIRIES_MANAGE: "enquiries.manage",
+  /** Change the org's plan and, later, pay for it (owner). Reading it is any member. */
+  BILLING_MANAGE: "billing.manage",
 } as const
 
 export type OrgPermission = (typeof ORG_PERMISSIONS)[keyof typeof ORG_PERMISSIONS]

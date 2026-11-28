@@ -545,6 +545,7 @@ function OrgProfileInner({ org, isOwn, orgId, isPublicView = false, publicPage }
                                         src={org.logo || undefined}
                                         initials={orgInitials}
                                         size="xl"
+                                        pro={org.is_pro}
                                         className={styles.profileAvatar}
                                     />
                                     {isMe && (

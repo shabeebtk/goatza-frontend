@@ -10,6 +10,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
+import { isPlanError } from "@/features/plans/planErrors"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import {
   getCVSettingsApi,
@@ -53,20 +54,35 @@ export const useUpdateCVSettings = () => {
       await queryClient.cancelQueries({ queryKey: key })
       const previous = queryClient.getQueryData<CVSettings>(key)
 
-      queryClient.setQueryData<CVSettings>(key, (old) =>
-        old ? { ...old, ...patch } : old
-      )
+      queryClient.setQueryData<CVSettings>(key, (old) => {
+        if (!old) return old
+        const next: CVSettings = { ...old, ...patch }
+        // While designs are unlocked what the CV shows IS the choice, so the
+        // effective values move with it. Locked, nothing reaches the server
+        // that could change them (the page opens the upgrade sheet instead).
+        if (!old.designs_locked) {
+          if (patch.design !== undefined) next.effective_design = patch.design
+          if (patch.show_branding !== undefined) {
+            next.effective_show_branding = patch.show_branding
+          }
+        }
+        return next
+      })
 
       return { previous }
     },
 
-    onError: (_error, _patch, context) => {
+    onError: (error, _patch, context) => {
       // Put the switch back exactly where it was, and say so. A switch that
       // silently stayed moved would tell the owner their phone number is
       // hidden when it is still on a public page.
       if (context?.previous) {
         queryClient.setQueryData(key, context.previous)
       }
+
+      // A plan refusal (the plan changed under an open screen) has already
+      // opened the upgrade sheet, which says why in the plan's own words.
+      if (isPlanError(error)) return
 
       toast.show({
         title: "Couldn't update your CV setting",

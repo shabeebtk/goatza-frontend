@@ -1,14 +1,14 @@
 // ─────────────────────────────────────────────────────────────
-// Settings → notifications (the person's enquiry emails, per org)
+// Settings → notifications (a player's trial alerts; the enquiry emails)
 // ─────────────────────────────────────────────────────────────
 
 import type { Metadata } from "next"
-import EnquiryEmailSettingsPage from "@/features/enquiries/components/EnquiryEmailSettingsPage/EnquiryEmailSettingsPage"
+import NotificationSettingsPage from "@/features/settings/NotificationSettingsPage"
 
 export const metadata: Metadata = {
   title: "Notifications · Goatza",
 }
 
 export default function NotificationSettingsRoute() {
-  return <EnquiryEmailSettingsPage />
+  return <NotificationSettingsPage />
 }

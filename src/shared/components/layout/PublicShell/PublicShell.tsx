@@ -24,6 +24,7 @@ import ProfileSkeleton, {
   CVSkeleton,
 } from "@/features/profile/components/ProfileSkeleton/ProfileSkeleton"
 import ActorRouteSync from "@/shared/components/auth/ActorRouteSync"
+import UpgradeSheetGate from "@/features/plans/components/UpgradeSheet/UpgradeSheetGate"
 import AppShell from "@/shared/components/layout/AppShell/AppShell"
 import PublicNav from "@/shared/components/layout/PublicNav/PublicNav"
 import ThemeColorMeta from "@/shared/components/ThemeColorMeta/ThemeColorMeta"
@@ -60,6 +61,20 @@ const CONTENT_FIRST_ROUTES = [
    * session at all, and the instructions are the whole page.
    */
   "/install",
+  /**
+   * The plans and their prices: the same for everybody, read on the server,
+   * and meant to be found in a search.
+   */
+  "/pricing",
+  /**
+   * The pages a payment provider checks beside Terms and Privacy: the two
+   * payment policies, About and Contact. Static text, the same for everybody,
+   * and a reviewer reads them signed out.
+   */
+  "/refund-policy",
+  "/shipping-policy",
+  "/about",
+  "/contact",
 ]
 
 /**
@@ -150,6 +165,10 @@ export default function PublicShell({
           <ActorRouteSync />
           {children}
         </AppShell>
+        {/* AuthGuard mounts it everywhere else. This group has no AuthGuard,
+            and a signed-in person can still be refused here (a clip added from
+            a post on their own profile). Never both at once. */}
+        <UpgradeSheetGate />
       </>
     )
   }

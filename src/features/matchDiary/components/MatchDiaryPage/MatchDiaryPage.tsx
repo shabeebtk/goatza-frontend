@@ -28,6 +28,10 @@
  * or a save lands on the match that was being read, with the edit already
  * showing. See useMatchDetailState.
  *
+ * A "Best" in the advanced stats card opens the same modal. Its match may be on
+ * a page of the list that never loaded, so `useLookedUpMatch` finds it by id
+ * and keeps it live beside the page's own rows.
+ *
  * "Log result" on an overdue fixture goes straight to the form, in Played mode.
  * That is an action somebody has come back to perform, and making them read the
  * fixture first would put a step in front of it.
@@ -45,6 +49,7 @@ import {
     isMatchDiaryForbidden,
 } from "../../services/matches.api"
 import {
+    useLookedUpMatch,
     useMatches,
     useMatchSummary,
     useUpcomingMatches,
@@ -55,7 +60,8 @@ import {
     opponentHeading,
     opponentLabel,
 } from "../../matchDiaryMeta"
-import type { MatchEntry, UpcomingMatch } from "../../types"
+import type { MatchEntry, MatchInsightBest, UpcomingMatch } from "../../types"
+import AdvancedStatsCard from "../AdvancedStatsCard/AdvancedStatsCard"
 import MatchDetailModal from "../MatchDetailModal/MatchDetailModal"
 import MatchEntrySheet from "../MatchEntrySheet/MatchEntrySheet"
 import SeasonSummaryCard, {
@@ -123,10 +129,18 @@ export default function MatchDiaryPage() {
         () => scheduled.data?.pages.flatMap((page) => page.results) ?? [],
         [scheduled.data?.pages]
     )
-    const knownEntries = useMemo(
-        () => [...entries, ...scheduledEntries],
-        [entries, scheduledEntries]
-    )
+    // A match opened from an advanced-stats "Best", when the lists above do
+    // not hold it. Kept live, so the modal reading it follows an edit.
+    const lookedUp = useLookedUpMatch()
+    const lookedUpEntry = lookedUp.entry
+
+    const knownEntries = useMemo(() => {
+        const known = [...entries, ...scheduledEntries]
+        if (lookedUpEntry && !known.some((entry) => entry.id === lookedUpEntry.id)) {
+            known.push(lookedUpEntry)
+        }
+        return known
+    }, [entries, scheduledEntries, lookedUpEntry])
 
     const detail = useMatchDetailState(
         knownEntries,
@@ -147,6 +161,20 @@ export default function MatchDiaryPage() {
         const loaded = scheduledEntries.find((entry) => entry.id === fixture.id)
         if (loaded) detail.open(loaded)
         else setSheet({ fixture })
+    }
+
+    /** A "Best" in the advanced stats: the detail modal, for that match. */
+    const openBest = async (best: MatchInsightBest) => {
+        const loaded = knownEntries.find((entry) => entry.id === best.match_id)
+        if (loaded) {
+            detail.open(loaded)
+            return
+        }
+        const found = await lookedUp.find({
+            matchId: best.match_id,
+            year: Number(best.date.slice(0, 4)),
+        })
+        if (found) detail.open(found)
     }
 
     /** "Log result" is an action: straight to the form, in Played mode. */
@@ -260,6 +288,16 @@ export default function MatchDiaryPage() {
         />
     ) : null
 
+    // Under the overview, wherever the overview is. Nothing to add up when the
+    // overview itself has nothing to show.
+    const advanced =
+        overview !== null ? (
+            <AdvancedStatsCard
+                filters={{ year: filters.year, sportId: filters.sportId }}
+                onOpenMatch={(best) => void openBest(best)}
+            />
+        ) : null
+
     const hasRail = isWide && overview !== null
     const visibleAhead = showAllUpcoming ? ahead : ahead.slice(0, UP_NEXT_PREVIEW)
 
@@ -286,6 +324,7 @@ export default function MatchDiaryPage() {
             <div className={styles.layout}>
                 <div className={styles.content}>
                     {!isWide && overview}
+                    {!isWide && advanced}
 
                     {/* ── Overdue ── */}
                     {overdue.length > 0 && (
@@ -542,7 +581,10 @@ export default function MatchDiaryPage() {
 
                 {hasRail && (
                     <aside className={styles.rail} aria-label="Season overview">
-                        {overview}
+                        <div className={styles.railStack}>
+                            {overview}
+                            {advanced}
+                        </div>
                     </aside>
                 )}
             </div>

@@ -131,6 +131,8 @@ export type PostAuthor = {
   profile_photo?: string
   logo?: string
   headline: string
+  /** On a paid plan. Absent on an older cached payload, which is no. */
+  is_pro?: boolean
 }
 
 

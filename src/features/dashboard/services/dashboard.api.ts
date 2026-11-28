@@ -1,4 +1,5 @@
 import api from "@/core/api/axios"
+import type { PlanUpgrade } from "@/features/plans/types"
 
 // ── Types (co-located, mirror the backend dashboard payload) ──
 export type DashboardRange = 7 | 30 | 90
@@ -99,8 +100,17 @@ export type TopPost = {
   created_at: string
 }
 
+/** How far back the org's plan lets it look, and what would let it look further. */
+export type DashboardRangeLimit = {
+  max_days: number
+  upgrade: PlanUpgrade | null
+}
+
 export type DashboardData = {
+  /** The range the server USED: a longer one than the plan has is cut to it. */
   range: number
+  /** Absent on an older payload, which is no limit. */
+  range_limit?: DashboardRangeLimit
   stats: DashboardStats
   pipeline: PipelineCounts
   needs_attention: NeedsAttention

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Icon } from "@iconify/react"
 
 import { useOrgDetail } from "@/features/organization/hooks/useOrganizations"
@@ -21,6 +21,7 @@ import { ORG_PERMISSIONS } from "@/shared/permissions/orgPermissions"
 import { STATUS_LABELS } from "../../enquiryFormat"
 import { useInbox, useUpdateEnquiry } from "../../hooks/useEnquiries"
 import { ENQUIRY_STATUSES, type EnquiryStatus, type InboxItem } from "../../types"
+import EnquiryDownloadSheet from "../EnquiryDownloadSheet/EnquiryDownloadSheet"
 import EnquiryCard from "./EnquiryCard"
 import styles from "./EnquiriesInboxPage.module.css"
 
@@ -50,10 +51,26 @@ function Inbox({ orgId, status: requested }: { orgId: string; status: EnquirySta
     setSeen(requested)
     setStatus(requested)
   }
+  // "Follow-ups due": every status whose reminder's time has come, kept in the
+  // URL (?follow_up=due) like the tab. Choosing a tab leaves it.
+  const searchParams = useSearchParams()
+  const requestedDue = searchParams?.get("follow_up") === "due"
+  const [due, setDue] = useState(requestedDue)
+  const [seenDue, setSeenDue] = useState(requestedDue)
+  if (seenDue !== requestedDue) {
+    setSeenDue(requestedDue)
+    setDue(requestedDue)
+  }
   const [programId, setProgramId] = useState("")
   const [locationId, setLocationId] = useState("")
+  const [downloadOpen, setDownloadOpen] = useState(false)
 
-  const filters = { status, program_id: programId || undefined, location_id: locationId || undefined }
+  const filters = {
+    status: due ? null : status,
+    program_id: programId || undefined,
+    location_id: locationId || undefined,
+    ...(due ? { follow_up: "due" as const } : {}),
+  }
   const inbox = useInbox(orgId, filters)
   const update = useUpdateEnquiry(orgId)
   const admin = usePageAdmin(orgId)
@@ -78,10 +95,30 @@ function Inbox({ orgId, status: requested }: { orgId: string; status: EnquirySta
   ]
 
   const choose = (next: EnquiryStatus) => {
-    if (next === status) return
+    if (next === status && !due) return
+    setDue(false)
     setStatus(next)
     router.replace(`${enquiriesBase(orgId)}${next === "new" ? "" : `?status=${next}`}`, { scroll: false })
   }
+
+  const toggleDue = () => {
+    if (due) {
+      setDue(false)
+      router.replace(`${enquiriesBase(orgId)}${status === "new" ? "" : `?status=${status}`}`, { scroll: false })
+      return
+    }
+    setDue(true)
+    router.replace(`${enquiriesBase(orgId)}?follow_up=due`, { scroll: false })
+  }
+
+  const dueCount = counts?.follow_ups_due
+
+  // What the download will hold, in words: the list's own filters.
+  const downloadSummary = [
+    `Status: ${due ? "All statuses" : STATUS_LABELS[status]}`,
+    `Program: ${programOptions.find((option) => option.value === programId)?.label ?? "All programs"}`,
+    `Branch: ${locationOptions.find((option) => option.value === locationId)?.label ?? "All branches"}`,
+  ]
 
   const setRowStatus = (row: InboxItem, next: EnquiryStatus, undoable: boolean) =>
     update.mutate(
@@ -129,10 +166,19 @@ function Inbox({ orgId, status: requested }: { orgId: string; status: EnquirySta
       orgId={orgId}
       title="Enquiries"
       back={{ fallback: `/organization/admin/${orgId}/dashboard`, label: "Back to dashboard" }}
+      action={
+        <Button
+          variant="outline"
+          leftIcon={<Icon icon="mdi:download-outline" width={18} height={18} aria-hidden="true" />}
+          onClick={() => setDownloadOpen(true)}
+        >
+          Download
+        </Button>
+      }
     >
       <div className={styles.tabs} role="tablist" aria-label="Enquiries by status">
         {ENQUIRY_STATUSES.map((key) => {
-          const chosen = key === status
+          const chosen = key === status && !due
           const count = counts?.[key]
           return (
             <button
@@ -152,6 +198,23 @@ function Inbox({ orgId, status: requested }: { orgId: string; status: EnquirySta
             </button>
           )
         })}
+      </div>
+
+      <div className={styles.quickFilters}>
+        <button
+          type="button"
+          aria-pressed={due}
+          className={`${styles.dueChip} ${due ? styles.dueChipOn : ""}`}
+          onClick={toggleDue}
+        >
+          <Icon icon="mdi:bell-ring-outline" width={18} height={18} aria-hidden="true" />
+          Follow-ups due
+          {dueCount !== undefined && (
+            <span className={`${styles.count} ${dueCount > 0 ? styles.countDue : ""}`}>
+              {dueCount > 99 ? "99+" : dueCount}
+            </span>
+          )}
+        </button>
       </div>
 
       {(programOptions.length > 2 || locationOptions.length > 2) && (
@@ -189,7 +252,7 @@ function Inbox({ orgId, status: requested }: { orgId: string; status: EnquirySta
         </div>
       )}
 
-      <div role="tabpanel" aria-label={STATUS_LABELS[status]}>
+      <div role="tabpanel" aria-label={due ? "Follow-ups due" : STATUS_LABELS[status]}>
         {inbox.isLoading ? (
           <ul className={styles.list} aria-hidden="true">
             {[0, 1, 2, 3].map((index) => (
@@ -209,7 +272,11 @@ function Inbox({ orgId, status: requested }: { orgId: string; status: EnquirySta
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <EmptyTab status={status} username={org?.username} orgName={orgName} />
+          due ? (
+            <p className={styles.quiet}>No follow-ups due.</p>
+          ) : (
+            <EmptyTab status={status} username={org?.username} orgName={orgName} />
+          )
         ) : (
           <>
             <ul className={styles.list}>
@@ -219,7 +286,9 @@ function Inbox({ orgId, status: requested }: { orgId: string; status: EnquirySta
                   item={item}
                   href={`${enquiriesBase(orgId)}/${item.id}`}
                   orgName={orgName}
-                  onMarkContacted={status === "new" ? () => setRowStatus(item, "contacted", true) : undefined}
+                  onMarkContacted={
+                    !due && status === "new" ? () => setRowStatus(item, "contacted", true) : undefined
+                  }
                 />
               ))}
             </ul>
@@ -234,6 +303,19 @@ function Inbox({ orgId, status: requested }: { orgId: string; status: EnquirySta
           </>
         )}
       </div>
+
+      {downloadOpen && (
+        <EnquiryDownloadSheet
+          orgId={orgId}
+          filters={{
+            status: due ? null : status,
+            program_id: programId || undefined,
+            location_id: locationId || undefined,
+          }}
+          summary={downloadSummary}
+          onClose={() => setDownloadOpen(false)}
+        />
+      )}
     </PageEditorLayout>
   )
 }

@@ -228,6 +228,7 @@ function PostCard({ post, queryParams, isPreview = false }: PostCardProps) {
             src={post.author.profile_photo || post.author.logo}
             initials={post.author.name?.slice(0, 2).toUpperCase()}
             size="md"
+            pro={post.author.is_pro}
           />
           <div className={styles.authorInfo}>
             <span className={styles.authorName}>{post.author.name}</span>

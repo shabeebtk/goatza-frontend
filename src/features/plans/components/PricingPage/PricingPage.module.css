@@ -1,0 +1,557 @@
+/* Phone first. The hero is dark in both themes (the cta and poster tokens, like
+   /install); everything under it follows the theme. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 0 calc(var(--space-12) + var(--safe-bottom));
+  box-sizing: border-box;
+}
+
+/* ── Hero ─────────────────────────────────────────────────── */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-12) var(--space-5) var(--space-8);
+  background:
+    linear-gradient(var(--color-cta-grid) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, var(--color-cta-grid) 1px, transparent 1px) 0 0 / 32px 32px,
+    var(--color-cta-bg);
+  color: var(--color-poster-text);
+}
+
+.heroTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(4.25rem, 22vw, 9rem);
+  font-weight: 400;
+  line-height: 0.88;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--color-poster-text);
+}
+
+.heroTagline {
+  margin: var(--space-3) 0 0;
+  max-width: 34ch;
+  font-family: var(--font-body);
+  font-size: var(--text-lg);
+  line-height: 1.4;
+  text-wrap: balance;
+  color: var(--color-poster-text-muted);
+}
+
+/* ── Toggles ──────────────────────────────────────────────── */
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+}
+
+.toggle {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+}
+
+.toggleBtn {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background var(--duration-fast),
+    color var(--duration-fast);
+}
+
+.toggleBtn:hover {
+  color: var(--color-text-primary);
+}
+
+.toggleBtnOn,
+.toggleBtnOn:hover {
+  background: var(--color-ink);
+  color: var(--color-text-inverted);
+}
+
+.toggleBtn:focus-visible,
+.cta:focus-visible,
+.faqQuestion:focus-visible,
+.tableBox:focus-visible,
+.legalLink:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* ── Cards ────────────────────────────────────────────────── */
+
+.cards {
+  display: grid;
+  gap: var(--space-4);
+  padding: 0 var(--space-4);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-5);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+/* The Free column of the table says the same on a phone. */
+.cardFree {
+  display: none;
+}
+
+.cardPro {
+  border-color: var(--color-brand);
+  box-shadow: var(--shadow-brand);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cardName {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-primary);
+}
+
+.cardTagline {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: var(--space-4) 0 0;
+}
+
+.priceAmount {
+  font-family: var(--font-display);
+  font-size: 3.5rem;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.priceUnit {
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+  color: var(--color-text-secondary);
+}
+
+.priceNote {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.cta {
+  /* A button, or a link to sign in first: both look the same. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  margin-top: var(--space-5);
+  padding: 0 var(--space-4);
+  border: none;
+  text-decoration: none;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-strong);
+  color: var(--color-on-brand);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background var(--duration-fast);
+}
+
+.cta:hover:not(:disabled) {
+  background: var(--color-brand-strong-hover);
+}
+
+.cta:disabled {
+  background: var(--color-surface-raised);
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+
+.ctaNote {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.price + .ctaNote,
+.priceNote + .ctaNote {
+  margin-top: var(--space-5);
+}
+
+/* Already on this plan: a statement, then the way to Billing. */
+.ctaOn {
+  margin: var(--space-5) 0 0;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-primary);
+}
+
+.ctaSecondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--space-3);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-text-primary);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.ctaSecondary:hover {
+  border-color: var(--color-text-secondary);
+}
+
+.ctaSecondary:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* ── Sections ─────────────────────────────────────────────── */
+
+.section {
+  padding: 0 var(--space-4);
+  min-width: 0;
+}
+
+.sectionTitle {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: 1.875rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--color-text-primary);
+}
+
+.soon {
+  margin: 0;
+  padding: 0 var(--space-5);
+  font-family: var(--font-body);
+  font-size: var(--text-lg);
+  color: var(--color-text-primary);
+}
+
+.trust {
+  margin: 0;
+  padding: 0 var(--space-5);
+  max-width: 70ch;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+/* ── The table ────────────────────────────────────────────── */
+
+.tableBox {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.table {
+  width: 100%;
+  min-width: 320px;
+  border-collapse: collapse;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+}
+
+.table th,
+.table td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.table thead th {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  border-bottom-color: var(--color-border);
+}
+
+.table tbody th {
+  width: 46%;
+  text-align: left;
+  font-weight: var(--weight-medium);
+  line-height: 1.35;
+}
+
+.table td {
+  font-family: var(--font-ui);
+  font-weight: var(--weight-semi);
+  font-variant-numeric: tabular-nums;
+}
+
+.table .colPro {
+  background: var(--color-brand-subtle);
+}
+
+.table thead .colPro {
+  color: var(--color-brand-strong);
+}
+
+.markYes {
+  display: inline-flex;
+  color: var(--color-brand-strong);
+  vertical-align: middle;
+}
+
+.markNo {
+  color: var(--color-text-secondary);
+}
+
+.soonTag {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  vertical-align: middle;
+  color: var(--color-text-secondary);
+}
+
+/* ── Always free ──────────────────────────────────────────── */
+
+.freeList {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.freeItem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: 1.4;
+  color: var(--color-text-primary);
+}
+
+.freeIcon {
+  flex-shrink: 0;
+  color: var(--color-brand-strong);
+}
+
+/* ── Questions ────────────────────────────────────────────── */
+
+.faq {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.faqQuestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  list-style: none;
+  touch-action: manipulation;
+}
+
+.faqQuestion::-webkit-details-marker {
+  display: none;
+}
+
+.faqChevron {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  transition: transform var(--duration-fast);
+}
+
+.faq[open] .faqChevron {
+  transform: rotate(180deg);
+}
+
+.faqAnswer {
+  margin: 0;
+  padding: 0 0 var(--space-4);
+  max-width: 65ch;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.legal {
+  display: flex;
+  /* Six links: they wrap onto more rows on a phone rather than scroll. Each is
+     44px tall already, so the rows need no gap of their own. */
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+  padding: 0 var(--space-5);
+}
+
+.legalLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── Wider ────────────────────────────────────────────────── */
+
+@media (max-width: 767px) {
+  /* Signed in, the app's tab bar is fixed over the end of the page. */
+  :global(html[data-bottom-bar]) .page {
+    padding-bottom: calc(var(--space-8) + var(--bottom-nav-h) + var(--safe-bottom));
+  }
+}
+
+@media (min-width: 768px) {
+  .page {
+    gap: var(--space-8);
+    padding: var(--space-6) var(--space-6) var(--space-16);
+  }
+
+  .hero {
+    padding: var(--space-16) var(--space-12) var(--space-12);
+    border-radius: var(--radius-xl);
+  }
+
+  .controls {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 0;
+  }
+
+  .toggle {
+    min-width: 320px;
+  }
+
+  .cards,
+  .section,
+  .soon,
+  .trust,
+  .legal {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .freeList {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .table {
+    font-size: var(--text-base);
+  }
+
+  .table th,
+  .table td {
+    padding: var(--space-3) var(--space-5);
+  }
+}
+
+@media (min-width: 1024px) {
+  .cards {
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+  }
+
+  .cardFree {
+    display: flex;
+  }
+
+  .card {
+    padding: var(--space-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faqChevron,
+  .toggleBtn,
+  .cta {
+    transition: none;
+  }
+}

@@ -19,6 +19,8 @@ export type ExploreUser = {
   is_following: boolean
   /** Visible-to-viewer clip count — batched with the page, drives the chip. */
   highlights_count?: number
+  /** On a paid plan. Absent on an older payload, which is no. */
+  is_pro?: boolean
 }
 
 /** Lightweight organization card (ExploreOrgSerializer). */
@@ -35,6 +37,8 @@ export type ExploreOrg = {
   followers_count: number
   distance_km: number | null // null in "popular" mode
   is_following: boolean
+  /** On a paid plan. Absent on an older payload, which is no. */
+  is_pro?: boolean
 }
 
 export type ExplorePlayersResponse = {

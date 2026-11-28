@@ -220,6 +220,29 @@ const TOAST_PRESENTATION: Record<NotificationType, ToastPresentation> = {
     duration: 6000,
     actionLabel: "Open",
   },
+  // A follow-up reminder they set is due. data.url is the enquiry.
+  enquiry_follow_up: {
+    icon: "mdi:bell-ring-outline",
+    variant: "info",
+    duration: 6000,
+    actionLabel: "Open enquiry",
+  },
+  // A club just posted a trial that fits them: worth a few seconds to read
+  // the reasons line. data.url is the trial.
+  trial_match: {
+    icon: "mdi:whistle",
+    variant: "info",
+    duration: 7000,
+    actionLabel: "View trial",
+  },
+  // The evening summary, from Goatza (no actor: the icon stands in). data.url
+  // is the trial when there is one, else the matched list.
+  trial_digest: {
+    icon: "mdi:format-list-bulleted-square",
+    variant: "info",
+    duration: 6000,
+    actionLabel: "See trials",
+  },
 }
 
 // A type this build doesn't know about still gets an action — the URL is
@@ -233,10 +256,12 @@ const FALLBACK_PRESENTATION: ToastPresentation = {
 
 /**
  * The query trees a foreground push makes stale, by type: the enquiries inbox,
- * its detail and the unread badge for enquiry_received. Polling covers the rest.
+ * its detail and the unread badge for enquiry_received, and the same for
+ * enquiry_follow_up (its reminder is now due: the row's chip and the
+ * "Follow-ups due" count). Polling covers the rest.
  */
 export function queriesToRefresh(type: string | undefined): (readonly unknown[])[] {
-  if (type === "enquiry_received") return [["enquiries"]]
+  if (type === "enquiry_received" || type === "enquiry_follow_up") return [["enquiries"]]
   return []
 }
 

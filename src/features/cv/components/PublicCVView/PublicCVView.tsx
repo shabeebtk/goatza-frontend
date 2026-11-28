@@ -22,6 +22,14 @@
  * empty list would still sit in the page source for anyone who opened View
  * Source, and that is not privacy.
  *
+ * ── Designs ───────────────────────────────────────────────────
+ *
+ * `data-design` on the article picks the look (classic, pitch, minimal); the
+ * variants live in the stylesheet and Classic is the stylesheet as it always
+ * was. The value arrives already resolved against the owner's plan, so this
+ * file never asks about Pro. "Made with Goatza" shows only when the payload
+ * says so; the print-only URL line always prints.
+ *
  * ── Verified marks ────────────────────────────────────────────
  *
  * Imported from CareerEntryCard and AchievementCard rather than rebuilt. There
@@ -47,7 +55,7 @@ import {
   heightLabel,
   weightLabel,
 } from "../../cvMeta"
-import type { PublicCV } from "../../services/cv.api"
+import { cvDesignOf, type PublicCV } from "../../services/cv.api"
 import CVActions from "./CVActions"
 import styles from "./PublicCVView.module.css"
 
@@ -129,6 +137,9 @@ export default function PublicCVView({
 
   const { profile } = cv
   const displayName = profile.name || profile.username
+  // An older cached payload without either key is classic with the mark.
+  const design = cvDesignOf(cv.design)
+  const showBranding = cv.show_branding !== false
   const primarySport = profile.primary_sport
 
   // The positions that belong to the sport this CV is about. A player who also
@@ -144,7 +155,7 @@ export default function PublicCVView({
     : null
 
   return (
-    <article className={styles.sheet}>
+    <article className={styles.sheet} data-design={design}>
       {/* ── Header ── */}
       <header className={styles.header}>
         <Avatar
@@ -316,7 +327,7 @@ export default function PublicCVView({
         <Link href={`/profile/${profile.username}`} className={styles.footerLink}>
           View the full profile
         </Link>
-        <p className={styles.footerMark}>Made with Goatza</p>
+        {showBranding && <p className={styles.footerMark}>Made with Goatza</p>}
         {/* Screen-hidden, print-only: a printed sheet has no clickable link, so
             the URL has to be readable as text or the page is a dead end. */}
         <p className={styles.printUrl}>{url}</p>

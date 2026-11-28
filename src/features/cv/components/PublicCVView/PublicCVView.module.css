@@ -412,6 +412,131 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════
+   DESIGNS
+
+   `data-design` on the sheet: classic | pitch | minimal. CLASSIC IS
+   EVERYTHING ABOVE, UNTOUCHED: no rule here matches it. Pitch and Minimal
+   only override, so a section added to the CV later looks right in Classic
+   first and in the others by inheritance. Print is handled at the foot of
+   the file: every design prints black on white.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Pitch: a dark header band, the name big in Bebas Neue, brand accent,
+      dark section rules. The band is the always-dark CTA surface in BOTH
+      themes, so its text is white in both. ── */
+
+.sheet[data-design="pitch"] .header {
+    position: relative;
+    overflow: hidden;
+    padding: var(--space-5) var(--space-5) calc(var(--space-5) + 4px);
+    border-radius: var(--radius-lg);
+    background: var(--color-cta-bg);
+    border: 1px solid var(--color-border);
+}
+
+/* The brand accent: a straight bar along the foot of the band. A thick
+   border-bottom on a rounded box curls up at the corners; this is clipped
+   square by the band's own overflow instead. */
+.sheet[data-design="pitch"] .header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background: var(--color-brand);
+}
+
+.sheet[data-design="pitch"] .name {
+    font-size: var(--text-3xl);
+    font-weight: var(--weight-regular);
+    letter-spacing: var(--tracking-wide);
+    line-height: 1;
+    color: #ffffff;
+}
+
+.sheet[data-design="pitch"] .handle {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.sheet[data-design="pitch"] .headline {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.sheet[data-design="pitch"] .header .badge {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: rgba(255, 255, 255, 0.88);
+}
+
+/* The one solid green on the sheet. brand-strong + on-brand is the pair the
+   tokens guarantee is readable as a label, in light and in dark. */
+.sheet[data-design="pitch"] .header .roleBadge {
+    background: var(--color-brand-strong);
+    border-color: var(--color-brand-strong);
+    color: var(--color-on-brand);
+}
+
+.sheet[data-design="pitch"] .sectionTitle {
+    padding-bottom: var(--space-1);
+    border-bottom: 2px solid var(--color-text-primary);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-regular);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-text-primary);
+}
+
+.sheet[data-design="pitch"] .footer {
+    border-top: 2px solid var(--color-text-primary);
+}
+
+/* ── Minimal: monochrome, more air, hairlines, no fills. ── */
+
+.sheet[data-design="minimal"] .section {
+    margin-top: var(--space-10);
+}
+
+.sheet[data-design="minimal"] .sectionTitle {
+    margin-bottom: var(--space-5);
+    border-bottom-color: var(--color-border-subtle);
+    font-weight: var(--weight-semi);
+    color: var(--color-text-primary);
+}
+
+.sheet[data-design="minimal"] .badge,
+.sheet[data-design="minimal"] .roleBadge,
+.sheet[data-design="minimal"] .sportBadge,
+.sheet[data-design="minimal"] .badgeStrong {
+    background: transparent;
+    border-color: var(--color-border);
+    color: var(--color-text-secondary);
+}
+
+/* Emphasis without colour: the primary position is darker, not greener. */
+.sheet[data-design="minimal"] .badgeStrong {
+    border-color: var(--color-text-primary);
+    color: var(--color-text-primary);
+}
+
+.sheet[data-design="minimal"] .factGrid {
+    padding: var(--space-4) 0;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--color-border-subtle);
+    border-bottom: 1px solid var(--color-border-subtle);
+    border-radius: 0;
+}
+
+.sheet[data-design="minimal"] .rows {
+    gap: var(--space-6);
+}
+
+.sheet[data-design="minimal"] .footer {
+    border-top-color: var(--color-border-subtle);
+}
+
+/* ═══════════════════════════════════════════════════════════════
    PRINT
 
    This IS the PDF. There is no server-rendered PDF and that is deliberate
@@ -511,5 +636,51 @@
        space on A4, and a highlight in print is a still frame, not a player. */
     .clips {
         grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+/* ── Designs on paper ──────────────────────────────────────────
+   Every design prints black on white and nothing relies on a background
+   colour (most print dialogs drop backgrounds anyway). Pitch's band becomes
+   a thick top rule with dark text; Minimal's hairlines get dark enough to
+   survive a toner-saving printer. The selectors repeat the screen ones so
+   they win on specificity, not on order. */
+@media print {
+    .sheet[data-design="pitch"] .header {
+        padding: var(--space-4) 0 0;
+        background: transparent !important;
+        border: none;
+        border-top: 6px solid #000000;
+        border-radius: 0;
+    }
+
+    /* The thick top rule above replaces the bar. */
+    .sheet[data-design="pitch"] .header::after {
+        display: none;
+    }
+
+    .sheet[data-design="pitch"] .name {
+        color: #000000;
+    }
+
+    .sheet[data-design="pitch"] .handle,
+    .sheet[data-design="pitch"] .headline {
+        color: #333333;
+    }
+
+    .sheet[data-design="pitch"] .sectionTitle,
+    .sheet[data-design="pitch"] .footer {
+        border-color: #000000;
+        color: #000000;
+    }
+
+    .sheet[data-design="minimal"] .sectionTitle,
+    .sheet[data-design="minimal"] .factGrid,
+    .sheet[data-design="minimal"] .footer {
+        border-color: #999999;
+    }
+
+    .sheet[data-design="minimal"] .sectionTitle {
+        color: #000000;
     }
 }

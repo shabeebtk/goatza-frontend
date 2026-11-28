@@ -29,6 +29,12 @@ import { useNavigation } from "@/shared/services/navigation.service"
 import type { UserProfile } from "@/features/profile/services/profile.api"
 import type { PublicUserProfile } from "@/features/profile/services/publicProfile.api"
 import { ageGroupBadge } from "@/features/profile/utils/ageGroup"
+import ProfileViewsEntry from "@/features/profileViews/components/ProfileViewsEntry/ProfileViewsEntry"
+import { useRecordProfileView } from "@/features/profileViews/hooks/useProfileViews"
+import { canRecordProfileView } from "@/features/profileViews/recordRule"
+import WatchButton from "@/features/scouting/components/WatchButton/WatchButton"
+import { canShowWatch } from "@/features/scouting/scouting"
+import { useAuthStore } from "@/store/auth.store"
 import styles from "./UserProfile.module.css"
 
 // ── Stat pill ─────────────────────────────────────────────────
@@ -141,11 +147,25 @@ export default function UserProfile({
   const profile = (publicProfile as UserProfile | undefined) ?? fetchedProfile
   const isLoading = isPublicView ? false : isFetching
 
+  // Who is looking: the Watch button is for a coach or scout acting as themselves.
+  const viewerRole = useAuthStore((s) => s.user?.role)
+  const actorType = useAuthStore((s) => s.actorType)
+
   const [photoModal, setPhotoModal] = useState<PhotoModalType>(null)
   const [editProfileOpen, setEditProfileOpen] = useState(false)
   const [postModalOpen, setPostModalOpen] = useState(false)
 
   const wall = (action: string) => () => publicView?.openLoginWall(action)
+
+  // Who viewed your profile: record this open, as the active actor, once per
+  // actor and username per page session. Never your own profile, never the
+  // logged-out view, never a profile you blocked (one that blocked you never
+  // loads). Fire and forget: nothing here waits for it. Called before the
+  // early returns below, as hooks must be.
+  useRecordProfileView(
+    fetchedProfile?.username,
+    canRecordProfileView(fetchedProfile, { isPublicView, isOwn })
+  )
 
   // After save: redirect if username changed, otherwise just close
   const handleProfileSaved = (updated: UserProfile) => {
@@ -187,6 +207,17 @@ export default function UserProfile({
   const isBlockedByMe = Boolean(
     profile.is_blocked_by_me ?? rel?.is_blocked_by_me
   )
+
+  // Watch: a coach or scout acting as themselves, on a player who isn't them,
+  // signed in and not blocked (features/scouting).
+  const showWatch = canShowWatch({
+    viewerRole,
+    actorType,
+    profileRole: profile.role,
+    isMe,
+    isPublicView,
+    isBlockedByMe,
+  })
 
   // The public payload carries a server-derived band instead of a raw
   // birthdate — the date itself never leaves the server on that path.
@@ -250,6 +281,7 @@ export default function UserProfile({
                     src={profile.profile_photo}
                     initials={profile.name?.slice(0, 2).toUpperCase()}
                     size="xl"
+                    pro={profile.is_pro}
                     className={styles.profileAvatar}
                   />
                   {isMe && (
@@ -442,6 +474,12 @@ export default function UserProfile({
                     </Button>
                   )}
 
+                  {showWatch && (
+                    <span className={styles.actionBtnFull}>
+                      <WatchButton username={profile.username} playerName={profile.name} />
+                    </span>
+                  )}
+
                   <ProfileShareMenu
                     target={{ type: "user", id: profile.id }}
                     username={profile.username}
@@ -456,6 +494,10 @@ export default function UserProfile({
               )}
             </div>
             )}
+
+            {/* Your own profile views: how many in the last 90 days, linking to
+                /profile-views. Your own profile only. */}
+            {isMe && <ProfileViewsEntry />}
 
             {/* About */}
             {(profile.about || isMe) && (

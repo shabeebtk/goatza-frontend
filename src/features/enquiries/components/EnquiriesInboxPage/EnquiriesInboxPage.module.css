@@ -385,3 +385,75 @@
     animation: none;
   }
 }
+
+/* ── Follow-ups due: a toggle beside the tabs, not one of them ── */
+
+.quickFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.dueChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.dueChip:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.dueChipOn {
+  border-style: solid;
+  border-color: var(--color-warn-strong);
+  background: color-mix(in srgb, var(--color-warn) 14%, var(--color-surface));
+  color: var(--color-text-primary);
+}
+
+.dueChip svg {
+  flex-shrink: 0;
+  color: var(--color-warn-strong);
+}
+
+/* Something due: the warning tone; the word beside it carries the meaning. */
+.count.countDue {
+  background: var(--color-warn-strong);
+  color: var(--color-surface);
+}
+
+/* ── The row's reminder chip ──────────────────────────────── */
+
+.reminderChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  align-self: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.reminderDue {
+  background: color-mix(in srgb, var(--color-warn) 18%, transparent);
+  color: var(--color-warn-strong);
+}

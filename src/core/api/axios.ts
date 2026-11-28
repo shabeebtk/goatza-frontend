@@ -5,6 +5,8 @@ import { ORG_MEMBERSHIP_CHANGED, realtimeBus } from "@/core/ws/realtimeBus"
 import { requireLegalConsent } from "@/features/legal/store/legalConsent.store"
 import { lockGuardian } from "@/features/guardian/store/guardian.store"
 import type { GuardianConsentStatus } from "@/features/guardian/types"
+import { planErrorPayload, planErrorPayloadFromBlob } from "@/features/plans/planErrors"
+import { useUpgradeSheetStore } from "@/features/plans/store/upgradeSheet.store"
 
 /** The backend's machine-readable marker (legal/permissions.py). */
 const TERMS_REQUIRED_CODE = "TERMS_ACCEPTANCE_REQUIRED"
@@ -132,6 +134,24 @@ api.interceptors.response.use(
       */
       if (body?.code === GUARDIAN_REQUIRED_CODE) {
         lockGuardian(body.guardian_consent_status ?? "pending")
+      }
+
+      /*
+        A PLAN REFUSAL: the account already has as many as its plan includes, or
+        the plan doesn't include it at all. Opened from here for the same reason
+        as the terms modal: every write in the app gets the upgrade sheet without
+        any of them knowing plans exist.
+
+        Its code is INSIDE the envelope (`data.data.code`), unlike the two gates
+        above. A download's refusal is a Blob, so that one is read out of it.
+
+        The error is still rejected, for the caller's own handling. Most callers
+        toast the server's sentence; ToastProvider leaves out the one the sheet
+        is already showing.
+      */
+      const planPayload = planErrorPayload(error) ?? (await planErrorPayloadFromBlob(error))
+      if (planPayload) {
+        useUpgradeSheetStore.getState().open(planPayload)
       }
 
       /*

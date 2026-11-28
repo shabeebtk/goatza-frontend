@@ -389,6 +389,8 @@
 
      ≤ 500   app chrome — AppNav / OrgNav, create menu, page modals
              (Create/Edit post backdrop used to be 500 too; see below)
+       540   billing result screen (--z-billing-result): the page after
+             checkout covers the nav, below the post viewer and every sheet
        550   full-screen post viewer (--z-post-viewer): above the nav, below
              everything it can open — sheets, the editor, the lightboxes
        560   upload screen (--z-upload-screen): the expanded upload, over the
@@ -406,11 +408,14 @@
              logo/cover crop sheet uses); legal consent gate
        800   location picker (over the editor and the cropper)
       1000   likes list, share sheet, login wall, image/media lightboxes
+      1300   upgrade sheet (--z-upgrade-sheet): a plan refusal can come from any
+             overlay, so it opens above all of them (confirm dialogs are 1200)
       9999   toasts, page loader
 
    Global gates (legal consent 700, onboarding 600) stay above the viewer. */
 
 :root {
+  --z-billing-result: 540;
   --z-post-viewer: 550;
   --z-upload-screen: 560;
   --z-match-detail: 580;
@@ -418,6 +423,7 @@
   --z-post-editor: 650;
   --z-select-panel: 700;
   --z-image-cropper: 700;
+  --z-upgrade-sheet: 1300;
 }
 
 /* ── 5. MOTION TOKENS ──────────────────────────────────────── */
@@ -709,3 +715,40 @@ html [data-focus-quiet]:focus-visible {
 }
 
 
+
+/* ── PRINT: a page that marks one element [data-print-root] (the billing
+   receipt) prints that element alone, from the top of an A4 sheet, black on
+   white. Everything else on the page, the app's bars included, is hidden;
+   [data-print-hide] drops an element from the flow as well. Pages without a
+   print root print as they always did. ─────────────────────────────────── */
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+
+  body:has([data-print-root]) {
+    background: white !important;
+  }
+
+  body:has([data-print-root]) * {
+    visibility: hidden;
+  }
+
+  /* As specific as the rule above, plus one: :has() counts its argument. */
+  body:has([data-print-root]) [data-print-root],
+  body:has([data-print-root]) [data-print-root] * {
+    visibility: visible;
+  }
+
+  body:has([data-print-root]) [data-print-root] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+
+  [data-print-hide] {
+    display: none !important;
+  }
+}

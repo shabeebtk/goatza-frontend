@@ -969,6 +969,14 @@ export type MyApplicationListItem = TrialSelfReport &
     session?: ApplicationSession | null
     /** Whether the org marked the trial fee collected. Read-only here. */
     fee_paid?: boolean
+    /**
+     * When the club first opened or acted on this application: Pro only
+     * (person.application_insights), null when locked or not opened yet.
+     * Optional: older payloads.
+     */
+    seen_by_club_at?: string | null
+    /** The insights are Pro and this account doesn't have them. Optional: older payloads. */
+    insights_locked?: boolean
   }
 
 export type MyApplicationsResponse = {

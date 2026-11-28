@@ -38,6 +38,7 @@ import {
 import ProfileLinkRow from "@/features/settings/components/SettingsMenu/ProfileLinkRow"
 import { cvUrl, type CVToggle } from "../../services/cv.api"
 import { useCVSettings, useUpdateCVSettings } from "../../hooks/useCVSettings"
+import CVDesignSection from "./CVDesignSection"
 import styles from "./CVSettingsPage.module.css"
 
 export default function CVSettingsPage() {
@@ -168,6 +169,14 @@ export default function CVSettingsPage() {
           onChange={toggle("show_highlights")}
         />
       </SettingsSection>
+
+      {/* Pitch, Minimal and hiding the mark are Pro (person.cv_designs).
+          Saving as PDF is the browser's print and stays free for everyone. */}
+      <CVDesignSection
+        settings={settings}
+        busy={update.isPending}
+        onPatch={(patch) => update.mutate(patch)}
+      />
 
       {isEnabled && (settings?.views_count ?? 0) > 0 && (
         <p className={styles.views}>

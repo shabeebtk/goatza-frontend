@@ -82,6 +82,8 @@ export type LocationPayload = {
 export type UserProfile = {
   id: string
   username: string
+  /** On a paid plan. Absent on an older cached payload, which is no. */
+  is_pro?: boolean
   /** Absent on the public payload — never sent to a logged-out visitor. */
   email?: string
   role: string
