@@ -49,6 +49,9 @@ import {
   type SavedRecruitmentsResponse,
 } from "../services/saved.api"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
+import { mapPromotedInPages, mapPromotedItems } from "@/features/boosts/promoted"
+import type { PromotedItem } from "@/features/boosts/types"
+import type { FeedListResponse } from "@/features/feed/api/feed.api"
 import { useOrgDetail } from "@/features/organization/hooks/useOrganizations"
 import { ORG_PERMISSIONS, hasOrgPermission } from "@/shared/permissions/orgPermissions"
 
@@ -163,6 +166,10 @@ type RecruitmentPages = InfiniteData<{ results: Recruitment[] }>
 // the user sees two different truths on two screens.
 // `["recruitments","saved"]` is deliberately NOT here — see the remover below.
 const RECRUITMENT_LIST_CACHE_KEYS = [["recruitments", "list"]] as const
+// Every actor's home feed: its pages can carry a Promoted trial.
+const FEED_LIST_KEY = ["feed", "list"]
+// What a save flip reads: an organic row or a Promoted trial's item.
+type SavableRow = { id: string; is_saved?: boolean }
 
 export const useToggleSaveRecruitment = () => {
   const qc = useQueryClient()
@@ -177,9 +184,12 @@ export const useToggleSaveRecruitment = () => {
         [
           ...RECRUITMENT_LIST_CACHE_KEYS,
           ["recruitments", "discover"],
+          FEED_LIST_KEY,
           savedRecruitmentKeys.all,
         ].map((queryKey) => qc.cancelQueries({ queryKey: [...queryKey] }))
       )
+      const flipSaved = <T extends { id: string; is_saved?: boolean }>(r: T): T =>
+        r.id === recruitmentId ? { ...r, is_saved: !r.is_saved } : r
 
       // Read the current value off the cache rather than trusting a
       // caller-supplied one, so a double-tap can't desync from what is
@@ -205,19 +215,39 @@ export const useToggleSaveRecruitment = () => {
 
       // Discover is NOT an infinite list — it is one object of four rails, and
       // the same recruitment can only be in one of them (the server dedups),
-      // but flipping all four costs nothing and needs no lookup.
+      // but flipping all four costs nothing and needs no lookup. Its Promoted
+      // trials (`promoted`, drawn from `item`) flip too. A rail that did not
+      // change keeps its reference, and so does the object when nothing did.
       qc.setQueriesData<RecruitmentDiscoverResponse>(
         { queryKey: ["recruitments", "discover"] },
         (old) => {
           if (!old) return old
+          let changed = false
           const next = { ...old }
           for (const section of DISCOVER_SECTIONS) {
-            next[section] = (old[section] ?? []).map((r) =>
-              r.id === recruitmentId ? { ...r, is_saved: !r.is_saved } : r
-            )
+            const rail = old[section] ?? []
+            if (!rail.some((r) => r.id === recruitmentId)) continue
+            next[section] = rail.map(flipSaved)
+            changed = true
           }
-          return next
+          const promoted = mapPromotedItems<PromotedItem, SavableRow>(
+            old.promoted,
+            "trial",
+            flipSaved
+          )
+          if (promoted !== old.promoted) {
+            next.promoted = promoted ?? undefined
+            changed = true
+          }
+          return changed ? next : old
         }
+      )
+
+      // The home feed's Promoted trials live in its pages' `promoted`.
+      qc.setQueriesData<InfiniteData<FeedListResponse>>(
+        { queryKey: FEED_LIST_KEY },
+        (old) =>
+          mapPromotedInPages<InfiniteData<FeedListResponse>, SavableRow>(old, "trial", flipSaved)
       )
 
       // The open detail page, if this was tapped from there.
@@ -270,6 +300,7 @@ export const useToggleSaveRecruitment = () => {
       for (const queryKey of [
         ...RECRUITMENT_LIST_CACHE_KEYS,
         ["recruitments", "discover"],
+        FEED_LIST_KEY,
         savedRecruitmentKeys.all,
         recruitmentKeys.detail(recruitmentId),
       ]) {

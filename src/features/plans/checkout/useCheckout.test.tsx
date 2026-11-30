@@ -62,10 +62,10 @@ function refusal(status: number, code: string, message: string) {
   })
 }
 
-function mount(account = PERSON_ACCOUNT) {
+function mount(account = PERSON_ACCOUNT, endings?: Parameters<typeof useCheckout>[1]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const invalidate = vi.spyOn(client, "invalidateQueries")
-  const view = renderHook(() => useCheckout(account), {
+  const view = renderHook(() => useCheckout(account, endings), {
     wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
   })
   return { ...view, invalidate }
@@ -225,5 +225,48 @@ describe("useCheckout", () => {
     expect(resumeSubscriptionApi).toHaveBeenCalledWith(PERSON_ACCOUNT)
     expect(confirm).toHaveBeenCalledTimes(2)
     expect(confirm.mock.calls[0][1].subscription_id).toBe("ours-1")
+  })
+})
+
+describe("useCheckout with its own endings (monthly credits)", () => {
+  it("calls onDone instead of opening the result screen", async () => {
+    start.mockResolvedValue(STARTED)
+    open.mockResolvedValue({ payment_id: "p", subscription_id: "s", signature: "x" })
+    confirm.mockResolvedValue({} as never)
+    const onDone = vi.fn()
+    const { result } = mount(PERSON_ACCOUNT, { onDone })
+    await act(() => result.current.start("credits_person_300", "month"))
+    expect(start).toHaveBeenCalledWith(PERSON_ACCOUNT, "credits_person_300", "month")
+    expect(onDone).toHaveBeenCalledWith(true)
+    expect(nav.push).not.toHaveBeenCalled()
+  })
+
+  it("tells onDone when the confirm got no answer", async () => {
+    start.mockResolvedValue(STARTED)
+    open.mockResolvedValue({ payment_id: "p", subscription_id: "s", signature: "x" })
+    confirm.mockRejectedValue(new AxiosError("Network Error", "ERR_NETWORK"))
+    const onDone = vi.fn()
+    const { result } = mount(PERSON_ACCOUNT, { onDone })
+    await act(() => result.current.start("credits_person_300", "month"))
+    expect(onDone).toHaveBeenCalledWith(false)
+  })
+
+  it("hands a failed payment to onFailed", async () => {
+    start.mockResolvedValue(STARTED)
+    open.mockRejectedValue({ kind: "failed", reason: "Declined" })
+    const onFailed = vi.fn()
+    const { result } = mount(PERSON_ACCOUNT, { onFailed })
+    await act(() => result.current.start("credits_person_300", "month"))
+    expect(onFailed).toHaveBeenCalledWith("Declined")
+    expect(nav.push).not.toHaveBeenCalled()
+  })
+
+  it("resumes the monthly credits with kind credits", async () => {
+    vi.mocked(resumeSubscriptionApi).mockResolvedValue(STARTED)
+    open.mockResolvedValue({ payment_id: "p", subscription_id: "s", signature: "x" })
+    confirm.mockResolvedValue({} as never)
+    const { result } = mount(PERSON_ACCOUNT, { onDone: vi.fn() })
+    await act(() => result.current.startResume("credits"))
+    expect(resumeSubscriptionApi).toHaveBeenCalledWith(PERSON_ACCOUNT, "credits")
   })
 })

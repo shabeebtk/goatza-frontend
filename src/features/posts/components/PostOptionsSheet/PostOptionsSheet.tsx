@@ -12,6 +12,12 @@ import ReportSheet from "@/features/moderation/components/ReportSheet/ReportShee
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import type { PostMedia } from "../../services/posts.api"
+import { boostResultsHref } from "@/features/boosts/boosts"
+import { useBoostEntryState } from "@/features/boosts/hooks/useBoosts"
+import { openBoostSheet } from "@/features/boosts/store/boostSheet.store"
+import type { BoostTargetPreview } from "@/features/boosts/types"
+import { PERSON_ACCOUNT } from "@/features/plans/billing"
+import type { BillingAccount } from "@/features/plans/types"
 import styles from "./PostOptionsSheet.module.css"
 
 /**
@@ -23,6 +29,16 @@ export interface PostOptionsAuthor {
   username: string
   name?: string
   type: "user" | "organization"
+}
+
+/**
+ * Set only when the viewer may boost this post: their own public post, or
+ * their club's with billing.manage (PostCard decides). The row itself asks the
+ * server (/boosts/for) as the sheet opens, never before.
+ */
+export interface PostBoostOption {
+  account: BillingAccount
+  preview: BoostTargetPreview
 }
 
 interface PostOptionsSheetProps {
@@ -45,6 +61,7 @@ interface PostOptionsSheetProps {
    * it — the row simply does not render.
    */
   author?: PostOptionsAuthor
+  boost?: PostBoostOption
 }
 
 export default function PostOptionsSheet({
@@ -56,6 +73,7 @@ export default function PostOptionsSheet({
   onClose,
   onEdit,
   author,
+  boost,
 }: PostOptionsSheetProps) {
   const router = useRouter()
   const toast = useToast()
@@ -69,6 +87,13 @@ export default function PostOptionsSheet({
   const [pickVideo, setPickVideo] = useState(false)
   const [blockOpen, setBlockOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
+
+  const boostEntry = useBoostEntryState(
+    boost?.account ?? PERSON_ACCOUNT,
+    "post",
+    postId,
+    !!boost && isOwn
+  )
 
   // Never on your own post, and never without an author to name.
   const canBlock = !isOwn && Boolean(author)
@@ -287,6 +312,34 @@ export default function PostOptionsSheet({
                     </span>
                     <span className={styles.optionLabel}>Edit Post</span>
                   </button>
+
+                  {/* Boost post / View boost: only once the server said so. */}
+                  {boost && boostEntry.state !== "hidden" && (
+                    <button
+                      className={styles.option}
+                      onClick={() => {
+                        onClose()
+                        if (boostEntry.state === "boosted") {
+                          router.push(boostResultsHref(boost.account, boostEntry.boost.id))
+                        } else {
+                          openBoostSheet({
+                            targetType: "post",
+                            targetId: postId,
+                            account: boost.account,
+                            preview: boost.preview,
+                          })
+                        }
+                      }}
+                      type="button"
+                    >
+                      <span className={styles.optionIcon}>
+                        <Icon icon="mdi:rocket-launch-outline" width={20} height={20} />
+                      </span>
+                      <span className={styles.optionLabel}>
+                        {boostEntry.state === "boosted" ? "View boost" : "Boost post"}
+                      </span>
+                    </button>
+                  )}
                 </>
               )}
 

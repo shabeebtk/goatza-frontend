@@ -128,6 +128,25 @@ export type NotificationType =
    * carries count, recruitment_ids, first_title and first_club.
    */
   | "trial_digest"
+  /**
+   * Player-side: a club boosted a trial that fits them, the boost's ONE push
+   * (apps/boosts). From the club (actor_org); data carries recruitment_id,
+   * recruitment_title, reasons_line and boost_id. The text always says
+   * "Promoted"; text and url (the trial) are the server's.
+   */
+  | "promoted_trial"
+  /**
+   * About your own boost, to the person who should hear (for a club, who
+   * started it, else its billing managers): it ran its course. data carries
+   * boost_id, title, reach and taps; the url is its results.
+   */
+  | "boost_ended"
+  /**
+   * About your own boost: it was stopped (what it promoted went, or Goatza
+   * stopped it). data carries boost_id, title, reason_sentence and refunded;
+   * the url is its results.
+   */
+  | "boost_stopped"
 
 export type NotificationRecruitment = {
   id: string
@@ -188,6 +207,14 @@ export type NotificationData = {
   program_name?: string
   /** trial_match: why it fits ("Striker · 12 km · U17"). */
   reasons_line?: string
+  /** promoted_trial / boost_ended / boost_stopped: which boost. */
+  boost_id?: string
+  /** boost_ended: the boost's results when it ended. */
+  reach?: number
+  taps?: number
+  /** boost_stopped: why, and how many credits came back. */
+  reason_sentence?: string
+  refunded?: number
   /** trial_digest: how many trials, which ones, and the newest one's names. */
   count?: number
   recruitment_ids?: string[]

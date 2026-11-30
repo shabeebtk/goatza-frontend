@@ -29,6 +29,7 @@ import {
 import { privateBrowsingDescription } from "@/features/profileViews/copy"
 import LegalSettingsSection from "@/features/legal/components/LegalSettingsSection"
 import PlanSettingsRow from "@/features/plans/components/PlanSettingsRow/PlanSettingsRow"
+import BoostsSettingsRow from "@/features/boosts/components/BoostsSettingsRow/BoostsSettingsRow"
 import DeleteAccountSection from "./components/DeleteAccountSection/DeleteAccountSection"
 import ProfileLinkRow from "./components/SettingsMenu/ProfileLinkRow"
 import InstallAppRow from "./components/SettingsMenu/InstallAppRow"
@@ -111,6 +112,7 @@ export default function SettingsPage() {
           />
         )}
         <PlanSettingsRow audience="person" label="Plan & billing" />
+        <BoostsSettingsRow />
       </SettingsSection>
 
       {/* Straight after Account and before Privacy: it is about how the app

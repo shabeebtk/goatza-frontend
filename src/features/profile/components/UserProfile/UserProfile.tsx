@@ -30,6 +30,8 @@ import type { UserProfile } from "@/features/profile/services/profile.api"
 import type { PublicUserProfile } from "@/features/profile/services/publicProfile.api"
 import { ageGroupBadge } from "@/features/profile/utils/ageGroup"
 import ProfileViewsEntry from "@/features/profileViews/components/ProfileViewsEntry/ProfileViewsEntry"
+import BoostEntry from "@/features/boosts/components/BoostEntry/BoostEntry"
+import { PERSON_ACCOUNT } from "@/features/plans/billing"
 import { useRecordProfileView } from "@/features/profileViews/hooks/useProfileViews"
 import { canRecordProfileView } from "@/features/profileViews/recordRule"
 import WatchButton from "@/features/scouting/components/WatchButton/WatchButton"
@@ -498,6 +500,27 @@ export default function UserProfile({
             {/* Your own profile views: how many in the last 90 days, linking to
                 /profile-views. Your own profile only. */}
             {isMe && <ProfileViewsEntry />}
+
+            {/* "Boost profile", or "Boosted · N days left": your own profile,
+                paid from your own credits, while boosts are open. */}
+            {isMe && (
+              <div className={styles.boostEntry}>
+                <BoostEntry
+                  variant="row"
+                  targetType="profile"
+                  targetId={profile.id}
+                  account={PERSON_ACCOUNT}
+                  canManage
+                  label="Boost profile"
+                  description="Get seen by clubs, coaches and scouts nearby"
+                  preview={{
+                    name: profile.name ?? profile.username,
+                    subtitle: profile.headline ?? "",
+                    image: profile.profile_photo ?? "",
+                  }}
+                />
+              </div>
+            )}
 
             {/* About */}
             {(profile.about || isMe) && (

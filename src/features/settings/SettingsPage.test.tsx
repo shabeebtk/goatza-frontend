@@ -29,6 +29,7 @@ vi.mock("@/features/profileViews/hooks/useProfileViews", () => ({
 }))
 vi.mock("@/features/legal/components/LegalSettingsSection", () => ({ default: () => null }))
 vi.mock("@/features/plans/components/PlanSettingsRow/PlanSettingsRow", () => ({ default: () => null }))
+vi.mock("@/features/boosts/components/BoostsSettingsRow/BoostsSettingsRow", () => ({ default: () => null }))
 vi.mock("./components/DeleteAccountSection/DeleteAccountSection", () => ({ default: () => null }))
 vi.mock("./components/SettingsMenu/ProfileLinkRow", () => ({ default: () => null }))
 vi.mock("./components/SettingsMenu/InstallAppRow", () => ({ default: () => null }))

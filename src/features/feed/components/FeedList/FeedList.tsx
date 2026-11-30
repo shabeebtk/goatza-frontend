@@ -12,6 +12,8 @@ import { useFeedList } from "../../hooks/useFeedQueries"
 import { useImpressionTracker } from "../../hooks/useImpressionTracker"
 import styles from "./FeedList.module.css"
 import PostSkeleton from "@/features/posts/components/PostCard/PostCardSkeleton"
+import PromotedCard from "@/features/boosts/components/PromotedCard/PromotedCard"
+import { feedRows } from "@/features/boosts/promoted"
 
 // Stable empty reference so memoized PostCards never re-render from a fresh
 // object literal on each FeedList render.
@@ -93,6 +95,12 @@ export default function FeedList({ top }: { top?: ReactNode } = {}) {
         [data]
     )
 
+    // What is drawn: the same organic posts, plus each page's Promoted item at
+    // its position in that page. The viewer, the impression tracker and the
+    // dedupe above see organic posts only; a promoted post opens its own
+    // single-post viewer (PromotedCard).
+    const rows = useMemo(() => feedRows(data?.pages ?? []), [data])
+
     if (isLoading) {
         return (
             <div className={styles.wrapper}>
@@ -147,17 +155,23 @@ export default function FeedList({ top }: { top?: ReactNode } = {}) {
             >
                 <div className={styles.list}>
                     {top}
-                    {allPosts.map((post) => (
-                        <div
-                            key={post.id}
-                            ref={getPostRef(post.id)}
-                            className={styles.feedItem}
-                        >
-                            {/* The "Suggested" marker lives inside PostCard's header
-                                (top-right), driven by post.feed_source. */}
-                            <PostCard post={post} queryParams={EMPTY_QUERY_PARAMS} />
-                        </div>
-                    ))}
+                    {rows.map((row) =>
+                        row.kind === "promoted" ? (
+                            <div key={row.key} className={styles.feedItem}>
+                                <PromotedCard promo={row.promo} surface="feed" />
+                            </div>
+                        ) : (
+                            <div
+                                key={row.key}
+                                ref={getPostRef(row.post.id)}
+                                className={styles.feedItem}
+                            >
+                                {/* The "Suggested" marker lives inside PostCard's header
+                                    (top-right), driven by post.feed_source. */}
+                                <PostCard post={row.post} queryParams={EMPTY_QUERY_PARAMS} />
+                            </div>
+                        )
+                    )}
                 </div>
             </PostViewerProvider>
 

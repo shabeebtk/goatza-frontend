@@ -156,8 +156,16 @@ export type ScheduledSubscription = {
   status: SubscriptionStatus
 }
 
+/**
+ * Which subscription a billing call is about (backend `Plan.kind`): the
+ * membership (Free / Pro), or monthly credits (autopay for boost credits).
+ */
+export type SubscriptionKind = "membership" | "credits"
+
 /** GET /billing/subscription, and what confirm and cancel answer. */
 export type BillingSummary = {
+  /** Which subscription the blocks below are about. Absent on an older server. */
+  kind?: SubscriptionKind
   plan: { key: string; name: string; tier: PlanTier }
   subscription: BillingSubscription | null
   scheduled: ScheduledSubscription | null
@@ -172,6 +180,22 @@ export type BillingSummary = {
 export type RazorpayCheckoutOptions = {
   key: string
   subscription_id: string
+  name: string
+  description: string
+  prefill: { name?: string; email?: string; contact?: string }
+  notes: Record<string, string>
+  theme: { color: string }
+}
+
+/**
+ * What the browser hands to Razorpay's checkout for ONE payment (an order: a
+ * credit pack). Public values only. `notes.goatza_purchase_id` is ours.
+ */
+export type RazorpayOrderOptions = {
+  key: string
+  order_id: string
+  amount: number
+  currency: string
   name: string
   description: string
   prefill: { name?: string; email?: string; contact?: string }
@@ -229,3 +253,7 @@ export type BillingErrorCode =
   | "not_found"
   | "invalid_cursor"
   | "throttled"
+  // Credits (Phase 4A): packs and monthly credits.
+  | "credits_closed"
+  | "invalid_pack"
+  | "invalid"

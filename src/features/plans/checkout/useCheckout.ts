@@ -1,7 +1,8 @@
 "use client"
 
 /**
- * One checkout flow, for buying, switching and resuming:
+ * One checkout flow, for buying, switching and resuming (Pro, and monthly
+ * credits: a credits plan key goes through the same endpoints):
  *
  *   our endpoint → Razorpay's window → confirm → the result screen
  *
@@ -33,12 +34,24 @@ import {
   startCheckoutApi,
   switchSubscriptionApi,
 } from "../services/billing.api"
-import type { BillingAccount, CheckoutStart, PlanInterval } from "../types"
+import type { BillingAccount, CheckoutStart, PlanInterval, SubscriptionKind } from "../types"
 import { isCheckoutRejection, openRazorpay } from "./razorpay"
 
 export const OPENING_PAYMENT_LABEL = "Opening payment…"
 
-export function useCheckout(account: BillingAccount) {
+/**
+ * Where a flow ends instead of the result screen. The result screen waits for
+ * Pro, which monthly credits never bring, so the wallet passes its own.
+ */
+export type CheckoutEndings = {
+  /** After confirm. `answered` false: the confirm got no answer (it may still land). */
+  onDone?: (answered: boolean) => void
+  /** Razorpay said the payment failed, with its reason. */
+  onFailed?: (reason: string) => void
+}
+
+export function useCheckout(account: BillingAccount, endings: CheckoutEndings = {}) {
+  const { onDone, onFailed } = endings
   const router = useRouter()
   const queryClient = useQueryClient()
   const { show } = useToast()
@@ -66,7 +79,8 @@ export function useCheckout(account: BillingAccount) {
         } catch (rejection) {
           if (isCheckoutRejection(rejection)) {
             if (rejection.kind === "failed") {
-              router.push(welcomeHref(account, { reason: rejection.reason }))
+              if (onFailed) onFailed(rejection.reason)
+              else router.push(welcomeHref(account, { reason: rejection.reason }))
             }
             return
           }
@@ -74,6 +88,7 @@ export function useCheckout(account: BillingAccount) {
           return
         }
 
+        let answered = true
         try {
           await confirmCheckoutApi(account, {
             subscription_id: started.subscription_id,
@@ -87,16 +102,18 @@ export function useCheckout(account: BillingAccount) {
             return
           }
           // No answer: fall through to the result screen, which polls.
+          answered = false
         }
 
         await invalidateAfterPayment(queryClient, account)
-        router.push(welcomeHref(account))
+        if (onDone) onDone(answered)
+        else router.push(welcomeHref(account))
       } finally {
         running.current = false
         setBusy(false)
       }
     },
-    [account, queryClient, router, show]
+    [account, onDone, onFailed, queryClient, router, show]
   )
 
   const start = useCallback(
@@ -108,7 +125,16 @@ export function useCheckout(account: BillingAccount) {
     (interval: PlanInterval) => run(() => switchSubscriptionApi(account, interval)),
     [account, run]
   )
-  const startResume = useCallback(() => run(() => resumeSubscriptionApi(account)), [account, run])
+  /** Resume the membership, or with `"credits"` the monthly credits. */
+  const startResume = useCallback(
+    (kind?: SubscriptionKind) =>
+      run(() =>
+        kind && kind !== "membership"
+          ? resumeSubscriptionApi(account, kind)
+          : resumeSubscriptionApi(account)
+      ),
+    [account, run]
+  )
 
   return { busy, start, startSwitch, startResume }
 }

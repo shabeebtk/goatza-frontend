@@ -31,6 +31,7 @@ vi.mock("../../services/billing.api", () => ({
   cancelSubscriptionApi: vi.fn(),
 }))
 vi.mock("../../services/plans.api", () => ({ getEntitlementsApi: vi.fn() }))
+vi.mock("../../credits/services/credits.api", () => ({ getWalletApi: vi.fn() }))
 const checkout = vi.hoisted(() => ({
   start: vi.fn(),
   startSwitch: vi.fn(),
@@ -49,6 +50,8 @@ import {
   getBillingSummaryApi,
   getPaymentsApi,
 } from "../../services/billing.api"
+import { getWalletApi } from "../../credits/services/credits.api"
+import { wallet } from "../../credits/testing"
 import { getEntitlementsApi } from "../../services/plans.api"
 import { entitlements } from "../../testing"
 import type { BillingSummary, PaymentRow } from "../../types"
@@ -121,6 +124,7 @@ beforeEach(() => {
   } as never)
   getPayments.mockResolvedValue({ results: [], next_cursor: null })
   vi.mocked(getEntitlementsApi).mockReturnValue(new Promise(() => undefined))
+  vi.mocked(getWalletApi).mockResolvedValue(wallet({ credits_open: false }))
 })
 
 afterEach(cleanup)
@@ -364,5 +368,48 @@ describe("loading and errors", () => {
     expect(await screen.findByText("Couldn’t load your plan right now.")).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Try again" }))
     expect(await ready()).toBeTruthy()
+  })
+})
+
+describe("the Credits card", () => {
+  it("shows the balance, what expires and the way to the wallet while credits are open", async () => {
+    vi.mocked(getWalletApi).mockResolvedValue(
+      wallet({ balance: 1240, expiring_soon: { credits: 40, expires_at: "2026-12-12T06:00:00Z" } })
+    )
+    getSummary.mockResolvedValue(summary())
+    mount()
+    await ready()
+    const card = await screen.findByRole("region", { name: "Credits" })
+    expect(within(card).getByText("1,240")).toBeTruthy()
+    expect(within(card).getByText("40 expire on 12 Dec 2026")).toBeTruthy()
+    expect(within(card).getByRole("link", { name: "Open wallet" }).getAttribute("href")).toBe(
+      "/settings/billing/credits"
+    )
+  })
+
+  it("leads a club to its own wallet", async () => {
+    vi.mocked(getWalletApi).mockResolvedValue(wallet({ balance: 5 }))
+    getSummary.mockResolvedValue(summary())
+    mount(orgAccount("org-1"))
+    await ready()
+    const card = await screen.findByRole("region", { name: "Credits" })
+    expect(within(card).getByRole("link", { name: "Open wallet" }).getAttribute("href")).toBe(
+      "/organization/admin/org-1/billing/credits"
+    )
+  })
+
+  it("is not there while credits are closed, nor when the wallet can't load", async () => {
+    getSummary.mockResolvedValue(summary())
+    mount()
+    await ready()
+    await waitFor(() => expect(getWalletApi).toHaveBeenCalled())
+    expect(screen.queryByRole("region", { name: "Credits" })).toBeNull()
+
+    cleanup()
+    vi.mocked(getWalletApi).mockRejectedValue(new Error("down"))
+    mount()
+    await ready()
+    await waitFor(() => expect(getWalletApi).toHaveBeenCalledTimes(2))
+    expect(screen.queryByRole("region", { name: "Credits" })).toBeNull()
   })
 })

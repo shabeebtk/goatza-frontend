@@ -356,6 +356,8 @@ export default function MediaCarousel({
                             className={styles.slide}
                             onClick={() => onOpenViewer(i)}
                             role="button"
+                            // Opens the post: what a Promoted card counts as a tap.
+                            data-opens-viewer=""
                             tabIndex={0}
                             onKeyDown={(e) => e.key === "Enter" && onOpenViewer(i)}
                             aria-label={`View ${item.media_type} ${i + 1} of ${sorted.length} full screen`}
@@ -424,6 +426,7 @@ export default function MediaCarousel({
                     onClick={(e) => { e.stopPropagation(); onOpenViewer(slideIdx) }}
                     type="button"
                     aria-label="View fullscreen"
+                    data-opens-viewer=""
                 >
                     <Icon icon="mdi:fullscreen" width={16} height={16} />
                 </button>

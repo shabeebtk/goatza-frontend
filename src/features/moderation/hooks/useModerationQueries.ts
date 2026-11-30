@@ -9,6 +9,8 @@ import { useToast } from "@/shared/components/ui/Toast/Toast"
 
 import type { FeedListResponse } from "@/features/feed/api/feed.api"
 import { feedKeys } from "@/features/feed/hooks/useFeedQueries"
+import { dropPromotedOwnedBy } from "@/features/boosts/promoted"
+import { mapPostPages } from "@/features/posts/hooks/usePostMutations"
 import { exploreKeys } from "@/features/explore/hooks/useExploreQueries"
 import { orgKeys } from "@/features/organization/hooks/useOrganizations"
 import { profileKeys } from "@/features/profile/hooks/useProfileQueries"
@@ -72,6 +74,9 @@ type InvalidateArgs = {
  * Every actor's feed tree is walked, not just the active one: a person and the
  * clubs they run have separate feed caches, and a block applies to whichever
  * identity made it.
+ *
+ * The pages' Promoted entries go too: a post by them (`mapPostPages` reaches
+ * a page's `promoted`), and their trial, page or profile.
  */
 const dropAuthorFromFeeds = (
   qc: ReturnType<typeof useQueryClient>,
@@ -80,17 +85,10 @@ const dropAuthorFromFeeds = (
   qc.setQueriesData<InfiniteData<FeedListResponse>>(
     { queryKey: feedKeys.lists() },
     (old) =>
-      old
-        ? {
-            ...old,
-            pages: old.pages.map((page) => ({
-              ...page,
-              results: page.results.filter(
-                (post) => post.author?.id !== targetId
-              ),
-            })),
-          }
-        : old
+      dropPromotedOwnedBy(
+        mapPostPages(old, (post) => (post.author?.id === targetId ? null : post)),
+        targetId
+      )
   )
 }
 

@@ -8,6 +8,7 @@ import OnboardingGate from "@/features/onboarding/components/OnboardingGate"
 import LegalConsentGate from "@/features/legal/components/LegalConsentGate"
 import GuardianGate from "@/features/guardian/components/GuardianGate"
 import UpgradeSheetGate from "@/features/plans/components/UpgradeSheet/UpgradeSheetGate"
+import BoostSheetGate from "@/features/boosts/components/BoostSheet/BoostSheetGate"
 
 export default function AuthGuard({
   children,
@@ -74,6 +75,7 @@ export default function AuthGuard({
       {children}
       <OnboardingGate />
       <UpgradeSheetGate />
+      <BoostSheetGate />
       <LegalConsentGate />
     </>
   )

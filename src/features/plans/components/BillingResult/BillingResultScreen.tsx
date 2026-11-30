@@ -26,6 +26,7 @@ import { useBillingSummary } from "../../hooks/useBilling"
 import { useEntitlements } from "../../hooks/usePlans"
 import type { BillingAccount, BillingSummary, EntitlementFeature } from "../../types"
 import styles from "./BillingResultScreen.module.css"
+import PaymentFailedPanel from "./PaymentFailedPanel"
 
 export const POLL_FAST_MS = 2_000
 export const POLL_SLOW_MS = 10_000
@@ -205,28 +206,23 @@ function FailedState({ account, reason }: { account: BillingAccount; reason: str
   const tryAgain = stillPro ? billingHref(account) : pricingHref(accountAudience(account))
 
   return (
-    <section className={styles.state} aria-labelledby="billing-result-title">
-      <span className={`${styles.mark} ${styles.markFailed}`} aria-hidden="true">
-        <Icon icon="mdi:close-thick" width={40} height={40} />
-      </span>
-      <h1 id="billing-result-title" className={styles.title}>
-        Payment didn&rsquo;t go through
-      </h1>
-      <p className={styles.lead}>
-        {stillPro
+    <PaymentFailedPanel
+      lead={
+        stillPro
           ? "Your plan hasn't changed and nothing was charged."
-          : "You're still on Free and nothing was charged."}{" "}
-        If money left your account, it comes back automatically in 5–7 days.
-      </p>
-      {reason && <p className={styles.reason}>{reason}</p>}
-      <div className={styles.actions}>
-        <Link href={tryAgain} className={styles.primary}>
-          Try again
-        </Link>
-        <Link href="/contact" className={styles.secondary}>
-          Contact support
-        </Link>
-      </div>
-    </section>
+          : "You're still on Free and nothing was charged."
+      }
+      reason={reason}
+      actions={
+        <>
+          <Link href={tryAgain} className={styles.primary}>
+            Try again
+          </Link>
+          <Link href="/contact" className={styles.secondary}>
+            Contact support
+          </Link>
+        </>
+      }
+    />
   )
 }

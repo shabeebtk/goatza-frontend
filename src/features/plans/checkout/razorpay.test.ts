@@ -6,7 +6,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { RazorpayCheckoutOptions } from "../types"
+import type { RazorpayCheckoutOptions, RazorpayOrderOptions } from "../types"
 import {
   RAZORPAY_LOAD_ERROR,
   RAZORPAY_SCRIPT_SRC,
@@ -24,6 +24,18 @@ const OPTIONS: RazorpayCheckoutOptions = {
   description: "Player Pro · Monthly",
   prefill: { name: "Asha", email: "asha@example.com" },
   notes: { goatza_subscription_id: "ours-1" },
+  theme: { color: "#00b562" },
+}
+
+const ORDER_OPTIONS: RazorpayOrderOptions = {
+  key: "rzp_test_publickey",
+  order_id: "order_123",
+  amount: 49900,
+  currency: "INR",
+  name: "Goatza",
+  description: "Credits · 550 (500 + 50 bonus)",
+  prefill: { name: "Asha" },
+  notes: { goatza_purchase_id: "ours-p1" },
   theme: { color: "#00b562" },
 }
 
@@ -128,6 +140,36 @@ describe("openRazorpay", () => {
       subscription_id: "sub_123",
       signature: "sig",
     })
+  })
+
+  it("order mode resolves with the order's fields", async () => {
+    const fake = installFakeRazorpay()
+    const paying = openRazorpay(ORDER_OPTIONS)
+    await vi.waitFor(() => expect(fake.last()).toBeTruthy())
+
+    const { options } = fake.last()
+    expect(options).toMatchObject(ORDER_OPTIONS)
+    expect(options).not.toHaveProperty("subscription_id")
+
+    options.handler({
+      razorpay_payment_id: "pay_9",
+      razorpay_order_id: "order_123",
+      razorpay_signature: "sig_9",
+    })
+    await expect(paying).resolves.toEqual({
+      payment_id: "pay_9",
+      order_id: "order_123",
+      signature: "sig_9",
+    })
+  })
+
+  it("order mode fails and closes the same way", async () => {
+    const fake = installFakeRazorpay()
+    const paying = openRazorpay(ORDER_OPTIONS)
+    await vi.waitFor(() => expect(fake.last()).toBeTruthy())
+    fake.last().failed?.({ error: { description: "UPI request expired" } })
+    await expect(paying).rejects.toEqual({ kind: "failed", reason: "UPI request expired" })
+    expect(fake.last().close).toHaveBeenCalled()
   })
 
   it("rejects as dismissed when the window is closed", async () => {

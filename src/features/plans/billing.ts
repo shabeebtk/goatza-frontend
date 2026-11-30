@@ -43,6 +43,11 @@ export function billingHref(account: BillingAccount): string {
     : "/settings/billing"
 }
 
+/** The credits wallet: /settings/billing/credits, or the club's. */
+export function creditsHref(account: BillingAccount): string {
+  return `${billingHref(account)}/credits`
+}
+
 export function receiptHref(account: BillingAccount, paymentId: string): string {
   return `${billingHref(account)}/receipts/${paymentId}`
 }
@@ -79,6 +84,7 @@ export function formatDay(iso: string | null | undefined): string {
 // ── Refusals ──────────────────────────────────────────────────
 
 export const PAYMENTS_PAUSED_MESSAGE = "Payments are paused for a moment. Please try again later."
+export const CREDITS_CLOSED_MESSAGE = "Credits aren't available yet."
 export const BILLING_NETWORK_MESSAGE =
   "Couldn't reach Goatza. Check your connection and try again."
 const FALLBACK_MESSAGE = "Something went wrong. Please try again."
@@ -92,13 +98,14 @@ export function billingErrorCode(error: unknown): BillingErrorCode | null {
 
 /**
  * What to say about a failed billing request. The server's own sentence, except
- * two of ours: payments being paused (no keys, or the provider failing) and no
- * answer at all.
+ * three of ours: payments being paused (no keys, or the provider failing),
+ * credits not open yet, and no answer at all.
  */
 export function billingErrorSentence(error: unknown): string {
   if (isAxiosError(error)) {
     if (!error.response) return BILLING_NETWORK_MESSAGE
     if (billingErrorCode(error) === "payments_unavailable") return PAYMENTS_PAUSED_MESSAGE
+    if (billingErrorCode(error) === "credits_closed") return CREDITS_CLOSED_MESSAGE
     const message = (error.response.data as { message?: unknown } | undefined)?.message
     if (typeof message === "string" && message.trim()) return message
     return FALLBACK_MESSAGE

@@ -1,6 +1,6 @@
 /**
  * Razorpay's own checkout (checkout.js), loaded on demand and opened for one
- * subscription.
+ * subscription, or for one ORDER (a credit pack: a single payment).
  *
  * The script is injected ONCE: every caller shares one module-level promise. A
  * failed load forgets that promise and removes its tag, so the next tap tries
@@ -13,9 +13,15 @@
  * THEIR OWN subscription id with the payment id and signature: the subscription
  * id checkout hands back is never trusted (the server signs against its stored
  * one).
+ *
+ * ORDER MODE. Given order options (`order_id`, a credit pack), the handler
+ * answers `razorpay_order_id`, `razorpay_payment_id` and `razorpay_signature`,
+ * and `openRazorpay` resolves with `{payment_id, order_id, signature}`. The same
+ * rule: confirm sends OUR purchase id; the order id checkout returns is never
+ * sent as ours (the server signs against the order id it stored).
  */
 
-import type { RazorpayCheckoutOptions } from "../types"
+import type { RazorpayCheckoutOptions, RazorpayOrderOptions } from "../types"
 
 export const RAZORPAY_SCRIPT_SRC = "https://checkout.razorpay.com/v1/checkout.js"
 export const RAZORPAY_LOAD_ERROR =
@@ -25,15 +31,18 @@ export const RAZORPAY_LOAD_ERROR =
 
 type RazorpaySuccess = {
   razorpay_payment_id: string
-  razorpay_subscription_id: string
   razorpay_signature: string
+  /** Subscription mode. */
+  razorpay_subscription_id?: string
+  /** Order mode. */
+  razorpay_order_id?: string
 }
 
 type RazorpayFailure = {
   error?: { code?: string; description?: string; reason?: string }
 }
 
-type RazorpayOptions = RazorpayCheckoutOptions & {
+type RazorpayOptions = (RazorpayCheckoutOptions | RazorpayOrderOptions) & {
   handler: (response: RazorpaySuccess) => void
   modal: { ondismiss: () => void }
 }
@@ -95,6 +104,13 @@ export type CheckoutResult = {
   signature: string
 }
 
+/** What an order's checkout returns. `order_id` is Razorpay's; never sent as ours. */
+export type OrderCheckoutResult = {
+  payment_id: string
+  order_id: string
+  signature: string
+}
+
 export type CheckoutRejection = { kind: "dismissed" } | { kind: "failed"; reason: string }
 
 export function isCheckoutRejection(value: unknown): value is CheckoutRejection {
@@ -103,10 +119,23 @@ export function isCheckoutRejection(value: unknown): value is CheckoutRejection 
   return kind === "dismissed" || kind === "failed"
 }
 
-export async function openRazorpay(options: RazorpayCheckoutOptions): Promise<CheckoutResult> {
-  const Razorpay = await loadRazorpay()
+function isOrderOptions(
+  options: RazorpayCheckoutOptions | RazorpayOrderOptions
+): options is RazorpayOrderOptions {
+  return "order_id" in options && typeof options.order_id === "string"
+}
 
-  return new Promise<CheckoutResult>((resolve, reject) => {
+// The subscription signature is LAST on purpose: that is the one `typeof
+// openRazorpay` (and so vi.mocked) reads.
+export function openRazorpay(options: RazorpayOrderOptions): Promise<OrderCheckoutResult>
+export function openRazorpay(options: RazorpayCheckoutOptions): Promise<CheckoutResult>
+export async function openRazorpay(
+  options: RazorpayCheckoutOptions | RazorpayOrderOptions
+): Promise<CheckoutResult | OrderCheckoutResult> {
+  const Razorpay = await loadRazorpay()
+  const orderMode = isOrderOptions(options)
+
+  return new Promise<CheckoutResult | OrderCheckoutResult>((resolve, reject) => {
     let settled = false
     const settle = (fn: () => void) => {
       if (settled) return
@@ -118,11 +147,19 @@ export async function openRazorpay(options: RazorpayCheckoutOptions): Promise<Ch
       ...options,
       handler: (response) =>
         settle(() =>
-          resolve({
-            payment_id: response.razorpay_payment_id,
-            subscription_id: response.razorpay_subscription_id,
-            signature: response.razorpay_signature,
-          })
+          resolve(
+            orderMode
+              ? {
+                  payment_id: response.razorpay_payment_id,
+                  order_id: response.razorpay_order_id ?? "",
+                  signature: response.razorpay_signature,
+                }
+              : {
+                  payment_id: response.razorpay_payment_id,
+                  subscription_id: response.razorpay_subscription_id ?? "",
+                  signature: response.razorpay_signature,
+                }
+          )
         ),
       modal: {
         ondismiss: () => settle(() => reject({ kind: "dismissed" } satisfies CheckoutRejection)),

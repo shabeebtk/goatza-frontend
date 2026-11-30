@@ -15,8 +15,11 @@ vi.mock("next/link", () => ({
 }))
 vi.mock("@iconify/react", () => ({ Icon: () => null }))
 vi.mock("../../services/plans.api", () => ({ getEntitlementsApi: vi.fn() }))
+vi.mock("../../credits/services/credits.api", () => ({ getWalletApi: vi.fn() }))
 
 import { useAuthStore } from "@/store/auth.store"
+import { getWalletApi } from "../../credits/services/credits.api"
+import { wallet } from "../../credits/testing"
 import { getEntitlementsApi } from "../../services/plans.api"
 import { entitlements } from "../../testing"
 import PlanSettingsRow from "./PlanSettingsRow"
@@ -49,6 +52,7 @@ function actAs(actorType: "user" | "organization", actorId: string | null) {
 beforeEach(() => {
   vi.clearAllMocks()
   actAs("user", null)
+  vi.mocked(getWalletApi).mockReturnValue(new Promise(() => undefined))
 })
 
 afterEach(cleanup)
@@ -107,5 +111,33 @@ describe("PlanSettingsRow", () => {
     useAuthStore.setState({ isAuthenticated: false } as never)
     mount({ audience: "person", label: "Plan & billing" })
     expect(getEntitlements).not.toHaveBeenCalled()
+    expect(getWalletApi).not.toHaveBeenCalled()
+  })
+
+  it("adds a Credits row under it while credits are open", async () => {
+    getEntitlements.mockResolvedValue(PERSON)
+    vi.mocked(getWalletApi).mockResolvedValue(wallet({ balance: 1240 }))
+    mount({ audience: "person", label: "Plan & billing" })
+    const credits = await screen.findByRole("link", { name: /Credits/ })
+    expect(credits.getAttribute("href")).toBe("/settings/billing/credits")
+    expect(credits.textContent).toContain("1,240 credits")
+  })
+
+  it("leads a club's Credits row to the club's wallet, asking as the club", async () => {
+    actAs("organization", "org-1")
+    getEntitlements.mockResolvedValue(entitlements())
+    vi.mocked(getWalletApi).mockResolvedValue(wallet())
+    mount({ audience: "organization", accountId: "org-1", label: "Plan & billing" })
+    const credits = await screen.findByRole("link", { name: /Credits/ })
+    expect(credits.getAttribute("href")).toBe("/organization/admin/org-1/billing/credits")
+    expect(getWalletApi).toHaveBeenCalledWith({ kind: "organization", orgId: "org-1" })
+  })
+
+  it("has no Credits row while credits are closed", async () => {
+    getEntitlements.mockResolvedValue(PERSON)
+    vi.mocked(getWalletApi).mockResolvedValue(wallet({ credits_open: false }))
+    mount({ audience: "person", label: "Plan & billing" })
+    await waitFor(() => expect(getWalletApi).toHaveBeenCalled())
+    expect(screen.getAllByRole("link")).toHaveLength(1)
   })
 })

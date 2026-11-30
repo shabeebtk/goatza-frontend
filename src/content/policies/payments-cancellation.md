@@ -1,13 +1,13 @@
 ---
 title: Payments & cancellation
-updated: "2026-11-26"
+updated: "2026-11-28"
 ---
 
 ## What you can buy
 
 Player Pro and Club Pro, paid monthly or yearly. Prices are on the [pricing page](/pricing) and include all taxes.
 
-Boost credits come later, and will be added to this page when they do.
+Credits for boosts, as one-time packs or as a monthly credit plan. See "Credits" below.
 
 ## How payment works
 
@@ -30,6 +30,16 @@ If you were charged twice, or charged after cancelling, write to {{supportEmail}
 ## Failed renewals
 
 If a renewal payment fails, we try again for a few days, and Pro stays on meanwhile. If the payment still fails, the account moves to Free. Nothing you made is deleted; you just can't add more than the Free limits.
+
+## Credits
+
+Credits pay for boosts on Goatza, and only for that.
+
+- Credits have no cash value. They can't be transferred to another account, exchanged for money or refunded.
+- Credits you buy, in a pack or with a monthly credit plan, last 12 months from the day they arrive. The monthly credits that come with Pro last one month, until the next ones arrive. Credits are used soonest-expiring first.
+- A monthly credit plan renews every month until you cancel it. Cancelling stops the months to come; the credits you already have stay until they expire.
+- If you delete your account, its credits are lost.
+- If you were charged twice for the same credits, write to {{supportEmail}} within 30 days and we will refund the extra charge to the original payment method. The credits from that charge are removed.
 
 ## Price changes
 

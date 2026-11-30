@@ -8,6 +8,7 @@ import type {
   PaymentsPage,
   PlanInterval,
   Receipt,
+  SubscriptionKind,
 } from "../types"
 
 /**
@@ -40,8 +41,12 @@ export const getBillingSummaryApi = async (account: BillingAccount): Promise<Bil
   return res.data.data
 }
 
-export const cancelSubscriptionApi = async (account: BillingAccount): Promise<BillingSummary> => {
-  const res = await api.post("/billing/subscription/cancel", {}, as(account))
+/** Cancel at period end: the membership, or with `kind: "credits"` the monthly credits. */
+export const cancelSubscriptionApi = async (
+  account: BillingAccount,
+  kind?: SubscriptionKind
+): Promise<BillingSummary> => {
+  const res = await api.post("/billing/subscription/cancel", kind ? { kind } : {}, as(account))
   return res.data.data
 }
 
@@ -53,8 +58,11 @@ export const switchSubscriptionApi = async (
   return res.data.data
 }
 
-export const resumeSubscriptionApi = async (account: BillingAccount): Promise<CheckoutStart> => {
-  const res = await api.post("/billing/subscription/resume", {}, as(account))
+export const resumeSubscriptionApi = async (
+  account: BillingAccount,
+  kind?: SubscriptionKind
+): Promise<CheckoutStart> => {
+  const res = await api.post("/billing/subscription/resume", kind ? { kind } : {}, as(account))
   return res.data.data
 }
 

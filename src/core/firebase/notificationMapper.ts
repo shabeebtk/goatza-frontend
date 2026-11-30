@@ -243,6 +243,26 @@ const TOAST_PRESENTATION: Record<NotificationType, ToastPresentation> = {
     duration: 6000,
     actionLabel: "See trials",
   },
+  // A boosted trial that fits them (the text says Promoted). data.url is the trial.
+  promoted_trial: {
+    icon: "mdi:bullhorn-outline",
+    variant: "info",
+    duration: 7000,
+    actionLabel: "View trial",
+  },
+  // About their own boost. data.url is its results.
+  boost_ended: {
+    icon: "mdi:chart-bar",
+    variant: "info",
+    duration: 6000,
+    actionLabel: "See results",
+  },
+  boost_stopped: {
+    icon: "mdi:pause-circle-outline",
+    variant: "info",
+    duration: 6000,
+    actionLabel: "See results",
+  },
 }
 
 // A type this build doesn't know about still gets an action — the URL is
@@ -262,6 +282,9 @@ const FALLBACK_PRESENTATION: ToastPresentation = {
  */
 export function queriesToRefresh(type: string | undefined): (readonly unknown[])[] {
   if (type === "enquiry_received" || type === "enquiry_follow_up") return [["enquiries"]]
+  // A boost ended or stopped: its row and results moved, and a stop refunded
+  // credits (the wallet lives under the billing keys).
+  if (type === "boost_ended" || type === "boost_stopped") return [["boosts"], ["billing"]]
   return []
 }
 

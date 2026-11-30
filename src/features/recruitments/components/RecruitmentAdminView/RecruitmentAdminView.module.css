@@ -79,6 +79,20 @@
   color: var(--color-on-brand);
 }
 
+/* Post an announcement + the boost entry, wrapping on a narrow phone. */
+.ownerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.ownerActions .announceBtn {
+  margin-bottom: 0;
+  min-height: 44px;
+}
+
 .announceBtn {
   align-self: flex-start;
   display: inline-flex;

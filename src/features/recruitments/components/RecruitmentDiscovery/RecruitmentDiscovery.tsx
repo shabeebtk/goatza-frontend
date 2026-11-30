@@ -24,6 +24,7 @@ import RecruitmentCard from "../RecruitmentCard/RecruitmentCard"
 import RecruitmentCardSkeleton from "../RecruitmentCard/RecruitmentCardSkeleton"
 import RecruitmentFilters from "./RecruitmentFilters"
 import RecruitmentRail from "./RecruitmentRail"
+import PromotedTrialsRail from "@/features/boosts/components/PromotedTrialsRail/PromotedTrialsRail"
 import styles from "./RecruitmentDiscovery.module.css"
 
 // ── URL <-> filters ───────────────────────────────────────────
@@ -316,6 +317,9 @@ export default function RecruitmentDiscovery() {
       {/* ── Sections (§5) — each self-hides when empty ── */}
       {showRails && discover && (
         <>
+          {/* Boosted trials, labelled, above the ranked sections and never in
+              them. Nothing when the server sent none. */}
+          <PromotedTrialsRail items={discover.promoted} />
           <RecruitmentRail
             title="Recommended for you"
             subtitle="Your best matches right now"

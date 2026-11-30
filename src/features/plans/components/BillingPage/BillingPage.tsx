@@ -5,15 +5,17 @@
  * a club. Any member of a club may open it; the actions are for whoever the
  * server says `can_manage` (a person always; a club member with billing.manage).
  *
- * Top to bottom: the grace / cancelled banners, the plan card (dark), a switch
- * or resume waiting to start, the payment method, what the account is using,
- * the receipts, and "Cancel Pro".
+ * Top to bottom: the grace / cancelled banners, the plan card (dark), the
+ * Credits card (only while credits are open), a switch or resume waiting to
+ * start, the payment method, what the account is using, the receipts, and
+ * "Cancel Pro".
  */
 
 import { useState } from "react"
 import Link from "next/link"
 import { Icon } from "@iconify/react"
 
+import CreditsCard from "@/features/plans/credits/components/CreditsCard/CreditsCard"
 import { BackHeader } from "@/shared/components/ui"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
@@ -153,6 +155,8 @@ function BillingBody({ account, summary }: { account: BillingAccount; summary: B
         busy={checkout.busy}
         onSwitch={(interval) => void checkout.startSwitch(interval)}
       />
+
+      <CreditsCard account={account} />
 
       {scheduled && (
         <p className={styles.scheduled}>

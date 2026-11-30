@@ -11,6 +11,8 @@ import { useExploreListParams } from "../../hooks/useExploreListParams"
 import type { ExploreOrg } from "../../api/explore.api"
 import EntityListShell from "../EntityListShell/EntityListShell"
 import ExploreListFilters from "../ExploreListFilters/ExploreListFilters"
+import PromotedCard from "@/features/boosts/components/PromotedCard/PromotedCard"
+import { firstPagePromoted } from "@/features/boosts/promoted"
 
 interface OrgsListPageProps {
   /** Comma-separated Organization.Type values — same as the rails ("club,team" / "academy"). */
@@ -61,6 +63,8 @@ export default function OrgsListPage({ types, title }: OrgsListPageProps) {
     () => data?.pages.flatMap((page) => page.results) ?? [],
     [data]
   )
+  // Boosted pages above the first page, only when the server sent them.
+  const promoted = hasQueryOrFilters ? [] : firstPagePromoted(data?.pages)
 
   // NOTE: OrgCard is intentionally NOT wrapped in React.memo — each row passes a
   // fresh `action`/`meta` element per render, so a memo would always miss.
@@ -93,6 +97,13 @@ export default function OrgsListPage({ types, title }: OrgsListPageProps) {
         />
       }
     >
+      {promoted.map((promo) => (
+        <PromotedCard
+          key={`promoted:${promo.boost_id}`}
+          promo={promo}
+          surface="explore_orgs"
+        />
+      ))}
       {orgs.map((org) => (
         <OrgCard
           key={org.id}

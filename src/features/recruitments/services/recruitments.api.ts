@@ -1,4 +1,5 @@
 import api from "@/core/api/axios"
+import type { PromotedItem } from "@/features/boosts/types"
 
 // ── Enums ─────────────────────────────────────────────────────
 
@@ -422,7 +423,7 @@ const MATCH_KEYS = [
  */
 const RANKED_KEYS = MATCH_KEYS.filter((key) => key !== "distance_km")
 
-function withMatch(row: RecruitmentApiRow): Recruitment {
+export function withMatch(row: RecruitmentApiRow): Recruitment {
   // An unranked payload carries none of these; leave `match` undefined so the
   // card skips the whole chip row rather than rendering empty chips.
   if (!RANKED_KEYS.some((key) => key in row)) return row as Recruitment
@@ -874,6 +875,12 @@ export type RecruitmentDiscoverResponse = {
    */
   is_personalized: boolean
   missing_profile_fields: MissingProfileField[]
+  /**
+   * Up to two boosted trials (apps/boosts), players only, chosen after the
+   * server's cached sections and never part of them. Raw discover rows: the
+   * card maps them with `withMatch`. Absent on older payloads.
+   */
+  promoted?: PromotedItem[]
 }
 
 export const DISCOVER_SECTIONS: DiscoverSection[] = [

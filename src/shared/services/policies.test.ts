@@ -75,8 +75,29 @@ describe("policy documents", () => {
     const document = getPolicyDocument(slug)
 
     expect(document.title).not.toBe("")
-    expect(document.updated).toBe("2026-11-26")
+    expect(document.updated).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     expect(document.content.trim().length).toBeGreaterThan(200)
+  })
+
+  it("dates each page by its last change", () => {
+    // The payments page gained its Credits section (Pro Phase 4A).
+    expect(getPolicyDocument("refund-policy").updated).toBe("2026-11-28")
+    expect(getPolicyDocument("shipping-policy").updated).toBe("2026-11-26")
+  })
+
+  it("says what credits are, in plain words, on the payments page", () => {
+    const content = getPolicyDocument("refund-policy").content
+    const section = content.slice(content.indexOf("## Credits"))
+    expect(content).toContain("## Credits")
+    expect(section).toContain("boosts on Goatza")
+    expect(section).toContain("no cash value")
+    expect(section).toMatch(/can't be transferred.*refunded/)
+    expect(section).toContain("last 12 months")
+    expect(section).toContain("last one month")
+    expect(section).toMatch(/renews every month until you cancel/)
+    expect(section).toContain("delete your account, its credits are lost")
+    expect(section).toContain("charged twice")
+    expect(section).toContain(BUSINESS.supportEmail)
   })
 
   it("titles the pages the way the footers link them", () => {

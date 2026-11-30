@@ -25,6 +25,7 @@ import ProfileSkeleton, {
 } from "@/features/profile/components/ProfileSkeleton/ProfileSkeleton"
 import ActorRouteSync from "@/shared/components/auth/ActorRouteSync"
 import UpgradeSheetGate from "@/features/plans/components/UpgradeSheet/UpgradeSheetGate"
+import BoostSheetGate from "@/features/boosts/components/BoostSheet/BoostSheetGate"
 import AppShell from "@/shared/components/layout/AppShell/AppShell"
 import PublicNav from "@/shared/components/layout/PublicNav/PublicNav"
 import ThemeColorMeta from "@/shared/components/ThemeColorMeta/ThemeColorMeta"
@@ -169,6 +170,8 @@ export default function PublicShell({
             and a signed-in person can still be refused here (a clip added from
             a post on their own profile). Never both at once. */}
         <UpgradeSheetGate />
+        {/* The Boost sheet, for an own profile or post opened here. */}
+        <BoostSheetGate />
       </>
     )
   }

@@ -1,5 +1,6 @@
 import api from "@/core/api/axios"
 import type { Post } from "@/features/posts/services/posts.api"
+import type { PromotedItem } from "@/features/boosts/types"
 
 // ── Types ─────────────────────────────────────────────────────
 
@@ -45,12 +46,16 @@ export type ExplorePlayersResponse = {
   next_cursor: string | null
   mode: ExploreMode
   results: ExploreUser[]
+  /** Up to two boosted profiles, first unfiltered page only (apps/boosts). */
+  promoted?: PromotedItem<ExploreUser>[]
 }
 
 export type ExploreOrgsResponse = {
   next_cursor: string | null
   mode: ExploreMode
   results: ExploreOrg[]
+  /** Up to two boosted pages, first unfiltered page only (apps/boosts). */
+  promoted?: PromotedItem<ExploreOrg>[]
 }
 
 export type ExplorePostsResponse = {
