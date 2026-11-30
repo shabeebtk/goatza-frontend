@@ -98,6 +98,8 @@ export type PublicUserProfile = {
   sports: PublicSport[]
   positions: PublicPosition[]
   primary_sport: PublicPrimarySport | null
+  /** On a paid plan. Absent on an older cached bundle, which is no. */
+  is_pro?: boolean
   /**
    * Whether this profile belongs to a minor under their own jurisdiction's
    * rules. A fact about the PERSON — do not branch rendering on it; branch on
@@ -142,6 +144,8 @@ export type PublicOrganizationProfile = {
   name: string
   type: string
   is_verified: boolean
+  /** On a paid plan. Absent on an older cached bundle, which is no. */
+  is_pro?: boolean
   created_at: string
   logo: string
   cover_image: string

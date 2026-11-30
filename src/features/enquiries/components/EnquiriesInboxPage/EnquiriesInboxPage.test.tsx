@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 /**
  * The inbox: the tab counts, Mark contacted (the card leaves New, Undo puts it
- * back), WhatsApp only for a WhatsApp number, and the empty tabs.
+ * back), WhatsApp only for a WhatsApp number, and the empty tabs. Phase 3B: the
+ * "Follow-ups due" filter (its count, the URL, every status), a row's reminder
+ * chip, and the Download button.
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -19,11 +21,13 @@ const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
   replace: vi.fn(),
   admin: null as unknown,
+  search: new URLSearchParams(),
 }))
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: mocks.replace, back: vi.fn() }),
   usePathname: () => "/organization/admin/org-1/enquiries",
+  useSearchParams: () => mocks.search,
 }))
 vi.mock("next/link", () => ({
   default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => (
@@ -88,10 +92,12 @@ const SELF: InboxItem = {
   message: "Do you have evening batches for adults?",
 }
 
-const COUNTS: EnquiryCounts = { new: 2, contacted: 4, joined: 0, not_interested: 1 }
+const COUNTS: EnquiryCounts = { new: 2, contacted: 4, joined: 0, not_interested: 1, follow_ups_due: 3 }
 
 /** The server: each status answers with its own rows; the counts are the same for all. */
 let rows: Record<EnquiryStatus, InboxItem[]>
+/** And ?follow_up=due answers with these, whatever their status. */
+let dueRows: InboxItem[]
 
 const renderInbox = (status: EnquiryStatus = "new") =>
   render(
@@ -104,13 +110,17 @@ const renderInbox = (status: EnquiryStatus = "new") =>
 
 beforeEach(() => {
   rows = { new: [ITEM, SELF], contacted: [], joined: [], not_interested: [] }
+  dueRows = []
+  mocks.search = new URLSearchParams()
   mocks.admin = FRESH_ADMIN
   mocks.inbox.mockReset()
-  mocks.inbox.mockImplementation(async (_org: string, { status }: { status: EnquiryStatus }) => ({
-    items: rows[status],
-    next_cursor: null,
-    counts: COUNTS,
-  }))
+  mocks.inbox.mockImplementation(
+    async (_org: string, { status, follow_up }: { status: EnquiryStatus | null; follow_up?: string }) => ({
+      items: follow_up === "due" ? dueRows : rows[status as EnquiryStatus],
+      next_cursor: null,
+      counts: COUNTS,
+    })
+  )
   mocks.update.mockReset()
   mocks.toast.mockReset()
   mocks.replace.mockReset()
@@ -247,5 +257,106 @@ describe("Who sees the inbox", () => {
 
     expect(screen.getByText("Only owners and staff can handle enquiries.")).toBeTruthy()
     expect(mocks.inbox).not.toHaveBeenCalled()
+  })
+})
+
+describe("Follow-ups due", () => {
+  const DUE: InboxItem = {
+    ...ITEM,
+    id: "enq-9",
+    status: "contacted",
+    guardian_name: "Anjali Das",
+    follow_up_at: new Date(Date.now() - 60 * 60_000).toISOString(),
+    follow_up_by_name: "Sneha Pillai",
+    follow_up_due: true,
+  }
+
+  it("is a toggle beside the tabs with the server's count", async () => {
+    renderInbox()
+    const chip = await screen.findByRole("button", { name: /Follow-ups due/ })
+    await waitFor(() => expect(chip.textContent).toContain("3"))
+    expect(chip.getAttribute("aria-pressed")).toBe("false")
+    // Not one of the status tabs.
+    expect(screen.getAllByRole("tab")).toHaveLength(4)
+  })
+
+  it("lists every status's due reminders, keeps it in the URL and leaves the tabs unselected", async () => {
+    dueRows = [DUE]
+    renderInbox()
+    fireEvent.click(await screen.findByRole("button", { name: /Follow-ups due/ }))
+
+    expect(mocks.replace).toHaveBeenCalledWith("/organization/admin/org-1/enquiries?follow_up=due", {
+      scroll: false,
+    })
+    await waitFor(() =>
+      expect(mocks.inbox).toHaveBeenLastCalledWith(
+        "org-1",
+        expect.objectContaining({ status: null, follow_up: "due" })
+      )
+    )
+    const card = (await screen.findByRole("link", { name: /^Anjali Das/ })).closest("li") as HTMLElement
+    expect(within(card).getByText("Due")).toBeTruthy()
+    // No "Mark contacted" outside the New tab.
+    expect(within(card).queryByRole("button", { name: "Mark contacted" })).toBeNull()
+    expect(screen.getAllByRole("tab").every((tab) => tab.getAttribute("aria-selected") === "false")).toBe(true)
+    expect(screen.getByRole("button", { name: /Follow-ups due/ }).getAttribute("aria-pressed")).toBe("true")
+  })
+
+  it("opens on it from ?follow_up=due, and a tab leaves it", async () => {
+    mocks.search = new URLSearchParams("follow_up=due")
+    renderInbox()
+
+    expect(await screen.findByText("No follow-ups due.")).toBeTruthy()
+    expect(mocks.inbox).toHaveBeenCalledWith("org-1", expect.objectContaining({ status: null, follow_up: "due" }))
+
+    fireEvent.click(screen.getByRole("tab", { name: /Contacted/ }))
+    expect(mocks.replace).toHaveBeenLastCalledWith("/organization/admin/org-1/enquiries?status=contacted", {
+      scroll: false,
+    })
+  })
+})
+
+describe("A row's reminder chip", () => {
+  it("says Due with a bell, or the short date of one still ahead", async () => {
+    const later = new Date()
+    later.setDate(later.getDate() + 6)
+    later.setHours(10, 0, 0, 0)
+    rows = {
+      ...rows,
+      new: [
+        { ...ITEM, follow_up_at: new Date(Date.now() - 60_000).toISOString(), follow_up_due: true },
+        { ...SELF, follow_up_at: later.toISOString(), follow_up_due: false },
+      ],
+    }
+    renderInbox()
+
+    const due = (await screen.findByRole("link", { name: /^Meera Nair/ })).closest("li") as HTMLElement
+    expect(within(due).getByText("Due").closest("span")?.textContent).toBe("Follow-up Due")
+
+    const ahead = screen.getByRole("link", { name: /^Rahul K/ }).closest("li") as HTMLElement
+    const label = later.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      ...(later.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }),
+    })
+    expect(within(ahead).getByText(label)).toBeTruthy()
+  })
+
+  it("is not there without a reminder", async () => {
+    renderInbox()
+    const card = (await screen.findByRole("link", { name: /^Meera Nair/ })).closest("li") as HTMLElement
+    expect(within(card).queryByText(/Follow-up/)).toBeNull()
+  })
+})
+
+describe("Download", () => {
+  it("opens the sheet with the list's own filters", async () => {
+    renderInbox()
+    fireEvent.click(await screen.findByRole("button", { name: "Download" }))
+
+    const sheet = await screen.findByRole("dialog", { name: "Download enquiries" })
+    expect(within(sheet).getByText("Status: New")).toBeTruthy()
+    expect(within(sheet).getByText("Program: All programs")).toBeTruthy()
+    expect(within(sheet).getByText("Branch: All branches")).toBeTruthy()
   })
 })

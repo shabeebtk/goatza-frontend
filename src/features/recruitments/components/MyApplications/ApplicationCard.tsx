@@ -5,18 +5,26 @@ import Link from "next/link"
 import dayjs from "dayjs"
 import { Icon } from "@iconify/react"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import ProBadge from "@/features/plans/components/ProBadge/ProBadge"
+import { useEntitlements } from "@/features/plans/hooks/usePlans"
+import { openUpgradeForKey } from "@/features/plans/store/upgradeSheet.store"
+import { useAuthStore } from "@/store/auth.store"
 import { useNavigation } from "@/shared/services/navigation.service"
 import { posterSrc, thumbSrc } from "@/shared/services/mediaDelivery"
 import { formatReportingTime } from "../../eligibility"
 import { playerStatusMeta } from "../../applicationStatus"
 import { FALLBACK_TRIAL_TIME_ZONE, isTrialOver, trialDay } from "../../trialEnded"
 import {
+  formatInstant,
   formatSessionDate,
   formatSessionTimeRange,
   sessionPlace,
 } from "../../sessionDisplay"
 import AnnouncementList from "../AnnouncementList/AnnouncementList"
 import TrialFeedbackPrompt from "../TrialFeedback/TrialFeedbackPrompt"
+import ApplicationInsightsSheet from "../ApplicationInsightsSheet/ApplicationInsightsSheet"
+import { APPLICATION_INSIGHTS_FEATURE } from "../../services/applicationInsights.api"
+import { formatSeenDay } from "../../insightsFormat"
 import type {
   ApplicationStatus,
   MyApplicationListItem,
@@ -155,11 +163,17 @@ export default function ApplicationCard({ application }: ApplicationCardProps) {
   // that the two differ.
   const session = application.session
   const trialDateIso = session?.date ?? r.event_date
+  // A session's `date` is a calendar day ("YYYY-MM-DD"); `event_date` is an
+  // INSTANT ("2026-12-18T18:29:00Z"), so it is read in the trial's zone the
+  // way RecruitmentCard reads it. formatSessionDate only takes the first and
+  // used to print the raw ISO string for a trial with no session.
   const trialDate = session
     ? formatSessionDate(session.date, timeZone)
-    : r.event_date
-      ? formatSessionDate(r.event_date, timeZone)
-      : null
+    : formatInstant(r.event_date, timeZone, {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+      })
   const trialTime = session ? formatSessionTimeRange(session) : null
   const dateLine = [trialDate, trialTime].filter(Boolean).join(" · ") || null
 
@@ -220,6 +234,25 @@ export default function ApplicationCard({ application }: ApplicationCardProps) {
   // cover tries again instead of staying on the icon.
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const showCover = !!coverSrc && failedSrc !== coverSrc
+
+  // APPLICATION INSIGHTS (Pro). The server says per row whether they are
+  // locked; a row from an older payload without the flag counts as locked.
+  // Locked never calls the insights endpoint: the upgrade sheet opens
+  // straight away. "Seen by club" shows only when unlocked.
+  const insightsLocked = application.insights_locked !== false
+  const [insightsOpen, setInsightsOpen] = useState(false)
+  const { data: entitlements } = useEntitlements()
+  const userId = useAuthStore((s) => s.user?.id ?? "")
+  const openInsightsUpgrade = () =>
+    openUpgradeForKey(APPLICATION_INSIGHTS_FEATURE, entitlements, {
+      name: "Application insights",
+      message: "See when the club opened your application, and how you match, with Pro.",
+      account: { type: "person", id: userId },
+    })
+  const onInsights = () => {
+    if (insightsLocked) openInsightsUpgrade()
+    else setInsightsOpen(true)
+  }
 
   return (
     <article className={`${styles.card} ${styles[TONE_CLASS[tone]]}`}>
@@ -322,6 +355,25 @@ export default function ApplicationCard({ application }: ApplicationCardProps) {
               Fee not marked paid
             </p>
           )}
+
+          {!isRemoved && !insightsLocked && (
+            application.seen_by_club_at ? (
+              <p className={styles.seenLine}>
+                <Icon icon="mdi:eye-outline" width={13} height={13} />
+                Seen by club · {formatSeenDay(application.seen_by_club_at)}
+              </p>
+            ) : (
+              <p className={`${styles.seenLine} ${styles.seenLineMuted}`}>Not opened yet</p>
+            )
+          )}
+
+          {!isRemoved && (
+            <button type="button" className={styles.insightsBtn} onClick={onInsights}>
+              <Icon icon="mdi:chart-box-outline" width={14} height={14} />
+              Insights
+              {insightsLocked && <ProBadge size="sm" className={styles.insightsPro} />}
+            </button>
+          )}
         </div>
       </div>
 
@@ -377,6 +429,14 @@ export default function ApplicationCard({ application }: ApplicationCardProps) {
             <Icon icon="mdi:arrow-right" width={14} height={14} />
           </Link>
         </div>
+      )}
+
+      {insightsOpen && (
+        <ApplicationInsightsSheet
+          applicationId={application.id}
+          onClose={() => setInsightsOpen(false)}
+          onLocked={openInsightsUpgrade}
+        />
       )}
     </article>
   )

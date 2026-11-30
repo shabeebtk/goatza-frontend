@@ -355,3 +355,28 @@ describe("Enquiries", () => {
     expect(mocks.enquiryCountEnabled.every((enabled) => enabled === false)).toBe(true)
   })
 })
+
+describe("Billing", () => {
+  it("is in the More menu and the sheet for every member, whatever the permissions", () => {
+    // ORG above has no permissions at all: reading the plan needs none.
+    renderAt(`${BASE}/dashboard`)
+
+    expect(moreRow("billing")).toMatchObject({
+      label: "Billing",
+      href: `${BASE}/billing`,
+      icon: "mdi:credit-card-outline",
+    })
+    expect(sheetTile("billing")).toMatchObject({
+      label: "Billing",
+      href: `${BASE}/billing`,
+      icon: "mdi:credit-card-outline",
+      iconActive: "mdi:credit-card",
+    })
+  })
+
+  it("is lit on Billing and on a receipt", () => {
+    renderAt(`${BASE}/billing/receipts/pay-1`)
+    expect(moreRow("billing").active).toBe(true)
+    expect(moreRow("members").active).toBe(false)
+  })
+})

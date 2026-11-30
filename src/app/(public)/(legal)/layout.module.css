@@ -229,7 +229,10 @@
 }
 
 .footerLink {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  /* A finger-sized target, the same height on every page that shows these. */
+  min-height: 44px;
   font-family: var(--font-ui);
   font-size: 0.875rem;
   font-weight: 500;
@@ -244,6 +247,12 @@
 .footerLink:hover {
   border-color: var(--color-brand);
   color: var(--color-brand);
+}
+
+.footerLink:focus-visible,
+.detailLink:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }
 
 /* The escape hatch to /report-problem. Deliberately plainer than
@@ -266,4 +275,65 @@
 
 .footerNoteLink:hover {
   color: var(--color-brand);
+}
+
+/* ── Contact details (/contact) ───────────────────────────── */
+/* One row per way to reach us. The label sits beside the value
+   where there is room and above it on a narrow phone; the value
+   is the link text itself, so it can be read and copied. */
+
+.details {
+  margin: 0 0 var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.detailRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.detailRow:last-child {
+  border-bottom: 0;
+}
+
+.detailLabel {
+  flex: 0 0 7rem;
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.detailValue {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.detailLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+.detailLink:hover {
+  color: var(--color-brand-hover);
 }

@@ -5,6 +5,7 @@ import { Icon } from "@iconify/react"
 
 import { telHref, whatsappGreeting, whatsappHref } from "../../contactLinks"
 import { contactName, forLine, noteLine, programLine, relativeTime } from "../../enquiryFormat"
+import { reminderChip } from "../../followUp"
 import type { InboxItem } from "../../types"
 import styles from "./EnquiriesInboxPage.module.css"
 
@@ -29,6 +30,9 @@ export default function EnquiryCard({
   const name = contactName(item)
   const note = noteLine(item)
   const isNew = item.status === "new"
+  // A reminder: "Due" in the warning style (the bell and the word, never the
+  // colour alone), or the short date of one still ahead.
+  const reminder = reminderChip(item, now)
 
   return (
     <li className={`${styles.card} ${isNew ? styles.cardNew : ""}`}>
@@ -39,6 +43,16 @@ export default function EnquiryCard({
           <span className={styles.cardFor}> · {forLine(item)}</span>
           {isNew && <span className={styles.srOnly}>, new</span>}
         </Link>
+        {reminder && (
+          <span
+            className={`${styles.reminderChip} ${reminder.due ? styles.reminderDue : ""}`}
+            title={`Follow-up: ${reminder.full}`}
+          >
+            <Icon icon={reminder.due ? "mdi:bell-ring" : "mdi:bell-outline"} width={13} height={13} aria-hidden="true" />
+            <span className={styles.srOnly}>Follow-up </span>
+            {reminder.label}
+          </span>
+        )}
         <time className={styles.cardTime} dateTime={item.created_at}>
           {relativeTime(item.created_at, now)}
         </time>

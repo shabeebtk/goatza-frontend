@@ -9,7 +9,12 @@ import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import MediaCarousel from "@/features/posts/components/MediaCarousel/MediaCarousel"
 import PostActions from "@/features/posts/components/PostActions/PostActions"
 import PostComments from "@/features/posts/components/PostComments/PostComments"
-import PostOptionsSheet from "@/features/posts/components/PostOptionsSheet/PostOptionsSheet"
+import PostOptionsSheet, {
+  type PostBoostOption,
+} from "@/features/posts/components/PostOptionsSheet/PostOptionsSheet"
+import PromotedLabel from "@/features/boosts/components/PromotedLabel/PromotedLabel"
+import { PERSON_ACCOUNT, orgAccount } from "@/features/plans/billing"
+import { ORG_PERMISSIONS, useOrgPermission } from "@/shared/permissions/orgPermissions"
 import PostLikesModal from "@/features/posts/components/PostLikesModal/PostLikesModal"
 import EditPostModal from "@/features/posts/components/EditPostModal/EditPostModal"
 import PostViewer from "@/features/posts/components/PostViewer/PostViewer"
@@ -180,9 +185,27 @@ interface PostCardProps {
   post: Post
   queryParams: FetchPostsParams,
   isPreview?: boolean
+  /** A Promoted slot's post: "Promoted" in the header, never "Suggested". */
+  promoted?: boolean
 }
 
-function PostCard({ post, queryParams, isPreview = false }: PostCardProps) {
+/** What the Boost sheet shows for a post: its first words, the author, a picture. */
+function postBoostPreview(post: Post) {
+  const words = (post.content ?? "").trim().replace(/\s+/g, " ")
+  const first = post.media[0]
+  const image =
+    (first && (first.thumbnail_url || (first.media_type === "image" ? first.file_url : ""))) ||
+    post.author.profile_photo ||
+    post.author.logo ||
+    ""
+  return {
+    name: words ? (words.length > 80 ? `${words.slice(0, 79)}…` : words) : "Your post",
+    subtitle: post.author.name ?? "",
+    image,
+  }
+}
+
+function PostCard({ post, queryParams, isPreview = false, promoted = false }: PostCardProps) {
   const [showComments, setShowComments] = useState(false)
   const [showOptions, setShowOptions] = useState(false)
   const [showEdit, setShowEdit] = useState(false)
@@ -204,6 +227,22 @@ function PostCard({ post, queryParams, isPreview = false }: PostCardProps) {
 
   // Own / promotable / author — the same rules the full-screen viewer applies.
   const { isOwn, promotableVideos, author } = usePostPermissions(post)
+
+  // Boost post: your own public post, or your club's with billing.manage
+  // (isOwn already means the club is the one acting). The ⋯ row asks the
+  // server only when the sheet opens.
+  const canManageClubBilling = useOrgPermission(ORG_PERMISSIONS.BILLING_MANAGE)
+  const boostOption: PostBoostOption | undefined =
+    isOwn &&
+    !isPreview &&
+    post.visibility === "public" &&
+    (post.author_type !== "organization" || canManageClubBilling)
+      ? {
+          account:
+            post.author_type === "organization" ? orgAccount(post.author.id) : PERSON_ACCOUNT,
+          preview: postBoostPreview(post),
+        }
+      : undefined
   const { toProfile } = useNavigation()
 
   const timeAgo = dayjs(post.created_at).fromNow()
@@ -228,6 +267,7 @@ function PostCard({ post, queryParams, isPreview = false }: PostCardProps) {
             src={post.author.profile_photo || post.author.logo}
             initials={post.author.name?.slice(0, 2).toUpperCase()}
             size="md"
+            pro={post.author.is_pro}
           />
           <div className={styles.authorInfo}>
             <span className={styles.authorName}>{post.author.name}</span>
@@ -264,7 +304,8 @@ function PostCard({ post, queryParams, isPreview = false }: PostCardProps) {
           {/* A post from someone they don't follow has to explain itself, or it
               reads as a bug. Only the feed endpoint sets feed_source, so this
               stays absent on profile/detail renders of the same card. */}
-          {post.feed_source && post.feed_source !== "followed" && (
+          {promoted && <PromotedLabel />}
+          {!promoted && post.feed_source && post.feed_source !== "followed" && (
             <span className={styles.suggestedChip}>
               <Icon icon="mdi:compass-outline" width={12} height={12} aria-hidden="true" />
               <span>Suggested</span>
@@ -369,6 +410,7 @@ function PostCard({ post, queryParams, isPreview = false }: PostCardProps) {
           onClose={() => setShowOptions(false)}
           onEdit={() => setShowEdit(true)}
           author={author}
+          boost={boostOption}
         />
       )}
 

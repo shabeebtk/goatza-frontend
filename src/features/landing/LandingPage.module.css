@@ -1562,9 +1562,25 @@
   color: var(--color-ink);
 }
 
-.footerLinks { display: flex; gap: var(--space-5); }
+/* Eight links: they wrap onto more rows on a phone instead of pushing the page
+   sideways, centred under the logo there and beside it from 640px. */
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: var(--space-5);
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .footerLinks { flex: 1 1 0; }
+}
 
 .footerLink {
+  display: inline-flex;
+  align-items: center;
+  /* A finger-sized target; the rows need no gap of their own. */
+  min-height: 44px;
   font-family: var(--font-ui);
   font-size: var(--text-xs);
   font-weight: var(--weight-semi);

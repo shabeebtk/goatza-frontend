@@ -477,3 +477,8 @@
     gap: var(--space-1);
   }
 }
+
+/* The boost entry under the profile views row. Empty (no margin) when it renders nothing. */
+.boostEntry:not(:empty) {
+  margin-top: var(--space-3);
+}

@@ -8,6 +8,17 @@ import { describe, expect, it } from "vitest"
 
 import { ORG_PERMISSIONS, hasOrgPermission } from "./orgPermissions"
 
+describe("The plan permission", () => {
+  it("is named exactly as the server names it, and read from my_permissions", () => {
+    expect(ORG_PERMISSIONS.BILLING_MANAGE).toBe("billing.manage")
+
+    const granted = { my_role: "staff", my_permissions: ["billing.manage"] }
+    const ownerWithout = { my_role: "owner", my_permissions: ["members.view"] }
+    expect(hasOrgPermission(granted, ORG_PERMISSIONS.BILLING_MANAGE)).toBe(true)
+    expect(hasOrgPermission(ownerWithout, ORG_PERMISSIONS.BILLING_MANAGE)).toBe(false)
+  })
+})
+
 describe("The page permissions", () => {
   it("are named exactly as the server names them", () => {
     expect(ORG_PERMISSIONS.PAGE_MANAGE).toBe("page.manage")

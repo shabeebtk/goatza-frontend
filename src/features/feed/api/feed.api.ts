@@ -1,10 +1,13 @@
 import api from "@/core/api/axios"
 import { useAuthStore } from "@/store/auth.store"
 import type { Post } from "@/features/posts/services/posts.api"
+import type { PromotedFeedItem } from "@/features/boosts/types"
 
 export type FeedListResponse = {
   next_cursor: string | null
   results: Post[]
+  /** At most one per page, beside the results (apps/boosts); absent on older payloads. */
+  promoted?: PromotedFeedItem[]
 }
 
 export type FetchFeedParams = {

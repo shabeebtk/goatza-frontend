@@ -31,6 +31,8 @@ import MobileNavSheet, {
 } from "@/shared/components/layout/MobileNavSheet/MobileNavSheet"
 import NavMoreMenu, { type MoreMenuRow } from "@/shared/components/layout/NavMoreMenu/NavMoreMenu"
 import { useEnquiryUnreadCount } from "@/features/enquiries/hooks/useEnquiries"
+import { useBoostAvailability } from "@/features/boosts/hooks/useBoosts"
+import { orgAccount } from "@/features/plans/billing"
 
 function orgBase(orgId: string) {
   return `/organization/admin/${orgId}`
@@ -97,12 +99,15 @@ function buildSheetSections(
     canManagePage,
     canHandleEnquiries = false,
     newEnquiries = 0,
+    boostsOpen = false,
   }: {
     orgUsername?: string | null
     canViewSquads: boolean
     canManagePage: boolean
     canHandleEnquiries?: boolean
     newEnquiries?: number
+    /** The club's boosts list, while boosts are open (any member may open it). */
+    boostsOpen?: boolean
   }
 ): NavSheetGroup[] {
   const base = orgBase(orgId)
@@ -173,6 +178,25 @@ function buildSheetSections(
           icon: "mdi:account-group-outline",
           iconActive: "mdi:account-group",
         },
+        // Any member may open it; its actions are for billing.manage.
+        {
+          id: "billing",
+          label: "Billing",
+          href: `${base}/billing`,
+          icon: "mdi:credit-card-outline",
+          iconActive: "mdi:credit-card",
+        },
+        ...(boostsOpen
+          ? [
+              {
+                id: "boosts",
+                label: "Boosts",
+                href: `${base}/boosts`,
+                icon: "mdi:rocket-launch-outline",
+                iconActive: "mdi:rocket-launch",
+              },
+            ]
+          : []),
         // Only for someone who may see the squads (squads.view), never by role.
         ...(canViewSquads
           ? [
@@ -380,6 +404,10 @@ export default function OrgNav({ orgId }: { orgId: string }) {
   const canHandleEnquiries = useOrgPermission(ORG_PERMISSIONS.ENQUIRIES_MANAGE)
   const newEnquiries =
     useEnquiryUnreadCount(orgId, { enabled: canHandleEnquiries }).data?.new ?? 0
+  // "Boosts" in More and the sheet, while boosts are open. Asked as the club,
+  // cached 60 s; a failure is the same as closed.
+  const boostsOpen = !!useBoostAvailability(orgAccount(orgId), { enabled: !!orgId }).data
+    ?.boosts_open
 
   const currentOrg =
     activeOrganization?.id === orgId
@@ -520,11 +548,13 @@ export default function OrgNav({ orgId }: { orgId: string }) {
     : null
   const networkActive = !!networkHref && pathname.startsWith(networkHref)
   const membersHref = `${orgBase(orgId)}/members`
+  const billingHref = `${orgBase(orgId)}/billing`
   const squadsHref = `${orgBase(orgId)}/squads`
   const pageHref = `${orgBase(orgId)}/page`
   const pageActive = pathname === pageHref || pathname.startsWith(`${pageHref}/`)
   const enquiriesHref = `${orgBase(orgId)}/enquiries`
   const enquiriesActive = pathname === enquiriesHref || pathname.startsWith(`${enquiriesHref}/`)
+  const boostsHref = `${orgBase(orgId)}/boosts`
 
   const moreRows: MoreMenuRow[] = [
     // At the top: the page is what most of the org's new work feeds.
@@ -574,6 +604,26 @@ export default function OrgNav({ orgId }: { orgId: string }) {
       icon: "mdi:account-group-outline",
       active: pathname === membersHref || pathname.startsWith(`${membersHref}/`),
     },
+    {
+      kind: "link",
+      id: "billing",
+      label: "Billing",
+      href: billingHref,
+      icon: "mdi:credit-card-outline",
+      active: pathname === billingHref || pathname.startsWith(`${billingHref}/`),
+    },
+    ...(boostsOpen
+      ? [
+          {
+            kind: "link" as const,
+            id: "boosts",
+            label: "Boosts",
+            href: boostsHref,
+            icon: "mdi:rocket-launch-outline",
+            active: pathname === boostsHref || pathname.startsWith(`${boostsHref}/`),
+          },
+        ]
+      : []),
     {
       kind: "link",
       id: "network",
@@ -868,6 +918,7 @@ export default function OrgNav({ orgId }: { orgId: string }) {
           canManagePage,
           canHandleEnquiries,
           newEnquiries,
+          boostsOpen,
         })}
         footerItems={buildSheetFooter(orgId, messageCount)}
         pathname={pathname}

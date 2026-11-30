@@ -1,0 +1,22 @@
+/* A promoted card: the label above the organic card (the post's sits in its
+   own header instead). */
+.promoted {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.label {
+  align-self: flex-start;
+}
+
+/* The org and player cards are 160px for the rails. A promoted one fills its
+   slot: the feed's column, or the Explore grid's cell (which stretches only
+   this wrapper). !important beats the card's own width whatever the CSS
+   module load order, like the grid's rule. */
+.fill {
+  width: 100% !important;
+  min-width: 0;
+  box-sizing: border-box;
+}

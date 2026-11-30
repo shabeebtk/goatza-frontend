@@ -40,13 +40,29 @@
     width: 100%;
 }
 
+/* Holds the Pro badge, which straddles the logo's clipped bottom edge — the
+   same spot Avatar draws it in. */
+.logoFrame {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    margin-bottom: var(--space-1);
+}
+
+.proBadge {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translate(-50%, 45%);
+    box-shadow: 0 0 0 2px var(--color-surface);
+}
+
 .logoWrap {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 56px;
     height: 56px;
-    margin-bottom: var(--space-1);
 
     border-radius: var(--radius-md);
     overflow: hidden;

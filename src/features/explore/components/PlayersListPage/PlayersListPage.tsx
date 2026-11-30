@@ -15,6 +15,8 @@ import { useExplorePlayers } from "../../hooks/useExploreQueries"
 import { useExploreListParams } from "../../hooks/useExploreListParams"
 import type { ExploreUser } from "../../api/explore.api"
 import EntityListShell from "../EntityListShell/EntityListShell"
+import PromotedCard from "@/features/boosts/components/PromotedCard/PromotedCard"
+import { firstPagePromoted } from "@/features/boosts/promoted"
 import ExploreListFilters from "../ExploreListFilters/ExploreListFilters"
 
 // Card meta line: "city · 3.2 km" (distance only in nearby/location mode).
@@ -59,6 +61,9 @@ export default function PlayersListPage() {
     () => data?.pages.flatMap((page) => page.results) ?? [],
     [data]
   )
+  // Boosted profiles above the first page, only when the server sent them
+  // (never with a search or a filter). The results below are untouched.
+  const promoted = hasQueryOrFilters ? [] : firstPagePromoted(data?.pages)
 
   // Reel opened from a card. One player at a time here: cross-player swiping is
   // the recruitment pipeline's behaviour, where the list IS a review queue —
@@ -97,6 +102,13 @@ export default function PlayersListPage() {
         />
       }
     >
+      {promoted.map((promo) => (
+        <PromotedCard
+          key={`promoted:${promo.boost_id}`}
+          promo={promo}
+          surface="explore_players"
+        />
+      ))}
       {players.map((player) => (
         <UserCard
           key={player.id}

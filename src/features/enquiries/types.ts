@@ -33,6 +33,15 @@ export type InboxItem = {
   /** The first 120 characters. */
   message: string
   created_at: string
+  /**
+   * A follow-up reminder (Pro to set): when it is for, or null. Absent on an
+   * older payload, which reads as none.
+   */
+  follow_up_at?: string | null
+  /** Who set it (a member's display name), or null. */
+  follow_up_by_name?: string | null
+  /** Set, not sent yet, and its time has come. */
+  follow_up_due?: boolean
 }
 
 /** GET enquiries/<id>, and what PATCH answers. */
@@ -52,7 +61,10 @@ export type EnquiryDetail = InboxItem & {
   closed_at: string | null
 }
 
-export type EnquiryCounts = Record<EnquiryStatus, number>
+export type EnquiryCounts = Record<EnquiryStatus, number> & {
+  /** Reminders whose time has come, on the same program / branch filters. */
+  follow_ups_due?: number
+}
 
 /** One page of the inbox: newest first, 20 a page. */
 export type InboxPage = {
@@ -62,16 +74,37 @@ export type InboxPage = {
   counts: EnquiryCounts
 }
 
+/** `?follow_up=`: reminders whose time has come, or that are still ahead. */
+export type FollowUpFilter = "due" | "scheduled"
+
 export type InboxFilters = {
-  status: EnquiryStatus
+  /** null: every status (the "Follow-ups due" view). */
+  status: EnquiryStatus | null
   program_id?: string
   location_id?: string
+  follow_up?: FollowUpFilter
 }
 
 export type UpdateEnquiryBody = {
   status?: EnquiryStatus
   /** ≤ 2000. */
   notes?: string
+  /**
+   * An ISO time 1 minute to 90 days ahead sets a reminder (Pro,
+   * org.enquiry_tools); null clears it (any plan).
+   */
+  follow_up_at?: string | null
+}
+
+/** GET enquiries/export: the inbox's filters plus IST calendar days, both inclusive. */
+export type EnquiryExportFilters = {
+  status?: EnquiryStatus | null
+  program_id?: string
+  location_id?: string
+  /** YYYY-MM-DD. */
+  from?: string
+  /** YYYY-MM-DD. */
+  to?: string
 }
 
 // ── The form on the org's page (visitors) ─────────────────────

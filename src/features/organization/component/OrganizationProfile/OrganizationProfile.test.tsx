@@ -201,3 +201,21 @@ describe("the popover", () => {
         expect(popover()).toBeNull()
     })
 })
+
+describe("the Pro badge", () => {
+    const proBadge = () => screen.queryByRole("img", { name: "Goatza Pro" })
+
+    it("is on the page's own logo, and is not the verified tick", () => {
+        renderProfile(makeOrg({ is_pro: true, is_verified: false }))
+
+        expect(proBadge()).toBeTruthy()
+        expect(screen.queryByRole("button", { name: "Verified organization" })).toBeNull()
+    })
+
+    it("is not there for a verified organization without it", () => {
+        renderProfile()
+
+        expect(badge()).toBeTruthy()
+        expect(proBadge()).toBeNull()
+    })
+})

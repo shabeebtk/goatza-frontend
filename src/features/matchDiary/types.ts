@@ -654,3 +654,102 @@ export const upcomingMatchToForm = (
         match_type: fixture.match_type,
         position: fixture.position?.id ?? "",
     })
+
+// ── Advanced stats (Pro: person.match_stats) ──────────────────
+
+/**
+ * `GET /matches/insights`. The owner's alone, and never a 403: without
+ * person.match_stats the answer is `locked` with the match count and NOTHING
+ * else, for the teaser. `season` is a year or "all".
+ */
+export const MATCH_STATS_FEATURE = "person.match_stats"
+
+const insightSeasonSchema = z.union([z.number(), z.literal("all")])
+
+export const matchInsightBestSchema = z.object({
+    value: decimalNumber,
+    match_id: z.string(),
+    /** `YYYY-MM-DD`. */
+    date: z.string(),
+    opponent_name: z.string(),
+})
+
+export type MatchInsightBest = z.infer<typeof matchInsightBestSchema>
+
+export const matchInsightStatSchema = z.object({
+    field_id: z.string(),
+    name: z.string(),
+    short_label: z.string(),
+    unit: z.string(),
+    value_type: z.enum(STAT_VALUE_TYPES),
+    total: decimalNumber,
+    /** Over every match in scope. Null only when there are none. */
+    per_match: z.number().nullable(),
+    /** Integer stats over the matches WITH minutes; null otherwise. */
+    per_90: z.number().nullable(),
+    best: matchInsightBestSchema.nullable(),
+})
+
+export type MatchInsightStat = z.infer<typeof matchInsightStatSchema>
+
+const matchInsightsLockedSchema = z.object({
+    locked: z.literal(true),
+    sport_id: z.string().nullable(),
+    season: insightSeasonSchema,
+    matches: z.number(),
+})
+
+const matchInsightsUnlockedSchema = z.object({
+    locked: z.literal(false),
+    sport_id: z.string().nullable(),
+    season: insightSeasonSchema,
+    matches: z.number(),
+    minutes_total: z.number(),
+    matches_with_minutes: z.number(),
+    per_stat: z.array(matchInsightStatSchema),
+    rating: z.object({
+        average: z.number().nullable(),
+        /** The last ten RATED matches, oldest first. */
+        trend: z.array(
+            z.object({ match_id: z.string(), date: z.string(), rating: z.number() })
+        ),
+    }),
+    by_month: z.array(
+        z.object({
+            /** `YYYY-MM`. */
+            month: z.string(),
+            matches: z.number(),
+            wins: z.number(),
+            draws: z.number(),
+            losses: z.number(),
+            minutes: z.number(),
+        })
+    ),
+    by_match_type: z.array(
+        z.object({
+            match_type: z.string(),
+            label: z.string(),
+            matches: z.number(),
+            wins: z.number(),
+            draws: z.number(),
+            losses: z.number(),
+        })
+    ),
+    previous: z
+        .object({
+            season: z.number(),
+            matches: z.number(),
+            per_stat: z.array(
+                z.object({ field_id: z.string(), per_match: z.number().nullable() })
+            ),
+        })
+        .nullable(),
+})
+
+export const matchInsightsSchema = z.discriminatedUnion("locked", [
+    matchInsightsLockedSchema,
+    matchInsightsUnlockedSchema,
+])
+
+export type MatchInsights = z.infer<typeof matchInsightsSchema>
+export type MatchInsightsUnlocked = z.infer<typeof matchInsightsUnlockedSchema>

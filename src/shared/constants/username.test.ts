@@ -54,6 +54,11 @@ describe("validateUsernameFormat", () => {
     }
   })
 
+  it("reserves the /pricing page, as the backend does", () => {
+    expect(RESERVED_USERNAMES.has("pricing")).toBe(true)
+    expect(validateUsernameFormat("Pricing")).toBe("This username is not allowed")
+  })
+
   it("reserves the /install page, as the backend does", () => {
     expect(RESERVED_USERNAMES.has("install")).toBe(true)
     expect(validateUsernameFormat("Install")).toBe("This username is not allowed")

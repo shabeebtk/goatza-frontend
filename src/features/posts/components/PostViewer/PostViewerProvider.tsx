@@ -43,6 +43,17 @@ export function usePostViewer(): PostViewerActions | null {
   return useContext(PostViewerActionsContext)
 }
 
+/**
+ * For a card drawn inside a list's provider that is not one of the list's
+ * posts (a Promoted post in the feed): it opens its OWN single-post viewer,
+ * never the list's, which does not hold it.
+ */
+export function OutsideListViewer({ children }: { children: ReactNode }) {
+  return (
+    <PostViewerActionsContext.Provider value={null}>{children}</PostViewerActionsContext.Provider>
+  )
+}
+
 interface PostViewerProviderProps {
   posts: Post[]
   hasNextPage: boolean

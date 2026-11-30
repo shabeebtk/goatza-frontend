@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next"
 
+import { fetchPublicPlans } from "@/features/plans/services/publicPlans.api"
 import {
   fetchPublic,
   siteOrigin,
@@ -75,6 +76,12 @@ const STATIC_ROUTES: Array<{
   { path: "/guidelines", changeFrequency: "monthly", priority: 0.3 },
   { path: "/safety", changeFrequency: "monthly", priority: 0.3 },
   { path: "/install", changeFrequency: "monthly", priority: 0.6 },
+  // The pages a payment provider checks beside Terms and Privacy. They change
+  // even less often than the legal documents.
+  { path: "/refund-policy", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/shipping-policy", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/about", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/contact", changeFrequency: "yearly", priority: 0.3 },
 ]
 
 /** Profiles are the point of the public route group, so they rank just under home. */
@@ -145,14 +152,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // rewrite is not a URL on the server — see its module docstring), unwraps the
   // {success, data} envelope, and swallows every failure into a typed result
   // instead of throwing. That is exactly the try/catch this route needs.
-  const feed = await fetchPublic<SitemapFeed>("/public/sitemap/urls", {
-    revalidate: FEED_REVALIDATE_SECONDS,
-  })
+  // The plans are one more cached read beside it, and never throw either.
+  const [feed, plans] = await Promise.all([
+    fetchPublic<SitemapFeed>("/public/sitemap/urls", {
+      revalidate: FEED_REVALIDATE_SECONDS,
+    }),
+    fetchPublicPlans(),
+  ])
 
-  if (feed.status !== "ok") return staticEntries
+  // Only once it has plans on it. Until then the page is noindex, and a sitemap
+  // that lists a noindex page is a warning in Search Console.
+  const pricingEntry: MetadataRoute.Sitemap =
+    plans?.pricing_visible === true
+      ? [{ url: `${site}/pricing`, changeFrequency: "monthly", priority: 0.6 }]
+      : []
+
+  if (feed.status !== "ok") return [...staticEntries, ...pricingEntry]
 
   return [
     ...staticEntries,
+    ...pricingEntry,
     ...profileEntries(feed.data.users ?? [], site, "/profile"),
     ...profileEntries(
       feed.data.organizations ?? [],

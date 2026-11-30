@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react"
 import { Icon } from "@iconify/react"
+import { repeatsUpgradeSheet } from "@/features/plans/store/upgradeSheet.store"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import styles from "./Toast.module.css"
 
@@ -235,6 +236,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const show = useCallback((options: ToastOptions): string => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    // The upgrade sheet has just opened with this very sentence (a plan refusal,
+    // core/api/axios). The caller's own error handling still runs, and saying it
+    // twice would put a toast over the sheet that says the same thing.
+    if (options.variant === "error" && repeatsUpgradeSheet([options.title, options.message])) {
+      return id
+    }
     setToasts((prev) => [...prev, { ...options, id, removing: false }])
     return id
   }, [])

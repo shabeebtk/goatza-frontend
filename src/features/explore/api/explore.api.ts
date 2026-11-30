@@ -1,5 +1,6 @@
 import api from "@/core/api/axios"
 import type { Post } from "@/features/posts/services/posts.api"
+import type { PromotedItem } from "@/features/boosts/types"
 
 // ── Types ─────────────────────────────────────────────────────
 
@@ -19,6 +20,8 @@ export type ExploreUser = {
   is_following: boolean
   /** Visible-to-viewer clip count — batched with the page, drives the chip. */
   highlights_count?: number
+  /** On a paid plan. Absent on an older payload, which is no. */
+  is_pro?: boolean
 }
 
 /** Lightweight organization card (ExploreOrgSerializer). */
@@ -35,18 +38,24 @@ export type ExploreOrg = {
   followers_count: number
   distance_km: number | null // null in "popular" mode
   is_following: boolean
+  /** On a paid plan. Absent on an older payload, which is no. */
+  is_pro?: boolean
 }
 
 export type ExplorePlayersResponse = {
   next_cursor: string | null
   mode: ExploreMode
   results: ExploreUser[]
+  /** Up to two boosted profiles, first unfiltered page only (apps/boosts). */
+  promoted?: PromotedItem<ExploreUser>[]
 }
 
 export type ExploreOrgsResponse = {
   next_cursor: string | null
   mode: ExploreMode
   results: ExploreOrg[]
+  /** Up to two boosted pages, first unfiltered page only (apps/boosts). */
+  promoted?: PromotedItem<ExploreOrg>[]
 }
 
 export type ExplorePostsResponse = {

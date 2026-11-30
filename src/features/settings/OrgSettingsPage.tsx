@@ -20,6 +20,7 @@ import { ORG_PERMISSIONS, hasOrgPermission } from "@/shared/permissions/orgPermi
 import { profileUrl } from "@/shared/services/profileUrl"
 import { useToggleOrgPublicProfile } from "./hooks/usePrivacySettings"
 import ProblemReportSheet from "@/features/support/components/ProblemReportSheet/ProblemReportSheet"
+import PlanSettingsRow from "@/features/plans/components/PlanSettingsRow/PlanSettingsRow"
 import ProfileLinkRow from "./components/SettingsMenu/ProfileLinkRow"
 import {
   SettingsActionRow,
@@ -53,6 +54,8 @@ export default function OrgSettingsPage({ orgId }: { orgId: string }) {
           icon="mdi:account-group-outline"
           label="Members"
         />
+        {/* Every member may open Billing; its actions are for billing.manage. */}
+        <PlanSettingsRow audience="organization" accountId={orgId} label="Plan & billing" />
       </SettingsSection>
 
       <SettingsSection title="Privacy">

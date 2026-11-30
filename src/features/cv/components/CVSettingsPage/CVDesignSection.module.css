@@ -1,0 +1,357 @@
+/* CVDesignSection — the design picker and the Goatza mark switch.
+
+   The section frame copies SettingsMenu's (title, a raised panel, rows) so the
+   screen still reads as one settings page. The previews are tiny CV sheets
+   drawn with boxes: each one has to say "this is what your CV will look like"
+   at about 100px wide, in both themes. */
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.title {
+    margin: 0;
+    padding: 0 var(--space-2);
+    font-family: var(--font-ui);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
+    letter-spacing: var(--tracking-wider);
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+/* ── The three cards ─────────────────────────────────────────── */
+
+.designs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+}
+
+.design {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+    min-height: 44px;
+    padding: var(--space-2);
+
+    background: var(--color-surface-raised);
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+
+    font-family: var(--font-body);
+    text-align: left;
+    color: var(--color-text-primary);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.design:hover {
+    border-color: var(--color-text-muted);
+}
+
+.design:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+}
+
+.design:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.designSelected,
+.designSelected:hover {
+    border-color: var(--color-brand);
+    background: var(--color-brand-subtle);
+}
+
+.designText {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.designName {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semi);
+}
+
+.designHint {
+    font-size: var(--text-xs);
+    line-height: 1.3;
+    color: var(--color-text-muted);
+}
+
+.check {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-full);
+    background: var(--color-brand);
+    color: var(--color-on-brand);
+}
+
+/* ── A preview: a tiny CV ───────────────────────────────────── */
+
+.preview {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    aspect-ratio: 3 / 4;
+    padding: 7px;
+    overflow: hidden;
+
+    /* Paper in both themes: it is a picture of the CV, not of the app. */
+    background: #ffffff;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+}
+
+.pvBand {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.pvAvatar {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #d9d4cc;
+}
+
+.pvLines {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.pvName {
+    display: block;
+    width: 80%;
+    height: 5px;
+    border-radius: 2px;
+    background: #222222;
+}
+
+.pvLine {
+    display: block;
+    width: 70%;
+    height: 3px;
+    border-radius: 2px;
+    background: #cfc9c0;
+}
+
+.pvLineShort {
+    width: 45%;
+}
+
+.pvChips {
+    display: flex;
+    gap: 3px;
+}
+
+.pvChip {
+    display: block;
+    width: 14px;
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(0, 181, 98, 0.25);
+}
+
+.pvRule {
+    display: block;
+    height: 1px;
+    margin-top: 2px;
+    background: #d9d4cc;
+}
+
+/* Pitch: a dark band across the top with the brand accent under it. */
+.preview_pitch {
+    padding-top: 0;
+}
+
+.preview_pitch .pvBand {
+    margin: 0 -7px;
+    padding: 7px 7px 6px;
+    background: var(--color-cta-bg);
+    border-bottom: 2px solid var(--color-brand);
+}
+
+.preview_pitch .pvAvatar {
+    background: #5b5b5b;
+}
+
+.preview_pitch .pvName {
+    background: #ffffff;
+}
+
+.preview_pitch .pvBand .pvLine {
+    background: var(--color-brand);
+}
+
+.preview_pitch .pvRule {
+    height: 2px;
+    background: #222222;
+}
+
+/* Minimal: no colour, no fills, more air, hairlines. */
+.preview_minimal {
+    gap: 7px;
+}
+
+.preview_minimal .pvAvatar {
+    background: transparent;
+    border: 1px solid #222222;
+}
+
+.preview_minimal .pvChip {
+    background: transparent;
+    border: 1px solid #9a9a9a;
+}
+
+.preview_minimal .pvRule {
+    background: #e2e2e2;
+}
+
+/* ── The waiting choice ─────────────────────────────────────── */
+
+.waiting {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0 var(--space-2);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--color-text-secondary);
+}
+
+.waiting svg {
+    flex: 0 0 auto;
+    margin-top: 3px;
+}
+
+/* ── The mark switch: SettingsToggleRow's look, with room for a badge ── */
+
+.row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-height: 52px;
+    margin-top: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    color: var(--color-text-primary);
+}
+
+.rowIcon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    color: var(--color-text-secondary);
+}
+
+.rowText {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.rowLabel {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.rowDescription {
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    color: var(--color-text-muted);
+}
+
+.switch {
+    position: relative;
+    flex: 0 0 auto;
+    width: 44px;
+    height: 26px;
+    margin-top: 2px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-full);
+    background: var(--color-border);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.18s ease, opacity 0.18s ease;
+}
+
+/* The track is 26px tall; the target is 44. */
+.switch::after {
+    content: "";
+    position: absolute;
+    inset: -9px 0;
+}
+
+.switchOn {
+    background: var(--color-brand);
+}
+
+.switch:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.switchBusy {
+    opacity: 0.7;
+}
+
+.switchKnob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-full);
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: transform 0.18s var(--ease-out);
+}
+
+.switchOn .switchKnob {
+    transform: translateX(18px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .design,
+    .switch,
+    .switchKnob {
+        transition: none;
+    }
+}

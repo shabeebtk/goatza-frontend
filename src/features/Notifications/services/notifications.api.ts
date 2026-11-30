@@ -108,6 +108,45 @@ export type NotificationType =
    * push per batch: the server holds the next back while one is unread.
    */
   | "enquiry_received"
+  /**
+   * Club-side, to the person who set it (or every enquiry handler when they
+   * can't any more): a follow-up reminder on an enquiry is due ("Follow up:
+   * Aditya Nair · U12 Football Foundation · you asked to be reminded"). From
+   * the org (actor_org); data carries enquiry_id, player_name, program_name and
+   * the org. The text and the url (the enquiry's detail) are the server's.
+   */
+  | "enquiry_follow_up"
+  /**
+   * Player-side: a club published a trial that fits them (the instant alert,
+   * Pro). From the club (actor_org); data carries recruitment_id,
+   * recruitment_title and the pre-rendered reasons_line.
+   */
+  | "trial_match"
+  /**
+   * Player-side: the evening summary of the day's matching trials.
+   * Platform-voiced, like publication_failed: NO actor, from Goatza. data
+   * carries count, recruitment_ids, first_title and first_club.
+   */
+  | "trial_digest"
+  /**
+   * Player-side: a club boosted a trial that fits them, the boost's ONE push
+   * (apps/boosts). From the club (actor_org); data carries recruitment_id,
+   * recruitment_title, reasons_line and boost_id. The text always says
+   * "Promoted"; text and url (the trial) are the server's.
+   */
+  | "promoted_trial"
+  /**
+   * About your own boost, to the person who should hear (for a club, who
+   * started it, else its billing managers): it ran its course. data carries
+   * boost_id, title, reach and taps; the url is its results.
+   */
+  | "boost_ended"
+  /**
+   * About your own boost: it was stopped (what it promoted went, or Goatza
+   * stopped it). data carries boost_id, title, reason_sentence and refunded;
+   * the url is its results.
+   */
+  | "boost_stopped"
 
 export type NotificationRecruitment = {
   id: string
@@ -163,6 +202,24 @@ export type NotificationData = {
   position_name?: string
   jersey_number?: number | null
   inviter_name?: string
+  /** enquiry_follow_up: who the enquiry is for, and the program asked about. */
+  player_name?: string
+  program_name?: string
+  /** trial_match: why it fits ("Striker · 12 km · U17"). */
+  reasons_line?: string
+  /** promoted_trial / boost_ended / boost_stopped: which boost. */
+  boost_id?: string
+  /** boost_ended: the boost's results when it ended. */
+  reach?: number
+  taps?: number
+  /** boost_stopped: why, and how many credits came back. */
+  reason_sentence?: string
+  refunded?: number
+  /** trial_digest: how many trials, which ones, and the newest one's names. */
+  count?: number
+  recruitment_ids?: string[]
+  first_title?: string
+  first_club?: string
   [key: string]: unknown
 }
 

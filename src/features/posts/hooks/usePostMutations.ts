@@ -16,6 +16,8 @@ import {
     savePostApi
 } from "../services/posts.api"
 import { useRouter } from "next/navigation"
+import { mapPromotedItems } from "@/features/boosts/promoted"
+import type { PromotedItem } from "@/features/boosts/types"
 import { useAuthStore } from "@/store/auth.store"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { navigateAwayFromOverlays } from "@/shared/hooks/useBackToClose"
@@ -41,7 +43,59 @@ export const POST_CACHE_KEYS = [
     ["search", "posts"],
 ] as const
 
-type PostPages = InfiniteData<{ results: Post[] }>
+/**
+ * A cached page of posts: its organic `results`, and on the home feed the
+ * page's Promoted entries (`promoted`, see features/boosts), a post among them
+ * as `item`. A Promoted post is drawn from that entry, so it is part of the
+ * page: every updater below reaches it through `mapPostsInPage`.
+ */
+export type PostsPage = { results: Post[]; promoted?: PromotedItem[] | null }
+
+type PostPages = InfiniteData<PostsPage>
+
+/**
+ * Apply `fn` to every post a cached page holds: `results`, and the `promoted`
+ * entries whose type is "post" (their `item`). `fn` returns the post itself
+ * (unchanged), a new post, or null to drop it; a dropped promoted entry goes
+ * with its post. What did not change keeps its reference, the page itself
+ * when nothing did, so memoised cards do not re-render. Every post updater
+ * goes through this, so a list or a slot added to a page can't be forgotten.
+ */
+export function mapPostsInPage<P extends PostsPage>(
+    page: P,
+    fn: (post: Post) => Post | null
+): P {
+    let resultsChanged = false
+    const results: Post[] = []
+    for (const post of Array.isArray(page.results) ? page.results : []) {
+        const next = fn(post)
+        if (next !== post) resultsChanged = true
+        if (next !== null) results.push(next)
+    }
+    const promoted = mapPromotedItems<PromotedItem, Post>(page.promoted, "post", fn)
+    const promotedChanged = promoted !== page.promoted
+    if (!resultsChanged && !promotedChanged) return page
+    return {
+        ...page,
+        results: resultsChanged ? results : page.results,
+        ...(promotedChanged ? { promoted } : null),
+    }
+}
+
+/** `mapPostsInPage` over every page of an infinite query; unchanged → `old`. */
+export function mapPostPages<D extends InfiniteData<PostsPage>>(
+    old: D | undefined,
+    fn: (post: Post) => Post | null
+): D | undefined {
+    if (!old?.pages) return old
+    let changed = false
+    const pages = old.pages.map((page) => {
+        const next = mapPostsInPage(page, fn)
+        if (next !== page) changed = true
+        return next
+    })
+    return changed ? { ...old, pages } : old
+}
 
 /** Stop in-flight refetches of every post list overwriting an optimistic change. */
 export const cancelPostLists = (qc: QueryClient) =>
@@ -57,42 +111,28 @@ export const invalidatePostLists = (qc: QueryClient) => {
 }
 
 /**
- * Apply `update` to `postId` wherever it is cached. Pages keep their extra
- * fields (cursor, count) through the spread; posts other than the target are
- * returned by reference, so memoized cards for them do not re-render.
+ * Apply `update` to `postId` wherever it is cached: every list in
+ * POST_CACHE_KEYS, organic results and Promoted entries alike
+ * (`mapPostsInPage`). Pages keep their extra fields (cursor, count) through
+ * the spread; everything else keeps its reference, so memoized cards for
+ * other posts do not re-render.
  */
 export const updatePostInAllLists = (
     qc: QueryClient,
     postId: string,
     update: (post: Post) => Post
 ) => {
-    const updater = (old: PostPages | undefined): PostPages | undefined => {
-        if (!old?.pages) return old
-        return {
-            ...old,
-            pages: old.pages.map((page) => ({
-                ...page,
-                results: page.results.map((p) => (p.id === postId ? update(p) : p)),
-            })),
-        }
-    }
+    const updater = (old: PostPages | undefined) =>
+        mapPostPages(old, (p) => (p.id === postId ? update(p) : p))
     for (const queryKey of POST_CACHE_KEYS) {
         qc.setQueriesData<PostPages>({ queryKey: [...queryKey] }, updater)
     }
 }
 
-/** Drop `postId` from every cached list. */
+/** Drop `postId` from every cached list, a Promoted entry of it included. */
 export const removePostFromAllLists = (qc: QueryClient, postId: string) => {
-    const remover = (old: PostPages | undefined): PostPages | undefined => {
-        if (!old?.pages) return old
-        return {
-            ...old,
-            pages: old.pages.map((page) => ({
-                ...page,
-                results: page.results.filter((p) => p.id !== postId),
-            })),
-        }
-    }
+    const remover = (old: PostPages | undefined) =>
+        mapPostPages(old, (p) => (p.id === postId ? null : p))
     for (const queryKey of POST_CACHE_KEYS) {
         qc.setQueriesData<PostPages>({ queryKey: [...queryKey] }, remover)
     }
@@ -267,7 +307,7 @@ export const useToggleSave = () => {
         mutationFn: savePostApi,
 
         onMutate: async (payload) => {
-            type PostInfinite = InfiniteData<{ results: Post[] }>
+            type PostInfinite = PostPages
 
             await Promise.all(
                 [...POST_LIST_CACHE_KEYS, savedPostKeys.all].map((queryKey) =>
@@ -275,21 +315,14 @@ export const useToggleSave = () => {
                 )
             )
 
-            // Flip the flag wherever the post is on screen. Read the current
-            // value off the cache rather than trusting a caller-supplied one,
-            // so a double-tap can't desync from what is rendered.
-            const flip = (old: PostInfinite | undefined): PostInfinite | undefined => {
-                if (!old?.pages) return old
-                return {
-                    ...old,
-                    pages: old.pages.map((page) => ({
-                        ...page,
-                        results: page.results.map((p) =>
-                            p.id === payload.post_id ? { ...p, is_saved: !p.is_saved } : p
-                        ),
-                    })),
-                }
-            }
+            // Flip the flag wherever the post is on screen, a Promoted entry
+            // included (`mapPostsInPage`). Read the current value off the
+            // cache rather than trusting a caller-supplied one, so a
+            // double-tap can't desync from what is rendered.
+            const flip = (old: PostInfinite | undefined) =>
+                mapPostPages(old, (p) =>
+                    p.id === payload.post_id ? { ...p, is_saved: !p.is_saved } : p
+                )
 
             for (const queryKey of POST_LIST_CACHE_KEYS) {
                 qc.setQueriesData<PostInfinite>({ queryKey: [...queryKey] }, flip)
@@ -301,16 +334,7 @@ export const useToggleSave = () => {
             // the invalidate in onSuccess rather than guessed into position.
             qc.setQueriesData<PostInfinite>(
                 { queryKey: [...savedPostKeys.all] },
-                (old) => {
-                    if (!old?.pages) return old
-                    return {
-                        ...old,
-                        pages: old.pages.map((page) => ({
-                            ...page,
-                            results: page.results.filter((p) => p.id !== payload.post_id),
-                        })),
-                    }
-                }
+                (old) => mapPostPages(old, (p) => (p.id === payload.post_id ? null : p))
             )
 
             // Same contract as useToggleLike: no snapshot, onError refetches

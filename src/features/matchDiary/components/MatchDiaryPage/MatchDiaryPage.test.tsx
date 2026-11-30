@@ -9,7 +9,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
 import type { MatchEntry, UpcomingMatch } from "../../types"
 import MatchDiaryPage from "./MatchDiaryPage"
@@ -49,11 +49,41 @@ vi.mock("../MatchDetailModal/MatchDetailModal", () => ({
 const useMatches = vi.fn()
 const upcoming = vi.fn()
 const summary = vi.fn()
+const lookup = vi.hoisted(() => ({ entry: null as unknown, find: vi.fn() }))
+const advancedProps = vi.fn()
 
 vi.mock("../../hooks/useMatchDiary", () => ({
     useMatches: (...args: unknown[]) => useMatches(...args),
     useUpcomingMatches: () => upcoming(),
     useMatchSummary: () => summary(),
+    useLookedUpMatch: () => lookup,
+}))
+
+// Its own file tests the card. Here: where it sits, what it is given, and
+// what a "Best" tap does on the page.
+vi.mock("../AdvancedStatsCard/AdvancedStatsCard", () => ({
+    default: (props: {
+        filters: Record<string, unknown>
+        onOpenMatch: (best: { match_id: string; date: string }) => void
+    }) => {
+        advancedProps(props)
+        return (
+            <div data-testid="advanced">
+                <button
+                    type="button"
+                    onClick={() => props.onOpenMatch({ match_id: "a", date: "2026-08-15" })}
+                >
+                    Best a
+                </button>
+                <button
+                    type="button"
+                    onClick={() => props.onOpenMatch({ match_id: "far", date: "2025-03-02" })}
+                >
+                    Best far
+                </button>
+            </div>
+        )
+    },
 }))
 
 const entry = (id: string, overrides: Partial<MatchEntry> = {}): MatchEntry => ({
@@ -132,6 +162,9 @@ afterEach(() => {
     upcoming.mockReset()
     summary.mockReset()
     sheetProps.mockClear()
+    advancedProps.mockClear()
+    lookup.entry = null
+    lookup.find.mockReset()
 })
 
 describe("results", () => {
@@ -337,5 +370,67 @@ describe("the season overview", () => {
         render(<MatchDiaryPage />)
 
         expect(screen.queryByRole("button", { name: "See all stats" })).toBeNull()
+    })
+})
+
+describe("advanced stats", () => {
+    const totals = {
+        total_matches: 3,
+        wins: 2,
+        draws: 0,
+        losses: 1,
+        minutes_total: 0,
+        average_rating: null,
+        form: [],
+        stats: [],
+    }
+
+    it("sits under the overview and reads the page's own filters", () => {
+        setup({ played: [entry("a")] })
+        summary.mockReturnValue({ isPending: false, data: totals })
+
+        render(<MatchDiaryPage />)
+
+        expect(screen.getByTestId("advanced")).toBeTruthy()
+        expect(advancedProps.mock.lastCall?.[0].filters).toEqual({
+            year: undefined,
+            sportId: undefined,
+        })
+    })
+
+    it("is not there when the overview has nothing to total", () => {
+        setup({})
+        summary.mockReturnValue({ isPending: false, data: { ...totals, total_matches: 0 } })
+
+        render(<MatchDiaryPage />)
+
+        expect(screen.queryByTestId("advanced")).toBeNull()
+    })
+
+    it("opens a Best's match in the detail modal when its row is loaded", () => {
+        setup({ played: [entry("a")] })
+        summary.mockReturnValue({ isPending: false, data: totals })
+
+        render(<MatchDiaryPage />)
+        fireEvent.click(screen.getByRole("button", { name: "Best a" }))
+
+        expect(screen.getByText("Reading a")).toBeTruthy()
+        expect(lookup.find).not.toHaveBeenCalled()
+    })
+
+    it("looks up a Best's match by id and year when the list never loaded it", async () => {
+        setup({ played: [entry("a")] })
+        summary.mockReturnValue({ isPending: false, data: totals })
+        const far = entry("far", { date: "2025-03-02" })
+        lookup.find.mockImplementation(async () => {
+            lookup.entry = far
+            return far
+        })
+
+        render(<MatchDiaryPage />)
+        fireEvent.click(screen.getByRole("button", { name: "Best far" }))
+
+        expect(lookup.find).toHaveBeenCalledWith({ matchId: "far", year: 2025 })
+        await waitFor(() => expect(screen.getByText("Reading far")).toBeTruthy())
     })
 })

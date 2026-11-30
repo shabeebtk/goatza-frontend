@@ -1,0 +1,40 @@
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  line-height: 0;
+}
+
+.picker {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.starButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.starButton:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* The brand green, not a gold: the same accent every Pro surface uses, and a
+   filled vs outlined star carries the meaning without the colour. */
+.on {
+  color: var(--color-brand);
+}
+
+.off {
+  color: var(--color-text-muted);
+}

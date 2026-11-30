@@ -43,7 +43,16 @@ export const enquiryKeys = {
   org: (orgId: string) => ["enquiries", orgId] as const,
   inboxes: (orgId: string) => ["enquiries", orgId, "inbox"] as const,
   inbox: (orgId: string, filters: InboxFilters) =>
-    ["enquiries", orgId, "inbox", filters.status, filters.program_id ?? "", filters.location_id ?? ""] as const,
+    [
+      "enquiries",
+      orgId,
+      "inbox",
+      // "all": every status, the "Follow-ups due" view.
+      filters.status ?? "all",
+      filters.program_id ?? "",
+      filters.location_id ?? "",
+      filters.follow_up ?? "",
+    ] as const,
   detail: (orgId: string, enquiryId: string) => ["enquiries", orgId, "detail", enquiryId] as const,
   unread: (orgId: string) => ["enquiries", orgId, "unread"] as const,
   myAlerts: () => ["enquiries", "me", "alerts"] as const,
@@ -146,6 +155,8 @@ export function moveRowInCaches(
 
     const pages = data.pages.map((page, index) => {
       let items = page.items
+      // A list of every status (the follow-ups view) keeps the row, with its new status.
+      if (status === "all") items = items.map((item) => (item.id === row.id ? { ...item, status: to } : item))
       if (status === from) items = items.filter((item) => item.id !== row.id)
       if (status === to && index === 0 && !items.some((item) => item.id === row.id)) {
         items = [...items, { ...row, status: to }].sort(byNewest)

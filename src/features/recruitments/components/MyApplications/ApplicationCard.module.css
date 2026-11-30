@@ -366,6 +366,63 @@
   flex-shrink: 0;
 }
 
+/* ── Application insights ─────────────────────────────────────
+   "Seen by club · 12 Nov" (Pro only) under the meta, then the Insights text
+   button on every card. The button keeps a 44px tap area without adding
+   height to the line: the padding is pulled back with a negative margin. */
+.seenLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin: 1px 0 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semi);
+  color: var(--color-brand);
+}
+
+.seenLine svg {
+  flex-shrink: 0;
+}
+
+.seenLineMuted {
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+}
+
+.insightsBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 44px;
+  margin: -10px 0 -12px -6px;
+  padding: 0 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semi);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.insightsBtn:hover {
+  color: var(--color-brand);
+}
+
+.insightsBtn:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+}
+
+.insightsPro {
+  margin-left: 2px;
+}
+
 /* ── The feedback prompt ──────────────────────────────────────
    The card is a flex column with its own gap, so this only needs to not
    add a second one — and nothing shifts when the row appears or is

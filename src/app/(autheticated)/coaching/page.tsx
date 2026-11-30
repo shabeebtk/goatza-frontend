@@ -1,18 +1,24 @@
-import ComingSoonHub from "@/shared/components/ComingSoonHub/ComingSoonHub"
+// ─────────────────────────────────────────────────────────────
+// The coach's workspace: the same watchlists as /scouting (see
+// features/scouting), titled "Coaching".
+// ─────────────────────────────────────────────────────────────
 
-export default function CoachingPage() {
+import { Suspense } from "react"
+import type { Metadata } from "next"
+
+import ScoutingWorkspace from "@/features/scouting/components/ScoutingWorkspace/ScoutingWorkspace"
+import ScoutsOnly from "@/features/scouting/components/ScoutsOnly/ScoutsOnly"
+
+export const metadata: Metadata = {
+  title: "Coaching · Goatza",
+}
+
+export default function CoachingRoute() {
   return (
-    <ComingSoonHub
-      title="Coaching"
-      subtitle="Your coaching workspace — connect, develop, and grow your squad."
-      icon="mdi:whistle-outline"
-      description="A dedicated space to manage your coaching journey. We're building the tools to help you track players, plan sessions, and connect with clubs."
-      features={[
-        "Manage and follow your players",
-        "Plan and share training sessions",
-        "Connect with clubs and academies",
-        "Showcase your coaching profile",
-      ]}
-    />
+    <ScoutsOnly title="Coaching">
+      <Suspense fallback={null}>
+        <ScoutingWorkspace title="Coaching" />
+      </Suspense>
+    </ScoutsOnly>
   )
 }

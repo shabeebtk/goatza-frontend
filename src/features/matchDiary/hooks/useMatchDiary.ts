@@ -32,17 +32,20 @@ import {
     useQueryClient,
 } from "@tanstack/react-query"
 import type { QueryClient } from "@tanstack/react-query"
+import { useCallback, useState } from "react"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 
 import {
     createMatchApi,
     deleteMatchApi,
     fetchMatchDiarySettingsApi,
+    fetchMatchInsightsApi,
     fetchMatchStatFieldsApi,
     fetchMatchSummaryApi,
     fetchMatchesApi,
     fetchPlayerMatchSummaryApi,
     fetchUpcomingMatchesApi,
+    findPlayedMatchApi,
     getMatchDiaryErrorMessage,
     retryMatchDiaryQuery,
     updateMatchApi,
@@ -54,6 +57,7 @@ import {
 import {
     MATCH_PAGE_SIZE,
     UPCOMING_LIMIT,
+    type MatchEntry,
     type MatchDiarySettings,
     type MatchList,
     type MatchListFilters,
@@ -70,6 +74,13 @@ export const matchDiaryKeys = {
     summaries: () => ["matchDiary", "summary"] as const,
     summary: (filters: Omit<MatchListFilters, "status"> = {}) =>
         ["matchDiary", "summary", filters] as const,
+    // Under `summaries()` on purpose: every write that moves the totals moves
+    // these too, and invalidateAfterMatchWrite already clears that prefix.
+    insights: (filters: Omit<MatchListFilters, "status"> = {}) =>
+        ["matchDiary", "summary", "insights", filters] as const,
+    // Under `lists()`, so an edit or a delete refreshes a looked-up row too.
+    entryLookup: (matchId: string, year: number, sportId?: string) =>
+        ["matchDiary", "list", "entry", matchId, year, sportId ?? ""] as const,
     playerSummary: (
         username: string,
         filters: Omit<MatchListFilters, "status"> = {}
@@ -179,6 +190,86 @@ export const useMatchSummary = (
         // Same reason as `useMatches`: it sits beside the list and changes with it.
         placeholderData: keepPreviousData,
     })
+
+/**
+ * Advanced stats for the page's own filters (Pro: person.match_stats). Locked
+ * comes back as data, never as an error, so the card can show its teaser.
+ */
+export const useMatchInsights = (
+    filters: Omit<MatchListFilters, "status"> = {},
+    options?: { enabled?: boolean }
+) =>
+    useQuery({
+        queryKey: matchDiaryKeys.insights(filters),
+        queryFn: () =>
+            fetchMatchInsightsApi({
+                season: filters.year,
+                sport_id: filters.sportId,
+            }),
+        enabled: options?.enabled ?? true,
+        retry: retryMatchDiaryQuery,
+        staleTime: 1000 * 60,
+        placeholderData: keepPreviousData,
+    })
+
+/** What `entryLookupQuery` finds a match by. */
+export type MatchLookupTarget = { matchId: string; year: number; sportId?: string }
+
+/**
+ * The query behind a "Best" link: one played match by id, found by paging that
+ * year's diary. The page fetches it on the tap and then keeps it live with
+ * `useMatchLookup`, so an edit made from the detail modal shows there too.
+ */
+export const entryLookupQuery = (target: MatchLookupTarget) => ({
+    queryKey: matchDiaryKeys.entryLookup(target.matchId, target.year, target.sportId),
+    queryFn: () => findPlayedMatchApi(target),
+    staleTime: 1000 * 60,
+})
+
+/**
+ * A match opened by id (an advanced-stats "Best"), for the detail modal.
+ *
+ * `find` fetches it once on the tap and says so in a toast when it can't;
+ * `entry` then stays LIVE under `lists()`, so the modal reading it follows an
+ * edit, and loses it (the modal closes) after a delete — the same as a row
+ * from the page's own lists.
+ */
+export const useLookedUpMatch = () => {
+    const queryClient = useQueryClient()
+    const toast = useToast()
+    const [target, setTarget] = useState<MatchLookupTarget | null>(null)
+
+    const live = useQuery({
+        ...entryLookupQuery(target ?? { matchId: "", year: 0 }),
+        enabled: target !== null,
+    })
+
+    const find = useCallback(
+        async (next: MatchLookupTarget): Promise<MatchEntry | null> => {
+            try {
+                const found = await queryClient.fetchQuery(entryLookupQuery(next))
+                if (found) {
+                    setTarget(next)
+                    return found
+                }
+                toast.show({
+                    title: "That match isn't in your diary any more",
+                    variant: "error",
+                })
+            } catch (err) {
+                toast.show({
+                    title: "Couldn't open that match",
+                    message: getMatchDiaryErrorMessage(err),
+                    variant: "error",
+                })
+            }
+            return null
+        },
+        [queryClient, toast]
+    )
+
+    return { entry: target ? (live.data ?? null) : null, find }
+}
 
 /**
  * One player's showcased summary, by username.

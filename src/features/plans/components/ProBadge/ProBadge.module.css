@@ -1,0 +1,38 @@
+/* The strong brand pair, not --color-brand: white on the plain green is 2.7:1
+   and this is the smallest text in the app. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-strong);
+  color: var(--color-on-brand);
+  font-family: var(--font-ui);
+  font-weight: var(--weight-xbold);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.sm {
+  padding: 1px 4px;
+  font-size: 8px;
+}
+
+.md {
+  padding: 2px 6px;
+  font-size: 9px;
+}
+
+.lg {
+  padding: 3px 7px;
+  font-size: 10px;
+}
+
+.xl {
+  padding: 3px 10px;
+  font-size: 12px;
+}

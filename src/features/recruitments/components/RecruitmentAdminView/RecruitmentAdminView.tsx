@@ -24,6 +24,9 @@ import AnnouncementComposer, {
 } from "../AnnouncementComposer/AnnouncementComposer"
 import { buildReschedulePrefill } from "../../announcementPrefill"
 import type { RecruitmentDetail as RecruitmentDetailType } from "../../services/recruitments.api"
+import BoostEntry from "@/features/boosts/components/BoostEntry/BoostEntry"
+import { orgAccount } from "@/features/plans/billing"
+import { ORG_PERMISSIONS, useOrgPermission } from "@/shared/permissions/orgPermissions"
 import styles from "./RecruitmentAdminView.module.css"
 
 type Tab = "details" | "applicants"
@@ -36,6 +39,8 @@ export default function RecruitmentAdminView({ recruitmentId }: { recruitmentId:
   const tab: Tab = searchParams.get("tab") === "applicants" ? "applicants" : "details"
 
   const { data: recruitment, error: recruitmentError } = useRecruitmentDetail(recruitmentId)
+  // Boosting spends the club's credits: billing.manage, never a role.
+  const canBoost = useOrgPermission(ORG_PERMISSIONS.BILLING_MANAGE)
   const [editOpen, setEditOpen] = useState(false)
 
   // The composer, opened either by the button or by an edit that moved a
@@ -102,17 +107,33 @@ export default function RecruitmentAdminView({ recruitmentId }: { recruitmentId:
       {/* The org's own way in. recruitments.speak is enforced server-side;
           a coach pressing this gets the API's 403 verbatim. */}
       {tab === "details" && recruitment && (
-        <button
-          className={styles.announceBtn}
-          onClick={() => {
-            setPrefill(undefined)
-            setComposerOpen(true)
-          }}
-          type="button"
-        >
-          <Icon icon="mdi:bullhorn-outline" width={16} height={16} />
-          Post an announcement
-        </button>
+        <div className={styles.ownerActions}>
+          <button
+            className={styles.announceBtn}
+            onClick={() => {
+              setPrefill(undefined)
+              setComposerOpen(true)
+            }}
+            type="button"
+          >
+            <Icon icon="mdi:bullhorn-outline" width={16} height={16} />
+            Post an announcement
+          </button>
+          {/* "Boost", or "Boosted · N days left" to its results. Renders
+              nothing unless boosts are open and the server says it may be. */}
+          <BoostEntry
+            targetType="trial"
+            targetId={recruitment.id}
+            account={orgAccount(recruitment.organization.id)}
+            canManage={canBoost}
+            label="Boost"
+            preview={{
+              name: recruitment.title,
+              subtitle: recruitment.organization.name,
+              image: recruitment.organization.logo ?? "",
+            }}
+          />
+        </div>
       )}
 
       {tab === "details" ? (

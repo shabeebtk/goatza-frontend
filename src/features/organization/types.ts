@@ -14,6 +14,8 @@ export type OrganizationMini = {
   logo:        string
   headline:    string
   is_verified: boolean
+  /** On a paid plan. Absent on an older payload, which is no. */
+  is_pro?:     boolean
   /** The signed-in member, on /organizations/list. A UI hint: the server re-checks. */
   my_role?:        OrgMemberRole | null
   my_permissions?: string[]
@@ -76,6 +78,8 @@ export type OrganizationDetail = {
   username:        string
   type:            OrgType
   is_verified:     boolean
+  /** On a paid plan. Absent on an older cached payload, which is no. */
+  is_pro?:         boolean
   logo:            string
   cover_image:     string
   headline:        string

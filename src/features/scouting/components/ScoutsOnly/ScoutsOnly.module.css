@@ -1,0 +1,93 @@
+/* What the guard shows while the session settles, and the calm refusal. Same
+   column as the workspace, so the real page lands in the same place. */
+
+.waiting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+  box-sizing: border-box;
+}
+
+.titleSkeleton,
+.skeleton {
+  display: block;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  animation: pulse 1.4s var(--ease-in-out) infinite;
+}
+
+.titleSkeleton {
+  width: 40%;
+  height: 32px;
+}
+
+.skeleton {
+  height: 72px;
+}
+
+.skeleton[data-tall] {
+  height: 148px;
+  border-radius: var(--radius-lg);
+}
+
+.calm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 420px;
+  margin: var(--space-12) auto;
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+}
+
+.calm p {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+.calmTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--color-text-primary);
+}
+
+.calmActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.calmActions :global(button) {
+  min-height: 44px;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .titleSkeleton,
+  .skeleton {
+    animation: none;
+  }
+}

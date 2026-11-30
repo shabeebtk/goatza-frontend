@@ -41,7 +41,9 @@ vi.mock("@/shared/services/navigation.service", () => ({
 }))
 
 vi.mock("@/shared/components/ui/Avatar/Avatar", () => ({
-    default: ({ initials }: { initials?: string }) => <span>{initials}</span>,
+    default: ({ initials, pro }: { initials?: string; pro?: boolean }) => (
+        <span data-testid="avatar" data-pro={String(Boolean(pro))}>{initials}</span>
+    ),
 }))
 
 vi.mock("@/features/messages/components/ShareSheet/ShareSheet", () => ({ default: () => null }))
@@ -136,5 +138,19 @@ describe("PostCard — text-only", () => {
         expect(openListViewer).not.toHaveBeenCalled()
         expect(singleViewer).not.toHaveBeenCalled()
         expect(screen.queryByRole("dialog")).toBeNull()
+    })
+})
+
+describe("PostCard — the author's Pro badge", () => {
+    const avatarIsPro = () => screen.getAllByTestId("avatar")[0].getAttribute("data-pro")
+
+    it("is passed through from the payload", () => {
+        renderCard({ ...TEXT_POST, author: { ...TEXT_POST.author, is_pro: true } })
+        expect(avatarIsPro()).toBe("true")
+    })
+
+    it("is off when the payload doesn't say", () => {
+        renderCard(TEXT_POST)
+        expect(avatarIsPro()).toBe("false")
     })
 })

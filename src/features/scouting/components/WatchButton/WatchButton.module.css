@@ -1,0 +1,89 @@
+/* "Watching" reads as on: the brand outline, like Following. */
+.watching {
+  border-color: var(--color-brand-muted) !important;
+  color: var(--color-brand-hover) !important;
+  background: var(--color-brand-subtle) !important;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--space-2);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: 0 var(--space-2);
+  border: none;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.row:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+}
+
+.danger {
+  color: var(--color-error);
+}
+
+.rowLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.box {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--color-border);
+  border-radius: 6px;
+  color: var(--color-text-inverted);
+}
+
+.boxOn {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+}
+
+.spin {
+  color: var(--color-text-muted);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

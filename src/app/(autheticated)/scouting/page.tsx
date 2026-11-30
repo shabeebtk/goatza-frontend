@@ -1,18 +1,25 @@
-import ComingSoonHub from "@/shared/components/ComingSoonHub/ComingSoonHub"
+// ─────────────────────────────────────────────────────────────
+// The scout's workspace (see features/scouting). /coaching renders the same
+// workspace for a coach, titled "Coaching".
+// ─────────────────────────────────────────────────────────────
 
-export default function ScoutingPage() {
+import { Suspense } from "react"
+import type { Metadata } from "next"
+
+import ScoutingWorkspace from "@/features/scouting/components/ScoutingWorkspace/ScoutingWorkspace"
+import ScoutsOnly from "@/features/scouting/components/ScoutsOnly/ScoutsOnly"
+
+export const metadata: Metadata = {
+  title: "Scouting · Goatza",
+}
+
+export default function ScoutingRoute() {
+  // The filters are read with useSearchParams, which needs a Suspense boundary.
   return (
-    <ComingSoonHub
-      title="Scouting"
-      subtitle="Your scouting workspace — discover, track, and shortlist talent."
-      icon="mdi:binoculars"
-      description="A dedicated space to find and follow the players that matter to you. We're building the tools to help you discover talent, build watchlists, and share reports."
-      features={[
-        "Discover players across sports",
-        "Build and organize watchlists",
-        "Track prospects over time",
-        "Share scouting reports",
-      ]}
-    />
+    <ScoutsOnly title="Scouting">
+      <Suspense fallback={null}>
+        <ScoutingWorkspace title="Scouting" />
+      </Suspense>
+    </ScoutsOnly>
   )
 }

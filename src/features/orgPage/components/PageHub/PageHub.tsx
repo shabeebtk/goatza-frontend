@@ -4,7 +4,10 @@ import { useRef, type ReactNode } from "react"
 import { Icon } from "@iconify/react"
 
 import Button from "@/shared/components/ui/Button/Button"
-import { ORG_PERMISSIONS } from "@/shared/permissions/orgPermissions"
+import { ORG_PERMISSIONS, useOrgPermission } from "@/shared/permissions/orgPermissions"
+import BoostEntry from "@/features/boosts/components/BoostEntry/BoostEntry"
+import { orgAccount } from "@/features/plans/billing"
+import { orgTypeLabel } from "@/features/organization/orgTypeLabel"
 import { orgNoun, publicPagePath } from "../../format"
 import { usePageAdmin } from "../../hooks/useOrgPage"
 import { usePageOrg } from "../../hooks/usePageOrg"
@@ -111,7 +114,40 @@ function PageHubContent({ orgId }: { orgId: string }) {
           enquiryFormOn: data.settings.contact.enquiry_form_enabled,
         }}
       />
+      <BoostPageRow
+        orgId={orgId}
+        name={org?.name ?? "Your page"}
+        type={org?.type}
+        logo={org?.logo}
+      />
     </>
+  )
+}
+
+/** "Boost your page", beside sharing it: billing.manage, while boosts are open. */
+function BoostPageRow({
+  orgId,
+  name,
+  type,
+  logo,
+}: {
+  orgId: string
+  name: string
+  type?: string | null
+  logo?: string | null
+}) {
+  const canBoost = useOrgPermission(ORG_PERMISSIONS.BILLING_MANAGE)
+  return (
+    <BoostEntry
+      variant="row"
+      targetType="page"
+      targetId={orgId}
+      account={orgAccount(orgId)}
+      canManage={canBoost}
+      label="Boost your page"
+      description="Show it to more players and parents nearby"
+      preview={{ name, subtitle: orgTypeLabel(type), image: logo ?? "" }}
+    />
   )
 }
 

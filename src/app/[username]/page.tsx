@@ -67,10 +67,15 @@ const RESERVED = new Set([
   "_next",
   "_vercel",
   // Top-level app segments.
+  // The About and Contact pages. The backend and shared/constants/username
+  // reserve them too. (/refund-policy and /shipping-policy need no entry: a
+  // username is [a-z0-9_], so it can never contain their hyphen.)
+  "about",
   "auth",
   "card",
   "chat",
   "coaching",
+  "contact",
   "cv",
   "explore",
   // The parent consent page, /guardian/<token>.
@@ -84,6 +89,8 @@ const RESERVED = new Set([
   "org-invite",
   "organization",
   "posts",
+  // The plans page. The backend reserves it too.
+  "pricing",
   "profile",
   // The shareable recruitment link, /r/<id>. See shared/services/recruitmentUrl.
   "r",

@@ -82,10 +82,38 @@ export type CVHighlight = {
 export type PublicCV = {
   profile: CVProfile
   views_count: number
+  /**
+   * The design and the "Made with Goatza" mark, ALREADY resolved by the server
+   * against the owner's plan (Pro: person.cv_designs). Absent on a payload from
+   * before designs existed, which reads as classic with the mark.
+   */
+  design?: CVDesign
+  show_branding?: boolean
   contact?: CVContact
   career?: CareerEntry[]
   achievements?: Achievement[]
   highlights?: CVHighlight[]
+}
+
+// ── Designs ───────────────────────────────────────────────────
+
+/** In the order the picker shows them. Classic is free and the default. */
+export const CV_DESIGNS = ["classic", "pitch", "minimal"] as const
+
+export type CVDesign = (typeof CV_DESIGNS)[number]
+
+export const CV_DESIGN_LABELS: Record<CVDesign, string> = {
+  classic: "Classic",
+  pitch: "Pitch",
+  minimal: "Minimal",
+}
+
+/** The feature key the designs and the mark are behind. */
+export const CV_DESIGNS_FEATURE = "person.cv_designs"
+
+/** An unknown or missing value reads as classic, never as a broken sheet. */
+export function cvDesignOf(value: unknown): CVDesign {
+  return CV_DESIGNS.includes(value as CVDesign) ? (value as CVDesign) : "classic"
 }
 
 // ── Owner settings ────────────────────────────────────────────
@@ -116,9 +144,20 @@ export type CVSettings = Record<CVToggle, boolean> & {
    */
   is_public_profile: boolean
   updated_at: string
+  /** What the owner CHOSE. Kept through a downgrade, so it comes back with Pro. */
+  design?: CVDesign
+  show_branding?: boolean
+  /** What the CV SHOWS now: the choice when entitled, else classic with the mark. */
+  effective_design?: CVDesign
+  effective_show_branding?: boolean
+  /** No person.cv_designs: Pitch, Minimal and hiding the mark are Pro. */
+  designs_locked?: boolean
 }
 
-export type CVSettingsPatch = Partial<Record<CVToggle, boolean>>
+export type CVSettingsPatch = Partial<Record<CVToggle, boolean>> & {
+  design?: CVDesign
+  show_branding?: boolean
+}
 
 // ── URLs ──────────────────────────────────────────────────────
 
