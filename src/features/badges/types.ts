@@ -116,3 +116,83 @@ export const userBadgesSchema = z.object({
     badges: z.array(earnedBadgeSchema).catch([]),
 })
 export type UserBadges = z.infer<typeof userBadgesSchema>
+
+// ---------------------------------------------------------------------------
+// Challenges: Goatza's goals with dates (/badges/challenges)
+// ---------------------------------------------------------------------------
+
+/** A "YYYY-MM-DD" day, on the player's own calendar (the server's training timezone). */
+const day = z.string()
+
+/** The challenge's reward: its badge at the top (and only) tier. */
+export const challengeBadgeSchema = z.object({
+    key: str,
+    name: str,
+    icon: z.string().catch("mdi:medal"),
+    tier: tierString.nullable().catch(null),
+})
+export type ChallengeBadge = z.infer<typeof challengeBadgeSchema>
+
+/**
+ * One challenge as the player sees it. `days_left` while it runs (0 on the
+ * last day), else null; `starts_in_days` before it starts, else null.
+ * `value`, `joined_at` and `completed_at` only once joined.
+ */
+export const challengeViewSchema = z.object({
+    id: str,
+    slug: str,
+    name: str,
+    description: z.string().catch(""),
+    icon: z.string().catch("mdi:flag-checkered"),
+    starts_on: day,
+    ends_on: day,
+    days_left: z.number().nullable().catch(null),
+    starts_in_days: z.number().nullable().catch(null),
+    target: z.number(),
+    unit: z.string().catch(""),
+    unit_singular: z.string().catch(""),
+    participants: z.number().catch(0),
+    joined: z.boolean().catch(false),
+    joined_at: z.string().nullable().catch(null),
+    value: z.number().nullable().catch(null),
+    completed_at: z.string().nullable().catch(null),
+    badge: challengeBadgeSchema.nullable().catch(null),
+})
+export type ChallengeView = z.infer<typeof challengeViewSchema>
+
+/** GET /badges/challenges: running, starting within 30 days, and ended ones the player joined. */
+export const challengesListSchema = z.object({
+    active: z.array(challengeViewSchema).catch([]),
+    upcoming: z.array(challengeViewSchema).catch([]),
+    past: z.array(challengeViewSchema).catch([]),
+})
+export type ChallengesList = z.infer<typeof challengesListSchema>
+
+/** POST …/join. Joining past the target completes it at once: its badge is in `new_badges`. */
+export const challengeJoinedSchema = z.object({
+    challenge: challengeViewSchema,
+    new_badges: z.array(newBadgeSchema).catch([]),
+})
+export type ChallengeJoined = z.infer<typeof challengeJoinedSchema>
+
+/** POST …/leave. */
+export const challengeLeftSchema = z.object({
+    challenge: challengeViewSchema,
+})
+export type ChallengeLeft = z.infer<typeof challengeLeftSchema>
+
+/** One row of a session save's (or a PATCH's) `challenges`: the joined, running ones. */
+export const sessionChallengeSchema = z.object({
+    id: str,
+    slug: str,
+    name: str,
+    icon: z.string().catch("mdi:flag-checkered"),
+    value: z.number().catch(0),
+    target: z.number(),
+    unit: z.string().catch(""),
+    unit_singular: z.string().catch(""),
+    ends_on: day.catch(""),
+    completed: z.boolean().catch(false),
+    completed_now: z.boolean().catch(false),
+})
+export type SessionChallenge = z.infer<typeof sessionChallengeSchema>

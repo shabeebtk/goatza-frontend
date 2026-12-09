@@ -3,23 +3,32 @@
  * a tier is a plain string, so one the server adds later (here "platinum")
  * never breaks parsing and simply has no colour; and the training session
  * answers carry `new_badges`, defaulting to [] when an older server leaves it
- * out or sends something broken.
+ * out or sends something broken. Challenges: a ChallengeView parses with its
+ * days kept as "YYYY-MM-DD" strings, an unknown extra field never breaks it,
+ * broken optional parts fall back; the list, join and leave answers; and the
+ * session answers' `challenges` and the home's `challenge` never fail theirs.
  */
 
 import { describe, expect, it } from "vitest"
 
-import { sessionPatchedSchema, sessionSavedSchema } from "@/features/training/types"
+import { homeSchema, sessionPatchedSchema, sessionSavedSchema } from "@/features/training/types"
 
 import {
     asTier,
     badgeSettingsSchema,
     badgeViewSchema,
+    challengeJoinedSchema,
+    challengeLeftSchema,
+    challengesListSchema,
+    challengeViewSchema,
     myBadgesSchema,
     newBadgeSchema,
     seenSchema,
+    sessionChallengeSchema,
     tierLabel,
     userBadgesSchema,
 } from "./types"
+import { challengeView, completedView, joinedView, kickoffNewBadge, sessionChallenge, upcomingView } from "./__fixtures__/challenges"
 
 const view = {
     key: "committed",
@@ -125,5 +134,76 @@ describe("the session answers carry new_badges", () => {
     it("an edit reads them, and defaults to []", () => {
         expect(sessionPatchedSchema.parse({ session: sessionDetail, streak, new_badges: [newBadge] }).new_badges).toHaveLength(1)
         expect(sessionPatchedSchema.parse({ session: sessionDetail, streak }).new_badges).toEqual([])
+    })
+})
+
+describe("challenges", () => {
+    it("a ChallengeView parses, its days kept as the server's strings", () => {
+        const parsed = challengeViewSchema.parse(joinedView())
+        expect(parsed.starts_on).toBe("2027-01-01")
+        expect(parsed.ends_on).toBe("2027-01-31")
+        expect(parsed.days_left).toBe(12)
+        expect(parsed.value).toBe(6)
+        expect(parsed.badge?.key).toBe("challenge_january-kickoff")
+    })
+
+    it("an unknown extra field never breaks parsing", () => {
+        const parsed = challengeViewSchema.parse({ ...challengeView(), sponsor: "Acme", rules: { strict: true } })
+        expect(parsed.name).toBe("January Kickoff")
+        expect(parsed).not.toHaveProperty("sponsor")
+    })
+
+    it("broken optional parts fall back instead of failing", () => {
+        const parsed = challengeViewSchema.parse({
+            ...challengeView(),
+            description: null,
+            participants: "many",
+            days_left: "soon",
+            badge: { broken: true },
+            value: "six",
+        })
+        expect(parsed.description).toBe("")
+        expect(parsed.participants).toBe(0)
+        expect(parsed.days_left).toBeNull()
+        expect(parsed.badge).toBeNull()
+        expect(parsed.value).toBeNull()
+    })
+
+    it("the list: active, upcoming, past, each [] when missing", () => {
+        const list = challengesListSchema.parse({ active: [challengeView()], upcoming: [upcomingView()] })
+        expect(list.active).toHaveLength(1)
+        expect(list.upcoming[0].starts_in_days).toBe(5)
+        expect(list.past).toEqual([])
+    })
+
+    it("join answers the challenge and new_badges; leave the challenge", () => {
+        const joined = challengeJoinedSchema.parse({ challenge: completedView(), new_badges: [kickoffNewBadge] })
+        expect(joined.challenge.completed_at).toBe("2027-01-20T12:00:00+00:00")
+        expect(joined.new_badges[0].area).toBe("challenges")
+        expect(challengeJoinedSchema.parse({ challenge: joinedView() }).new_badges).toEqual([])
+        expect(challengeLeftSchema.parse({ challenge: challengeView() }).challenge.joined).toBe(false)
+    })
+
+    it("a session row parses", () => {
+        const row = sessionChallengeSchema.parse(sessionChallenge({ completed: true, completed_now: true, value: 12 }))
+        expect(row.completed_now).toBe(true)
+        expect(row.ends_on).toBe("2027-01-31")
+    })
+
+    it("the session answers carry challenges, [] when missing or broken", () => {
+        const saved = sessionSavedSchema.parse({ session: sessionDetail, new_pbs: [], streak, challenges: [sessionChallenge()] })
+        expect(saved.challenges).toHaveLength(1)
+        expect(sessionSavedSchema.parse({ session: sessionDetail, new_pbs: [], streak }).challenges).toEqual([])
+        expect(sessionSavedSchema.parse({ session: sessionDetail, new_pbs: [], streak, challenges: "nope" }).challenges).toEqual([])
+
+        expect(sessionPatchedSchema.parse({ session: sessionDetail, streak, challenges: [sessionChallenge()] }).challenges).toHaveLength(1)
+        expect(sessionPatchedSchema.parse({ session: sessionDetail, streak }).challenges).toEqual([])
+    })
+
+    it("the training home carries challenge, null when missing or broken", () => {
+        expect(homeSchema.parse({ onboarded: true, streak, challenge: joinedView() }).challenge?.slug).toBe("january-kickoff")
+        expect(homeSchema.parse({ onboarded: true, streak }).challenge).toBeNull()
+        expect(homeSchema.parse({ onboarded: true, streak, challenge: null }).challenge).toBeNull()
+        expect(homeSchema.parse({ onboarded: true, streak, challenge: { slug: 3 } }).challenge).toBeNull()
     })
 })

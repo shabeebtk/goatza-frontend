@@ -9,6 +9,8 @@
  *   with its tier, or the progress arc; the name; the tier word or "Not
  *   earned yet"; "42 / 50 sessions" to the next tier, or "All tiers earned".
  *   A tap opens BadgeSheet.
+ * - The "challenges" area (each challenge's badge) renders like the others,
+ *   with "See challenges" under its heading.
  *
  * NEW. Badges the server has not seen celebrated carry `new`. The page keeps
  * the keys it found on its first answer for the whole visit (the "New" tag
@@ -18,6 +20,7 @@
  */
 
 import { useEffect, useId, useMemo, useRef, useState } from "react"
+import Link from "next/link"
 import { Icon } from "@iconify/react"
 
 import { BackHeader } from "@/shared/components/ui"
@@ -30,6 +33,9 @@ import BadgeSheet from "../BadgeSheet/BadgeSheet"
 import styles from "./BadgesPage.module.css"
 
 const TIER_ICON = "mdi:medal"
+
+/** The area challenge badges sit in (the server's `AREAS`). */
+export const CHALLENGES_AREA = "challenges"
 
 /** The areas in the server's order, then any area a badge names that the list left out. */
 export const groupByArea = (data: Pick<MyBadges, "areas" | "badges">) => {
@@ -159,6 +165,12 @@ export default function BadgesPage() {
                     <h2 id={`badges-area-${group.key}`} className={styles.areaTitle}>
                         {group.label}
                     </h2>
+                    {group.key === CHALLENGES_AREA && (
+                        <Link href="/challenges" className={styles.areaLink}>
+                            See challenges
+                            <Icon icon="mdi:chevron-right" width={18} height={18} aria-hidden="true" />
+                        </Link>
+                    )}
                     <ul className={styles.grid}>
                         {group.badges.map((badge) => (
                             <li key={badge.key}>

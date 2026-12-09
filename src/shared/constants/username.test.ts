@@ -83,3 +83,16 @@ describe("the /badges route", () => {
     expect(block.slice(0, block.indexOf("])"))).toMatch(/["']badges["']/)
   })
 })
+
+describe("the /challenges route", () => {
+  it("is reserved, so nobody's vanity link can take it", () => {
+    expect(RESERVED_USERNAMES.has("challenges")).toBe(true)
+    expect(validateUsernameFormat("Challenges")).toBe("This username is not allowed")
+  })
+
+  it("is in app/[username]'s RESERVED too", () => {
+    const page = readFileSync(join(__dirname, "..", "..", "app", "[username]", "page.tsx"), "utf8")
+    const block = page.slice(page.indexOf("const RESERVED = new Set(["))
+    expect(block.slice(0, block.indexOf("])"))).toMatch(/["']challenges["']/)
+  })
+})

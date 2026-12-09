@@ -5,10 +5,11 @@
  *
  * One column; from 1024px the week card moves to a sticky 360px rail. Top to
  * bottom: the outbox banner (sessions waiting to sync), the setup card until
- * they've onboarded, the week + streak, the badges card, start or resume a
- * session, "Your program" (while following one), My routines, Goatza
- * routines, Programs (a rail, only while not following one), the library,
- * Recent. The badges card follows the week card into the rail. With no
+ * they've onboarded, the week + streak, the challenge card (while there is a
+ * running challenge for them), the badges card, start or resume a session,
+ * "Your program" (while following one), My routines, Goatza routines,
+ * Programs (a rail, only while not following one), the library, Recent. The
+ * challenge and badges cards follow the week card into the rail. With no
  * programs at all, neither program block shows.
  *
  * `/training/home` never creates a settings row, so a first visit costs
@@ -23,6 +24,7 @@ import { Icon } from "@iconify/react"
 import { BackHeader, Button } from "@/shared/components/ui"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import BadgesHomeCard from "@/features/badges/components/BadgesHomeCard/BadgesHomeCard"
+import ChallengeHomeCard from "@/features/badges/components/ChallengeHomeCard/ChallengeHomeCard"
 
 import {
     useTrainingCatalog,
@@ -127,6 +129,8 @@ export default function TrainingHome({
     const week = <WeekStreakCard streak={home.streak} today={today} />
     // Its own query: an error there hides the card, never the home.
     const badges = <BadgesHomeCard />
+    // From the home payload; null (none, or the server's read failed) draws nothing.
+    const challenge = home.challenge ? <ChallengeHomeCard challenge={home.challenge} /> : null
 
     return (
         <div className={`${styles.page} ${styles.withRail}`}>
@@ -161,6 +165,7 @@ export default function TrainingHome({
                     )}
 
                     <div className={styles.weekInline}>{week}</div>
+                    {challenge && <div className={styles.weekInline}>{challenge}</div>}
                     <div className={styles.weekInline}>{badges}</div>
 
                     {startSlot}
@@ -268,6 +273,7 @@ export default function TrainingHome({
                 <aside className={styles.railColumn} aria-label="This week">
                     <div className={styles.railStack}>
                         {week}
+                        {challenge}
                         {badges}
                     </div>
                 </aside>

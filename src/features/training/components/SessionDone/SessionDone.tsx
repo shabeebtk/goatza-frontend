@@ -3,9 +3,10 @@
 /**
  * "Session saved": where a finished session lands. A live session ends here,
  * and so does Stage 3's "Log a past session". The big numbers, the badges the
- * save earned, the program day it trained (ProgramDoneCard), new bests, the
- * week, a slot for sharing, and (while the player keeps training off their
- * profile) a small card to turn it on.
+ * save earned, the program day it trained (ProgramDoneCard), the challenges it
+ * counted towards (SessionChallenges), new bests, the week, a slot for
+ * sharing, and (while the player keeps training off their profile) a small
+ * card to turn it on.
  *
  * `saved` is the server's answer. Without one the session is safe on this
  * phone and will sync by itself; the numbers are then computed here.
@@ -17,6 +18,7 @@ import { Icon } from "@iconify/react"
 
 import { Button } from "@/shared/components/ui"
 import BadgesEarnedCard from "@/features/badges/components/BadgesEarnedCard/BadgesEarnedCard"
+import SessionChallenges from "@/features/badges/components/SessionChallenges/SessionChallenges"
 
 import { useUpdateTrainingSettings } from "../../hooks/useTraining"
 import { useTrainingUnits } from "../../hooks/useTrainingUnits"
@@ -71,6 +73,8 @@ export default function SessionDone({
     // Only from the server's answer: an offline save shows no badge card (they
     // arrive with the sync, as a notification and as "New" on /badges).
     const newBadges = saved?.new_badges ?? []
+    // The same: the challenges this save counted towards (none offline).
+    const challenges = saved?.challenges ?? []
 
     const showProfileCard = Boolean(settings) && settings?.show_on_profile === false && !dismissed
 
@@ -117,6 +121,8 @@ export default function SessionDone({
                 {newBadges.length > 0 && <BadgesEarnedCard badges={newBadges} />}
 
                 {saved?.program && <ProgramDoneCard program={saved.program} />}
+
+                {challenges.length > 0 && <SessionChallenges challenges={challenges} />}
 
                 {newPbs.length > 0 && (
                     <section className={styles.section} aria-labelledby="done-pbs">

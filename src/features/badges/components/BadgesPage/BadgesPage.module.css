@@ -167,6 +167,30 @@
   color: var(--color-ink);
 }
 
+.areaLink {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  margin: calc(-1 * var(--space-3)) 0 calc(-1 * var(--space-2));
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  color: var(--color-brand-strong);
+  text-decoration: none;
+}
+
+.areaLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.areaLink:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

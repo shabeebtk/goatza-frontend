@@ -6,7 +6,9 @@
  * yet"); the "New" tag, kept for the visit while seen is called ONCE with
  * exactly those keys; the sheet's ladder (earned dates vs "to go"); the
  * profile switch, optimistic and rolled back with a toast; loading and a
- * failed load. The real hooks run against a mocked api client.
+ * failed load. The "challenges" area (each challenge's badge) renders like
+ * the others, with "See challenges" under its heading; no other area has it.
+ * The real hooks run against a mocked api client.
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -21,6 +23,13 @@ const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), t
 
 vi.mock("@/core/api/axios", () => ({ default: { get: mocks.get, post: mocks.post, patch: mocks.patch } }))
 vi.mock("@iconify/react", () => ({ Icon: () => <span /> }))
+vi.mock("next/link", () => ({
+    default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
+        <a href={href} {...rest}>
+            {children}
+        </a>
+    ),
+}))
 vi.mock("@/shared/components/ui/Toast/Toast", () => ({ useToast: () => ({ show: mocks.toast }) }))
 vi.mock("@/shared/components/ui", () => ({ BackHeader: ({ title }: { title: string }) => <h1>{title}</h1> }))
 vi.mock("../BadgesSheet/BadgesSheet", () => ({
@@ -262,5 +271,52 @@ describe("loading and errors", () => {
         expect(await screen.findByText("Couldn't load your badges.")).toBeTruthy()
         fireEvent.click(screen.getByRole("button", { name: "Try again" }))
         expect(await screen.findByRole("region", { name: "Your badges" })).toBeTruthy()
+    })
+})
+
+describe("the challenges area", () => {
+    const challengeBadge = view({
+        key: "challenge_january-kickoff",
+        name: "January Kickoff",
+        description: "Completed January Kickoff",
+        icon: "mdi:run-fast",
+        area: "challenges",
+        unit: "challenge",
+        unit_singular: "challenge",
+        tiers: [{ tier: "gold", threshold: 1, earned_at: null }],
+        tier: null,
+        earned_at: null,
+        value: 0,
+        next: { tier: "gold", threshold: 1 },
+        progress: 0,
+        new: false,
+    })
+
+    it("renders like the others, with See challenges under its heading", async () => {
+        mocks.get.mockResolvedValue(
+            ok(
+                me({
+                    areas: [
+                        { key: "training", label: "Training" },
+                        { key: "challenges", label: "Challenges" },
+                    ],
+                    badges: [view(), challengeBadge],
+                }),
+            ),
+        )
+        renderPage()
+
+        const area = await screen.findByRole("region", { name: "Challenges" })
+        const link = within(area).getByRole("link", { name: "See challenges" })
+        expect(link.getAttribute("href")).toBe("/challenges")
+        const heading = within(area).getByRole("heading", { name: "Challenges" })
+        expect(heading.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+        const tile = within(area).getByRole("button", { name: /^January Kickoff/ })
+        expect(tile.textContent).toContain("Not earned yet")
+        expect(tile.textContent).toContain("0 / 1 challenge")
+
+        const training = screen.getByRole("region", { name: "Training" })
+        expect(within(training).queryByRole("link", { name: "See challenges" })).toBeNull()
     })
 })

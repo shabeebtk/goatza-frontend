@@ -13,7 +13,8 @@
  * still asked as the person who is looking.
  *
  * Reads never earn anything: badges are awarded on the server after a session
- * or a match is saved, and in a nightly catch-up.
+ * or a match is saved, and in a nightly catch-up. The one write that can earn
+ * one is joining a challenge the player is already past the target of.
  *
  * Writes carry `BADGES_WRITE_TIMEOUT_MS`: the api client has no timeout of its
  * own, so a request the phone lost would otherwise hold a switch for ever.
@@ -25,10 +26,18 @@ import api from "@/core/api/axios"
 
 import {
     badgeSettingsSchema,
+    challengeJoinedSchema,
+    challengeLeftSchema,
+    challengesListSchema,
+    challengeViewSchema,
     myBadgesSchema,
     seenSchema,
     userBadgesSchema,
     type BadgeSettings,
+    type ChallengeJoined,
+    type ChallengeLeft,
+    type ChallengesList,
+    type ChallengeView,
     type MyBadges,
     type UserBadges,
 } from "../types"
@@ -76,4 +85,43 @@ export const fetchUserBadgesApi = async (username: string): Promise<UserBadges |
         if (status === 404) return null
         throw error
     }
+}
+
+// ---------------------------------------------------------------------------
+// Challenges
+// ---------------------------------------------------------------------------
+
+const challengePath = (slug: string) => `${BASE}/challenges/${encodeURIComponent(slug)}`
+
+/** Running, upcoming (within 30 days) and ended-but-joined challenges. */
+export const listChallenges = async (): Promise<ChallengesList> => {
+    const res = await api.get(`${BASE}/challenges`, AS_PERSON)
+    return challengesListSchema.parse(res.data.data)
+}
+
+/**
+ * One challenge. The server answers ONE 404 for "no such challenge", "not
+ * for your sports", "not published" and "ended without you": that is null.
+ */
+export const getChallenge = async (slug: string): Promise<ChallengeView | null> => {
+    try {
+        const res = await api.get(challengePath(slug), AS_PERSON)
+        return challengeViewSchema.parse(res.data.data)
+    } catch (error) {
+        const status = (error as { response?: { status?: number } })?.response?.status
+        if (status === 404) return null
+        throw error
+    }
+}
+
+/** Join (again is the same entry). `new_badges` when it completed at once. */
+export const joinChallenge = async (slug: string): Promise<ChallengeJoined> => {
+    const res = await api.post(`${challengePath(slug)}/join`, {}, WRITE)
+    return challengeJoinedSchema.parse(res.data.data)
+}
+
+/** Leave. A completed challenge can't be left. */
+export const leaveChallenge = async (slug: string): Promise<ChallengeLeft> => {
+    const res = await api.post(`${challengePath(slug)}/leave`, {}, WRITE)
+    return challengeLeftSchema.parse(res.data.data)
 }

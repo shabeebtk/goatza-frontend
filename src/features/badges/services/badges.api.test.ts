@@ -4,6 +4,8 @@
  * carries the 30 s write timeout (the client has none of its own), paths have
  * no trailing slash, answers are read from `res.data.data` through the
  * schemas, and the profile read's 404 is null while other errors still throw.
+ * Challenges: the list, one challenge (its one 404 is null), join and leave as
+ * writes, and the slug encoded into the path.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -13,9 +15,14 @@ import {
     fetchBadgeSettingsApi,
     fetchMyBadgesApi,
     fetchUserBadgesApi,
+    getChallenge,
+    joinChallenge,
+    leaveChallenge,
+    listChallenges,
     markBadgesSeenApi,
     updateBadgeSettingsApi,
 } from "./badges.api"
+import { challengeView, completedView, joinedView, kickoffNewBadge, upcomingView } from "../__fixtures__/challenges"
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }))
 
@@ -80,5 +87,48 @@ describe("badges.api", () => {
         const boom = { response: { status: 500, data: {} } }
         mocks.get.mockRejectedValue(boom)
         await expect(fetchUserBadgesApi("aravind10")).rejects.toBe(boom)
+    })
+})
+
+describe("challenges api", () => {
+    it("lists challenges as the person", async () => {
+        mocks.get.mockResolvedValue(ok({ active: [challengeView()], upcoming: [upcomingView()], past: [] }))
+        const list = await listChallenges()
+        expect(mocks.get).toHaveBeenCalledWith("/badges/challenges", AS_PERSON)
+        expect(list.active[0].slug).toBe("january-kickoff")
+        expect(list.upcoming[0].starts_in_days).toBe(5)
+    })
+
+    it("reads one challenge by slug, encoded into the path", async () => {
+        mocks.get.mockResolvedValue(ok(joinedView()))
+        expect((await getChallenge("january-kickoff"))?.value).toBe(6)
+        expect(mocks.get).toHaveBeenCalledWith("/badges/challenges/january-kickoff", AS_PERSON)
+
+        await getChallenge("a/b")
+        expect(mocks.get).toHaveBeenLastCalledWith("/badges/challenges/a%2Fb", AS_PERSON)
+    })
+
+    it("turns the one 404 into null, and still throws anything else", async () => {
+        mocks.get.mockRejectedValueOnce({ response: { status: 404, data: {} } })
+        expect(await getChallenge("gone")).toBeNull()
+
+        const boom = { response: { status: 500, data: {} } }
+        mocks.get.mockRejectedValueOnce(boom)
+        await expect(getChallenge("january-kickoff")).rejects.toBe(boom)
+    })
+
+    it("joins as a write, answering the challenge and any new badges", async () => {
+        mocks.post.mockResolvedValue(ok({ challenge: completedView(), new_badges: [kickoffNewBadge] }))
+        const answer = await joinChallenge("january-kickoff")
+        expect(mocks.post).toHaveBeenCalledWith("/badges/challenges/january-kickoff/join", {}, WRITE)
+        expect(answer.challenge.completed_at).not.toBeNull()
+        expect(answer.new_badges.map((badge) => badge.key)).toEqual(["challenge_january-kickoff"])
+    })
+
+    it("leaves as a write", async () => {
+        mocks.post.mockResolvedValue(ok({ challenge: challengeView() }))
+        const answer = await leaveChallenge("january-kickoff")
+        expect(mocks.post).toHaveBeenCalledWith("/badges/challenges/january-kickoff/leave", {}, WRITE)
+        expect(answer.challenge.joined).toBe(false)
     })
 })

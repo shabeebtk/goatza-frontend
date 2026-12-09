@@ -12,7 +12,7 @@
 
 import { z } from "zod"
 
-import { newBadgeSchema } from "@/features/badges/types"
+import { challengeViewSchema, newBadgeSchema, sessionChallengeSchema } from "@/features/badges/types"
 
 const num = z.number()
 const nullableNumber = z.number().nullable().catch(null)
@@ -646,6 +646,9 @@ export const sessionSavedSchema = z.object({
     // The program day this session finished (only the player's current day
     // counts), else null; null on a 200 re-send too. An older server sends none.
     program: programSummarySchema.nullable().catch(null),
+    // The joined, running challenges and where this save left each one
+    // (`completed_now` when it reached the target). None on a re-send.
+    challenges: z.array(sessionChallengeSchema).catch([]),
 })
 export type SessionSaved = z.infer<typeof sessionSavedSchema>
 
@@ -654,6 +657,8 @@ export const sessionPatchedSchema = z.object({
     streak: streakSchema,
     // An edit can earn a badge too (more sets, a longer session).
     new_badges: z.array(newBadgeSchema).catch([]),
+    // …and complete a challenge.
+    challenges: z.array(sessionChallengeSchema).catch([]),
 })
 export type SessionPatched = z.infer<typeof sessionPatchedSchema>
 
@@ -831,6 +836,11 @@ export const homeSchema = z.object({
     program: homeProgramSchema.nullable().catch(null),
     /** Programs to start: only sent while there is no active program. */
     programs_suggested: z.array(programItemSchema).catch([]),
+    /**
+     * The home's Challenge card: a joined running one, else one completed,
+     * else one to join; null for none (and when the server's read failed).
+     */
+    challenge: challengeViewSchema.nullable().catch(null),
 })
 export type TrainingHome = z.infer<typeof homeSchema>
 

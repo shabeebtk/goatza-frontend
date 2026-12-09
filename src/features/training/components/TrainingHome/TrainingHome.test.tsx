@@ -10,13 +10,17 @@
  * closest next tier (highest progress still below 1), a skeleton while it
  * loads, and nothing at all when the read fails. Programs: the "Your program"
  * card while following one (and then no rail), else the Programs rail with
- * See all, and nothing at all when there are none.
+ * See all, and nothing at all when there are none. The Challenge card from the
+ * home payload, between the week and badges cards: joined (bar, progress,
+ * days left), completed ("Completed" and the medal), the promo (a one-line
+ * description and Join); "See all challenges"; nothing when it is null.
  */
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { completedView, joinedView, challengeView } from "@/features/badges/__fixtures__/challenges"
 import { myBadgesSchema } from "@/features/badges/types"
 import { catalogSchema, homeSchema, settingsSchema } from "../../types"
 import TrainingHome from "./TrainingHome"
@@ -30,6 +34,7 @@ const mocks = vi.hoisted(() => ({
     toast: vi.fn(),
     upgrade: vi.fn(),
     badges: vi.fn(),
+    join: vi.fn(),
 }))
 
 vi.mock("@iconify/react", () => ({ Icon: ({ icon }: { icon: string }) => <span data-icon={icon} /> }))
@@ -63,6 +68,9 @@ vi.mock("../../hooks/useTraining", () => ({
     useUpdateTrainingSettings: () => ({ mutate: mocks.mutate, isPending: false }),
 }))
 vi.mock("@/features/badges/hooks/useBadges", () => ({ useMyBadges: () => mocks.badges() }))
+vi.mock("@/features/badges/hooks/useChallenges", () => ({
+    useJoinChallenge: () => ({ mutate: mocks.join, isPending: false }),
+}))
 vi.mock("../../hooks/useTrainingUpgrade", () => ({ useTrainingUpgrade: () => mocks.upgrade }))
 vi.mock("../WeekStreakCard/WeekStreakCard", () => ({
     default: ({ today }: { today: string }) => <div data-testid="week" data-today={today} />,
@@ -80,6 +88,9 @@ vi.mock("../ProgramCard/ProgramCard", () => ({
         <div data-testid="program-card" data-variant={variant}>
             {program.name}
         </div>
+    ),
+    ProgramBar: ({ value, label }: { value: number; label: string }) => (
+        <span role="progressbar" aria-label={label} aria-valuenow={Math.round(value * 100)} />
     ),
 }))
 vi.mock("../SessionRow/SessionRow", () => ({
@@ -121,7 +132,7 @@ const setup = ({
 }
 
 beforeEach(() => {
-    for (const mock of [mocks.home, mocks.catalog, mocks.settings, mocks.mutate, mocks.push, mocks.toast, mocks.upgrade, mocks.badges]) {
+    for (const mock of [mocks.home, mocks.catalog, mocks.settings, mocks.mutate, mocks.push, mocks.toast, mocks.upgrade, mocks.badges, mocks.join]) {
         mock.mockReset()
     }
     mocks.badges.mockReturnValue({ data: undefined, isError: false })
@@ -326,6 +337,58 @@ describe("the badges card", () => {
         setup()
         expect(cards()).toHaveLength(0)
         expect(screen.queryByTestId("badges-home-skeleton")).toBeNull()
+        expect(screen.getByText("My routines")).toBeTruthy()
+    })
+})
+
+describe("the challenge card", () => {
+    const cards = () => screen.queryAllByRole("region", { name: "Challenge" })
+
+    it("joined: between the week and badges cards, with the bar, progress and days left", () => {
+        mocks.badges.mockReturnValue({
+            data: myBadgesSchema.parse({ show_on_profile: true, earned: 0, total: 0, areas: [], badges: [] }),
+            isError: false,
+        })
+        setup({ homeData: home({ challenge: joinedView() }) })
+
+        // Inline under the week on a phone, in the rail on desktop.
+        expect(cards()).toHaveLength(2)
+        const card = cards()[0]
+        const week = screen.getAllByTestId("week")[0]
+        const badges = screen.getAllByRole("link", { name: /^Badges/ })[0]
+        expect(week.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        expect(card.compareDocumentPosition(badges) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+        expect(card.querySelector("a[href='/challenges/january-kickoff']")?.textContent).toBe("January Kickoff")
+        expect(card.textContent).toContain("12 days left")
+        expect(card.textContent).toContain("6 / 12 sessions")
+        expect(card.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow")).toBe("50")
+        expect(card.textContent).not.toContain("Join")
+        expect(card.querySelector("a[href='/challenges']")?.textContent).toBe("See all challenges")
+    })
+
+    it("completed: Completed and the earned medal, no bar", () => {
+        setup({ homeData: home({ challenge: completedView() }) })
+        const card = cards()[0]
+        expect(card.textContent).toContain("Completed")
+        expect(card.querySelector("[data-tier]")?.getAttribute("aria-label")).toBe("January Kickoff, Gold")
+        expect(card.querySelector("[role=progressbar]")).toBeNull()
+    })
+
+    it("the promo: its description and an inline Join", () => {
+        setup({ homeData: home({ challenge: challengeView() }) })
+        const card = cards()[0]
+        expect(card.textContent).toContain("Train 12 times in January.")
+        expect(card.querySelector("[role=progressbar]")).toBeNull()
+        const join = Array.from(card.querySelectorAll("button")).find((button) => button.textContent === "Join")!
+        fireEvent.click(join)
+        expect(mocks.join).toHaveBeenCalledWith("january-kickoff")
+    })
+
+    it("nothing when there is none, and the home carries on", () => {
+        setup({ homeData: home({ challenge: null }) })
+        expect(cards()).toHaveLength(0)
+        expect(screen.queryByText("See all challenges")).toBeNull()
         expect(screen.getByText("My routines")).toBeTruthy()
     })
 })

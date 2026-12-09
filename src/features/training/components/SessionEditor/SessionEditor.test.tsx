@@ -6,7 +6,9 @@
  * started_at goes out only when the date or time was changed, so the
  * 15-minute rounding never moves a start nobody touched; a start later than
  * now is refused before anything is sent. After the save: one toast, which
- * names the badge an edit earned ("+N more"), and those badges marked seen.
+ * names the badge an edit earned ("+N more"), and those badges marked seen;
+ * a challenge the edit completed adds "Challenge complete: {name}" to it, or
+ * is the toast's title when no badge came with it.
  *
  * A new log while a program is followed: "Count this as Week 1 · Day 3: …"
  * (off by default) sends that day's program_day_id, and "Fill from this day's
@@ -220,10 +222,24 @@ describe("after the save", () => {
         unit_singular: "session",
     })
 
+    const challenge = (name: string, completedNow: boolean) => ({
+        id: name,
+        slug: name.toLowerCase().replace(/ /g, "-"),
+        name,
+        icon: "mdi:run-fast",
+        value: completedNow ? 12 : 7,
+        target: 12,
+        unit: "sessions",
+        unit_singular: "session",
+        ends_on: "2027-01-31",
+        completed: completedNow,
+        completed_now: completedNow,
+    })
+
     // The mutation is mocked: answer it as the server would.
-    const answer = (newBadges: ReturnType<typeof earned>[]) => {
+    const answer = (newBadges: ReturnType<typeof earned>[], challenges?: ReturnType<typeof challenge>[]) => {
         const options = mocks.mutate.mock.calls[0][1] as { onSuccess: (answer: unknown) => void }
-        options.onSuccess({ session: session(), new_pbs: [], streak: null, new_badges: newBadges })
+        options.onSuccess({ session: session(), new_pbs: [], streak: null, new_badges: newBadges, challenges })
     }
 
     it("names the badge an edit earned in its one toast, and marks it seen", () => {
@@ -251,6 +267,48 @@ describe("after the save", () => {
         expect(mocks.toast).toHaveBeenCalledTimes(1)
         expect(mocks.toast).toHaveBeenCalledWith({ title: "Session updated", variant: "success" })
         expect(mocks.markSeen).not.toHaveBeenCalled()
+    })
+
+    it("adds the challenge an edit completed to the badge toast", () => {
+        renderEditor()
+        fireEvent.change(screen.getByLabelText("Hours"), { target: { value: "1" } })
+        save()
+        answer(
+            [{ ...earned("challenge_january-kickoff", "January Kickoff", "gold"), area: "challenges" }],
+            [challenge("January Kickoff", true), challenge("Hours Hunt", false)],
+        )
+
+        expect(mocks.toast).toHaveBeenCalledTimes(1)
+        expect(mocks.toast).toHaveBeenCalledWith({
+            title: "Badge earned: January Kickoff · Gold",
+            message: "Challenge complete: January Kickoff · Session updated",
+            variant: "success",
+        })
+        expect(mocks.markSeen).toHaveBeenCalledWith(["challenge_january-kickoff"])
+    })
+
+    it("a completed challenge without a badge in the answer gets its own toast", () => {
+        renderEditor()
+        fireEvent.change(screen.getByLabelText("Hours"), { target: { value: "1" } })
+        save()
+        answer([], [challenge("January Kickoff", true)])
+
+        expect(mocks.toast).toHaveBeenCalledTimes(1)
+        expect(mocks.toast).toHaveBeenCalledWith({
+            title: "Challenge complete: January Kickoff",
+            message: "Session updated",
+            variant: "success",
+        })
+        expect(mocks.markSeen).not.toHaveBeenCalled()
+    })
+
+    it("a challenge that only moved says nothing more", () => {
+        renderEditor()
+        fireEvent.change(screen.getByLabelText("Hours"), { target: { value: "1" } })
+        save()
+        answer([], [challenge("January Kickoff", false)])
+
+        expect(mocks.toast).toHaveBeenCalledWith({ title: "Session updated", variant: "success" })
     })
 })
 

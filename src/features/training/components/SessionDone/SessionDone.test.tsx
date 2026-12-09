@@ -8,13 +8,18 @@
  * under the numbers for the badges the save earned (one, or a row), marked
  * seen once with those keys; nothing for an offline save. The Program card when
  * the save trained a program day: "Week 1 · Day 3 done" and what's next, or
- * "Program complete!"; a link to the program either way.
+ * "Program complete!"; a link to the program either way. The Challenges block
+ * under the program card and above the share slot: "{name} · 7 / 12 sessions"
+ * with a thin bar, "Challenge complete!" for the one this save completed
+ * (without its medal: the badge card above has it), "{name} · Completed" for
+ * one done earlier; nothing offline or with none.
  */
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { kickoffNewBadge, sessionChallenge } from "@/features/badges/__fixtures__/challenges"
 import type { NewBadge } from "@/features/badges/types"
 import { programSummarySchema, type SessionSaved, type Stats } from "../../types"
 import SessionDone, { type LocalSummary } from "./SessionDone"
@@ -319,5 +324,89 @@ describe("the program card", () => {
     unmount()
     render(<SessionDone saved={null} local={local} />)
     expect(screen.queryByRole("region", { name: "Program" })).toBeNull()
+  })
+})
+
+describe("the challenges block", () => {
+  const block = () => screen.queryByRole("region", { name: "Challenges" })
+
+  it("a row per challenge: name, progress and a thin bar, opening the challenge", () => {
+    render(
+      <SessionDone
+        saved={saved({ challenges: [sessionChallenge()] } as Partial<SessionSaved>)}
+        local={null}
+        shareSlot={<div data-testid="share" />}
+      />
+    )
+    const section = block()!
+    const row = within(section).getByRole("link")
+    expect(row.textContent).toContain("January Kickoff · 7 / 12 sessions")
+    expect(row.getAttribute("href")).toBe("/challenges/january-kickoff")
+    expect(within(row).getByRole("progressbar", { name: "7 / 12 sessions" }).getAttribute("aria-valuenow")).toBe("58")
+    expect(within(section).queryByText("Challenge complete!")).toBeNull()
+    // Above the share slot.
+    expect(section.compareDocumentPosition(screen.getByTestId("share")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it("sits under the program card", () => {
+    render(
+      <SessionDone
+        saved={saved({
+          challenges: [sessionChallenge()],
+          program: programSummarySchema.parse({
+            program_id: "p-1",
+            name: "First touch",
+            status: "active",
+            done_days: 3,
+            total_days: 12,
+            progress: 0.25,
+          }),
+        } as Partial<SessionSaved>)}
+        local={null}
+      />
+    )
+    const program = screen.getByRole("region", { name: "Program" })
+    expect(program.compareDocumentPosition(block()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it("the save that completed one: Challenge complete!, and no second medal", () => {
+    render(
+      <SessionDone
+        saved={saved({
+          new_badges: [kickoffNewBadge],
+          challenges: [sessionChallenge({ value: 12, completed: true, completed_now: true })],
+        } as Partial<SessionSaved>)}
+        local={null}
+      />
+    )
+    const section = block()!
+    const row = within(section).getByRole("link")
+    expect(within(row).getByText("Challenge complete!")).toBeTruthy()
+    expect(row.textContent).toContain("January Kickoff · 12 / 12 sessions")
+    expect(row.hasAttribute("data-complete-now")).toBe(true)
+    expect(within(section).queryAllByRole("img")).toHaveLength(0)
+    // The badge card above has the medal.
+    expect(screen.getByRole("region", { name: "Badge earned" })).toBeTruthy()
+  })
+
+  it("one completed earlier: {name} · Completed, no bar", () => {
+    render(
+      <SessionDone
+        saved={saved({ challenges: [sessionChallenge({ value: 14, completed: true })] } as Partial<SessionSaved>)}
+        local={null}
+      />
+    )
+    const row = within(block()!).getByRole("link")
+    expect(row.textContent).toContain("January Kickoff · Completed")
+    expect(within(row).queryByRole("progressbar")).toBeNull()
+    expect(row.hasAttribute("data-complete-now")).toBe(false)
+  })
+
+  it("no block with none, or for an offline save", () => {
+    const { unmount } = render(<SessionDone saved={saved({ challenges: [] } as Partial<SessionSaved>)} local={null} />)
+    expect(block()).toBeNull()
+    unmount()
+    render(<SessionDone saved={null} local={local} />)
+    expect(block()).toBeNull()
   })
 })

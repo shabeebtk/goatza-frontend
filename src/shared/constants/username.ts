@@ -28,7 +28,7 @@ export const RESERVED_USERNAMES = new Set([
   "auth", "card", "chat", "coaching", "cv", "explore", "highlights",
   "home", "join", "matches", "messages", "notifications", "organization",
   "posts", "recruitments", "scouting", "search", "org-invite", "install",
-  "training", "badges",
+  "training", "badges", "challenges",
 
   // pre-existing
   "admin", "root", "support", "help", "api", "system",

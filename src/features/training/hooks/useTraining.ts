@@ -118,6 +118,9 @@ export const invalidateAfterSessionWrite = (qc: QueryClient) => {
     // owner's own read is the one that can change).
     qc.invalidateQueries({ queryKey: badgesKeys.me() })
     qc.invalidateQueries({ queryKey: badgesKeys.users() })
+    // Challenges count the same things between their dates (the prefix: the
+    // list and every challenge page).
+    qc.invalidateQueries({ queryKey: badgesKeys.challenges() })
 }
 
 /**

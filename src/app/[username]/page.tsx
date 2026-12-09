@@ -75,6 +75,8 @@ const RESERVED = new Set([
   // A player's badges: /badges. The backend reserves it too.
   "badges",
   "card",
+  // Goatza's goals with dates: /challenges. The backend reserves it too.
+  "challenges",
   "chat",
   "coaching",
   "contact",

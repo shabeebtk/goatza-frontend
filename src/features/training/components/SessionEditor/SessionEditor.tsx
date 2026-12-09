@@ -39,6 +39,7 @@ import { hasInAppHistory } from "@/shared/hooks/useSmartBack"
 import { settleViewport } from "@/shared/utils/settleViewport"
 import { useAuthStore } from "@/store/auth.store"
 import { badgeToastTitle } from "@/features/badges/badgeFormat"
+import { challengeToastLine } from "@/features/badges/challengeFormat"
 import { useMarkBadgesSeen } from "@/features/badges/hooks/useBadges"
 
 import {
@@ -326,13 +327,22 @@ function EditorForm({ mode, session }: { mode: "edit" | "log"; session: SessionD
                 { id: session.id, body: draftToPatch(draft, { catalog, units, exercisesChanged, seed, timeZone: session.timezone }) },
                 {
                     onSuccess: (answer) => {
-                        // An edit can earn a badge (more sets, a longer session):
-                        // ONE toast says so, and the badges are marked seen so
-                        // /badges doesn't celebrate them again.
+                        // An edit can earn a badge (more sets, a longer session)
+                        // and complete a challenge: ONE toast says so, and the
+                        // badges are marked seen so /badges doesn't celebrate
+                        // them again. A challenge whose badge isn't in the
+                        // answer still gets its own line as the title.
                         const earned = answer.new_badges
+                        const challengeLine = challengeToastLine(answer.challenges)
                         if (earned.length > 0) {
-                            show({ title: badgeToastTitle(earned), message: "Session updated", variant: "success" })
+                            show({
+                                title: badgeToastTitle(earned),
+                                message: challengeLine ? `${challengeLine} · Session updated` : "Session updated",
+                                variant: "success",
+                            })
                             markBadgesSeen(earned.map((badge) => badge.key))
+                        } else if (challengeLine) {
+                            show({ title: challengeLine, message: "Session updated", variant: "success" })
                         } else {
                             show({ title: "Session updated", variant: "success" })
                         }
