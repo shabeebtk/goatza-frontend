@@ -46,7 +46,7 @@ import type { ImagePrepareError } from "@/shared/services/imageVariants"
 import type { MediaJobError } from "@/shared/services/sourceUpload"
 
 /** Which composer the upload belongs to. "single" covers every one-file flow. */
-export type UploadFlow = "post" | "highlight" | "chat" | "recruitment" | "single"
+export type UploadFlow = "post" | "highlight" | "chat" | "recruitment" | "single" | "admin_inbox"
 
 /**
  * What was being uploaded when it failed. "part" is one part of a multipart

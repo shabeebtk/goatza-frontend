@@ -71,6 +71,9 @@ const RESERVED = new Set([
   // reserve them too. (/refund-policy and /shipping-policy need no entry: a
   // username is [a-z0-9_], so it can never contain their hyphen.)
   "about",
+  // Staff pages: /admin/inbox (the admin connector's media inbox). Already
+  // reserved in shared/constants/username and on the backend.
+  "admin",
   "auth",
   // A player's badges: /badges. The backend reserves it too.
   "badges",
