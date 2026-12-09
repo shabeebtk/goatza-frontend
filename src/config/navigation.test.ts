@@ -128,6 +128,7 @@ describe("getSheetSections", () => {
       "messages",
       "notifications",
       "match_diary",
+      "training",
       "saved",
       "profile",
     ])
@@ -203,7 +204,7 @@ describe("the three desktop clusters", () => {
 
   it.each(ROLES)("sends %s's remaining destinations to More, Tournaments last", (role) => {
     expect(ids(getDesktopMore(itemsFor(role)))).toEqual([
-      ...(role === "player" ? ["match_diary"] : []),
+      ...(role === "player" ? ["match_diary", "training"] : []),
       "saved",
       "settings",
       "tournaments",

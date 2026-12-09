@@ -1,0 +1,302 @@
+/* One inbox item. Narrow on purpose: two of these sit side by side at 360px. */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 0;
+  background: var(--color-surface-raised);
+  cursor: zoom-in;
+  touch-action: manipulation;
+}
+
+.thumb:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+}
+
+.thumbImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--color-text-muted);
+}
+
+/* Over a picture, so always dark: the scrim and the poster's own text. */
+.videoBadge {
+  position: absolute;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px var(--space-2) 2px 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-scrim);
+  color: var(--color-poster-text);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semi);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) var(--space-2) var(--space-1);
+}
+
+@media (min-width: 640px) {
+  .body {
+    padding: var(--space-3) var(--space-3) var(--space-2);
+  }
+}
+
+.idRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.shortId {
+  overflow: hidden;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iconBtn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -10px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.iconBtn:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+}
+
+.iconBtn:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+}
+
+.deleteBtn:hover {
+  color: var(--color-error);
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.noteInput {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  font-family: var(--font-ui);
+  font-size: 16px; /* never under 16px: iOS zooms the page on focus */
+  text-overflow: ellipsis;
+}
+
+.noteInput::placeholder {
+  color: var(--color-text-muted);
+}
+
+.noteInput:hover {
+  border-color: var(--color-border);
+}
+
+.noteInput:focus {
+  border-color: var(--color-brand);
+  outline: none;
+  background: var(--color-surface);
+}
+
+.noteInput[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.noteStatus {
+  display: flex;
+  flex-direction: column;
+  min-height: 18px;
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-secondary);
+}
+
+.noteError {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  color: var(--color-error-strong);
+}
+
+.noteError :global(svg) {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-width: 0;
+  margin-top: auto;
+  min-height: 44px;
+}
+
+.unused,
+.used {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+}
+
+.unused {
+  color: var(--color-text-secondary);
+}
+
+.used {
+  min-height: 44px;
+  color: var(--color-brand-strong);
+}
+
+a.used {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a.used:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.used :global(svg) {
+  flex-shrink: 0;
+}
+
+.usedText {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+/* Loading: the card's shape, nothing in it. */
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.skeletonThumb {
+  aspect-ratio: 1 / 1;
+  background: var(--color-surface-raised);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.skeletonLine {
+  height: 14px;
+  margin: var(--space-2) var(--space-2) 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.skeletonLine:last-child {
+  width: 50%;
+  margin-bottom: var(--space-3);
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonThumb,
+  .skeletonLine {
+    animation: none;
+  }
+}

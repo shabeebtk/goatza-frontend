@@ -1,0 +1,124 @@
+/* The home's start row and outbox rows */
+
+.start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+@media (min-width: 480px) {
+  .start {
+    flex-direction: row;
+  }
+
+  /* Side by side, the two buttons share the row. The shared Button is
+     full width and never shrinks, so without this the second one ran out
+     of the column and under the desktop rail. */
+  .start > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+.outbox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.outboxRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+}
+
+button.outboxRow {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.outboxRow[data-tone="error"] {
+  border-color: var(--color-error);
+}
+
+.outboxRow[data-tone="error"] > :first-child {
+  color: var(--color-error);
+}
+
+.outboxText {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.outboxBtn {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-brand-strong);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.outboxBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.outboxBtn[data-tone="danger"] {
+  color: var(--color-error);
+}
+
+.failedList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4);
+  list-style: none;
+}
+
+.failedRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.failedName {
+  margin: 0;
+  font-weight: var(--weight-semi);
+  color: var(--color-text-primary);
+}
+
+.failedError {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-error);
+}
+
+.failedActions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: calc(-1 * var(--space-3));
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}

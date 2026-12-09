@@ -91,3 +91,31 @@ describe("the showcase switch", () => {
         expect(mutate).not.toHaveBeenCalled()
     })
 })
+
+describe("the longest run", () => {
+    const withLongest = (weeks: number) =>
+        settings.mockReturnValue({
+            data: { showcase_summary: false, longest_streak_weeks: weeks },
+            isPending: false,
+            error: null,
+            refetch: vi.fn(),
+        })
+
+    it("counts active weeks, training or matches", () => {
+        withLongest(6)
+        render(<MatchDiarySettingsPage />)
+        expect(screen.getByText("Your longest run is 6 active weeks in a row: training or matches.")).toBeTruthy()
+    })
+
+    it("says one week in the singular", () => {
+        withLongest(1)
+        render(<MatchDiarySettingsPage />)
+        expect(screen.getByText("Your longest run is 1 active week in a row: training or matches.")).toBeTruthy()
+    })
+
+    it("says nothing before there is a run", () => {
+        loaded()
+        render(<MatchDiarySettingsPage />)
+        expect(screen.queryByText(/longest run/)).toBeNull()
+    })
+})

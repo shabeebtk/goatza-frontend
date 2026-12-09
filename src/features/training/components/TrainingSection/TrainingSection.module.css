@@ -1,0 +1,165 @@
+/* Training on a player's profile: the match diary section's frame. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  scroll-margin-top: calc(var(--safe-top) + var(--top-nav-h) + var(--space-4));
+}
+
+@media (min-width: 768px) {
+  .section {
+    scroll-margin-top: calc(60px + var(--space-4));
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-family: var(--font-ui);
+  font-weight: var(--weight-bold);
+  font-size: var(--text-base);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+
+.openLink,
+.settingsLink,
+.showBtn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--color-brand-strong);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.showBtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.openLink:focus-visible,
+.settingsLink:focus-visible,
+.showBtn:focus-visible,
+.invitation:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.card {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  transition: opacity var(--duration-fast);
+}
+
+.card[data-muted] {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.lines li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.lead {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+  color: var(--color-text-primary);
+}
+
+.flame {
+  color: var(--color-warn-strong);
+}
+
+.ownerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ownerNote {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.invitation {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  text-decoration: none;
+  color: var(--color-text-secondary);
+  transition: border-color var(--duration-fast), color var(--duration-fast), background var(--duration-fast);
+}
+
+.invitation span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.invitation svg {
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+}
+
+.invitation:hover {
+  border-color: var(--color-brand);
+  background: var(--color-brand-subtle);
+  color: var(--color-brand-strong);
+}
+
+.invitation:hover svg {
+  color: var(--color-brand-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .invitation {
+    transition: none;
+  }
+}

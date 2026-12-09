@@ -129,6 +129,26 @@ export type NotificationType =
    */
   | "trial_digest"
   /**
+   * Player-side: the training reminder on a day they chose ("Time to train").
+   * Platform-voiced, like trial_digest: NO actor, from Goatza. data carries
+   * done, goal and streak_weeks; the url is "/training". Text is the server's.
+   */
+  | "training_reminder"
+  /**
+   * Player-side: their weekly streak ends unless they train (or play) before
+   * the week does ("Keep your {n}-week streak"). Platform-voiced, NO actor.
+   * data carries streak_weeks; the url is "/training".
+   */
+  | "streak_at_risk"
+  /**
+   * Player-side: they earned a badge, or a higher tier of one (apps/badges).
+   * Platform-voiced, like training_reminder: NO actor, from Goatza. In-app
+   * only (the server never pushes it). data carries badge_key, name, tier and
+   * icon (an Iconify name); the url is "/badges". Text is the server's
+   * ("Badge earned · Committed · Silver").
+   */
+  | "badge_earned"
+  /**
    * Player-side: a club boosted a trial that fits them, the boost's ONE push
    * (apps/boosts). From the club (actor_org); data carries recruitment_id,
    * recruitment_title, reasons_line and boost_id. The text always says
@@ -215,6 +235,16 @@ export type NotificationData = {
   /** boost_stopped: why, and how many credits came back. */
   reason_sentence?: string
   refunded?: number
+  /** training_reminder: this week's sessions against the goal. */
+  done?: number
+  goal?: number
+  /** training_reminder / streak_at_risk: the streak at stake, in weeks. */
+  streak_weeks?: number
+  /** badge_earned: which badge, at which tier, and its icon. */
+  badge_key?: string
+  name?: string
+  tier?: string
+  icon?: string
   /** trial_digest: how many trials, which ones, and the newest one's names. */
   count?: number
   recruitment_ids?: string[]

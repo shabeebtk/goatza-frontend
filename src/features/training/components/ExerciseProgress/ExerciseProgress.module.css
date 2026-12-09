@@ -1,0 +1,515 @@
+/* A drill's progress chart. The geometry lives in custom properties so the
+   y-axis gutter, the plot, the hit layer and the x labels all line up:
+   --axis-w is the y labels' gutter, --end-w the room for "Left" / "Right"
+   past the line's end (per side only), --frame-h the plot's height and
+   --pad the room above and below it for the end ticks' labels. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-primary);
+}
+
+.chipRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.chip:hover {
+  border-color: var(--color-text-muted);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--color-brand-strong);
+  background: var(--color-brand-subtle);
+  color: var(--color-brand-strong);
+}
+
+.chip[data-locked] {
+  color: var(--color-text-muted);
+}
+
+.chip:focus-visible,
+.linkBtn:focus-visible,
+.hit:focus-visible,
+.tipLink:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* The lock + "Pro" on a range the plan doesn't include. */
+.lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-subtle);
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  color: var(--color-brand-strong);
+}
+
+.skeleton {
+  height: 232px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* A new metric, bucket or range: the last chart stays, dimmed, until the answer lands. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  transition: opacity 0.15s ease;
+}
+
+.body[data-stale] {
+  opacity: 0.55;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.chartTitle {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+  color: var(--color-text-primary);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.changes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.changeSide {
+  min-width: 3.2em;
+  font-weight: var(--weight-semi);
+  color: var(--color-text-primary);
+}
+
+.changeWords {
+  font-weight: var(--weight-semi);
+  color: var(--color-text-primary);
+}
+
+/* ── The chart ───────────────────────────────────────────────── */
+
+.chart {
+  --axis-w: 44px;
+  --end-w: 0px;
+  --frame-h: 176px;
+  --pad: 10px;
+  --line: var(--color-brand);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.chart[data-per-side] {
+  --end-w: 40px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A short piece of the line itself: colour AND solid / dashed. */
+.legendKey,
+.tipKey {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  border-top: 2px solid var(--color-chart-left);
+}
+
+.legendKey[data-side="right"],
+.tipKey[data-side="right"] {
+  border-top: 2px dashed var(--color-chart-right);
+}
+
+.stage {
+  position: relative;
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+}
+
+.frame {
+  position: relative;
+  height: var(--frame-h);
+}
+
+.yAxis {
+  position: absolute;
+  top: var(--pad);
+  bottom: var(--pad);
+  left: 0;
+  width: var(--axis-w);
+}
+
+.yTick {
+  position: absolute;
+  right: 6px;
+  transform: translateY(50%);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.plot {
+  position: absolute;
+  top: var(--pad);
+  bottom: var(--pad);
+  left: var(--axis-w);
+  right: var(--end-w);
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--color-border-subtle);
+  stroke-width: 1;
+}
+
+.pbLine {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.crosshair {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+}
+
+.line {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.line[data-side="left"] {
+  stroke: var(--color-chart-left);
+}
+
+.line[data-side="right"] {
+  stroke: var(--color-chart-right);
+  stroke-dasharray: 6 4;
+}
+
+/* Markers are HTML: a circle in a stretched viewBox would be an ellipse. */
+.dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: 0 0 -4px -4px;
+  border-radius: 50%;
+  background: var(--line);
+  box-shadow: 0 0 0 2px var(--color-bg);
+  pointer-events: none;
+}
+
+.dot[data-side="left"] {
+  background: var(--color-chart-left);
+}
+
+.dot[data-side="right"] {
+  background: var(--color-chart-right);
+}
+
+.dot[data-active] {
+  width: 12px;
+  height: 12px;
+  margin: 0 0 -6px -6px;
+}
+
+.pbLabel {
+  position: absolute;
+  right: 0;
+  transform: translateY(-2px);
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--color-bg);
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.pbLabel[data-end="left"] {
+  right: auto;
+  left: 0;
+}
+
+.pbLabel[data-below] {
+  transform: translateY(calc(100% + 2px));
+}
+
+.endLabel {
+  position: absolute;
+  margin-left: 8px;
+  transform: translateY(50%);
+  font-size: 11px;
+  font-weight: var(--weight-semi);
+  line-height: 1;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.xAxis {
+  position: relative;
+  height: 16px;
+  margin: 0 var(--end-w) 0 var(--axis-w);
+}
+
+.xTick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.xTick[data-edge="start"] {
+  transform: none;
+}
+
+.xTick[data-edge="end"] {
+  transform: translateX(-100%);
+}
+
+/* The hit layer is the plot's whole height: a column, not an 8px dot. */
+.hitBox {
+  position: absolute;
+  top: 0;
+  left: var(--axis-w);
+  right: var(--end-w);
+  height: var(--frame-h);
+}
+
+.hit {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-sm);
+  cursor: crosshair;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tooltip {
+  --tip-w: 168px;
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: clamp(
+    calc(-1 * var(--axis-w)),
+    calc(var(--x) - var(--tip-w) / 2),
+    calc(100% + var(--end-w) - var(--tip-w))
+  );
+  z-index: 2;
+  width: var(--tip-w);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  pointer-events: none;
+}
+
+.tooltip[data-pinned] {
+  pointer-events: auto;
+}
+
+.tipDate {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.tipRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.tipSide {
+  color: var(--color-text-secondary);
+}
+
+.tipLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  color: var(--color-brand-strong);
+  text-decoration: none;
+}
+
+.tipLink:hover {
+  text-decoration: underline;
+}
+
+.limited {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.limited p {
+  flex: 1 1 12em;
+  margin: 0;
+}
+
+.linkBtn {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--color-brand-strong);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+
+  .body,
+  .chip {
+    transition: none;
+  }
+}

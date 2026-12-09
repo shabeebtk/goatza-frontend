@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import {
@@ -66,5 +68,31 @@ describe("validateUsernameFormat", () => {
 
   it("rejects a reserved name regardless of case", () => {
     expect(validateUsernameFormat("Matches")).toBe("This username is not allowed")
+  })
+})
+
+describe("the /badges route", () => {
+  it("is reserved, so nobody's vanity link can take it", () => {
+    expect(RESERVED_USERNAMES.has("badges")).toBe(true)
+    expect(validateUsernameFormat("Badges")).toBe("This username is not allowed")
+  })
+
+  it("is in app/[username]'s RESERVED too", () => {
+    const page = readFileSync(join(__dirname, "..", "..", "app", "[username]", "page.tsx"), "utf8")
+    const block = page.slice(page.indexOf("const RESERVED = new Set(["))
+    expect(block.slice(0, block.indexOf("])"))).toMatch(/["']badges["']/)
+  })
+})
+
+describe("the /challenges route", () => {
+  it("is reserved, so nobody's vanity link can take it", () => {
+    expect(RESERVED_USERNAMES.has("challenges")).toBe(true)
+    expect(validateUsernameFormat("Challenges")).toBe("This username is not allowed")
+  })
+
+  it("is in app/[username]'s RESERVED too", () => {
+    const page = readFileSync(join(__dirname, "..", "..", "app", "[username]", "page.tsx"), "utf8")
+    const block = page.slice(page.indexOf("const RESERVED = new Set(["))
+    expect(block.slice(0, block.indexOf("])"))).toMatch(/["']challenges["']/)
   })
 })

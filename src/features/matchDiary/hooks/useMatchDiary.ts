@@ -34,6 +34,7 @@ import {
 import type { QueryClient } from "@tanstack/react-query"
 import { useCallback, useState } from "react"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
+import { streakKeys, trainingKeys } from "@/features/training/hooks/trainingKeys"
 
 import {
     createMatchApi,
@@ -106,6 +107,12 @@ const invalidateAfterMatchWrite = (qc: QueryClient) => {
     qc.invalidateQueries({ queryKey: matchDiaryKeys.summaries() })
     // The streak lives on the settings row and is recomputed on every write.
     qc.invalidateQueries({ queryKey: matchDiaryKeys.settings() })
+    // ONE activity streak is fed by matches AND training: a logged match makes
+    // a week count. So the training home's week card, its calendar's soccer
+    // dots and the streak itself all move with a match write.
+    qc.invalidateQueries({ queryKey: trainingKeys.home() })
+    qc.invalidateQueries({ queryKey: trainingKeys.calendars() })
+    qc.invalidateQueries({ queryKey: streakKeys.me() })
 }
 
 // ── Queries ───────────────────────────────────────────────────

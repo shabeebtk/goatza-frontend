@@ -87,6 +87,14 @@ export type MediaUploadType =
      * only, signed with `org_id`, keys under organizations/<id>/page, one image.
      */
     | "org_page"
+    /**
+     * The admin connector's media inbox (features/adminInbox): a person only,
+     * staff allowed to use the connector; up to 10 files a batch, every file
+     * with exactly one thumb (an image's 640px WebP too), no source kind.
+     * Keys under admin/inbox/<batch uuid>/ — a batch type, so a re-sign
+     * names its batch with `temp_post_id`.
+     */
+    | "admin_inbox"
 
 /**
  * What a file IS, not what it contains: the server pairs a "video" with exactly

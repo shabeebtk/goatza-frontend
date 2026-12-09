@@ -3,6 +3,8 @@
 import { usePathname } from "next/navigation"
 import NotificationsSocket from "@/core/ws/NotificationsSocket"
 import { useOrgMembershipEvents } from "@/features/orgMembers/hooks/useOrgMembershipEvents"
+import LiveSessionPill from "@/features/training/components/LiveSessionPill/LiveSessionPill"
+import TrainingSyncRunner from "@/features/training/components/TrainingSyncRunner/TrainingSyncRunner"
 import AppNav from "@/shared/components/layout/AppNav/AppNav"
 import { isFocusedRoute } from "@/shared/components/layout/focusedRoutes"
 import UploadQueueBar from "@/shared/components/ui/UploadQueueBar/UploadQueueBar"
@@ -35,6 +37,11 @@ export default function AppShell({ children }: AppShellProps) {
       <AppNav />
       <UploadQueueBar />
       <UploadScreen />
+      {/* Training: sessions saved on this phone go up from here, and the
+          session in progress stays one tap away. Person-only, so OrgShell
+          mounts neither. */}
+      <TrainingSyncRunner />
+      <LiveSessionPill />
       <main className={`${styles.content} ${focused ? styles.contentFocused : ""}`}>{children}</main>
     </div>
   )

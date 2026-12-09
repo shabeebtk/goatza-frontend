@@ -239,7 +239,7 @@ describe("a visitor", () => {
         expect(screen.getByText("Match diary")).toBeTruthy()
         expect(screen.getByText(/12/)).toBeTruthy()
         // The streak is what a visiting coach reads this for.
-        expect(screen.getByText(/4 weeks running/)).toBeTruthy()
+        expect(screen.getByText(/Active 4 weeks running/)).toBeTruthy()
     })
 
     it("never sees an entry, and never sees the form chart", () => {
@@ -279,7 +279,7 @@ describe("the owner", () => {
 
         render(<MatchDiarySection username="riya" isOwn />)
 
-        expect(screen.getByText(/4 weeks running/)).toBeTruthy()
+        expect(screen.getByText(/Active 4 weeks running/)).toBeTruthy()
         expect(screen.getByText("Up next")).toBeTruthy()
         expect(screen.getByText(/Northgate United/)).toBeTruthy()
         expect(screen.getByText("Riverside FC")).toBeTruthy()
@@ -453,7 +453,7 @@ describe("an open overlay", () => {
         rerender(section())
 
         expect(screen.queryByRole("alert")).toBeNull()
-        expect(screen.getByText(/4 weeks running/)).toBeTruthy()
+        expect(screen.getByText(/Active 4 weeks running/)).toBeTruthy()
         expect(screen.getByTestId("sheet")).toBeTruthy()
         expect(sheetMounted).toHaveBeenCalledTimes(1)
     })

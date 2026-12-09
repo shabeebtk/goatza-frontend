@@ -63,6 +63,10 @@ const NOTIF_ICON: Record<NotificationType, string> = {
   enquiry_follow_up: "mdi:bell-ring-outline",
   trial_match: "mdi:whistle",
   trial_digest: "mdi:format-list-bulleted-square",
+  training_reminder: "mdi:alarm",
+  streak_at_risk: "mdi:fire",
+  // The fallback: a badge's row shows the badge's own icon (data.icon).
+  badge_earned: "mdi:medal",
   // A megaphone: a paid placement, said as such.
   promoted_trial: "mdi:bullhorn-outline",
   boost_ended: "mdi:chart-bar",
@@ -112,6 +116,10 @@ const NOTIF_COLOR: Record<NotificationType, string> = {
   // A trial that fits them: the brand, like any opportunity.
   trial_match: "var(--color-brand)",
   trial_digest: "var(--color-brand)",
+  // Training nudges they switched on: the brand, never an alarm colour.
+  training_reminder: "var(--color-brand)",
+  streak_at_risk: "var(--color-brand)",
+  badge_earned: "var(--color-brand)",
   promoted_trial: "var(--color-brand)",
   boost_ended: "var(--color-brand)",
   // Muted, not red: nothing they did was wrong, and credits came back.
@@ -134,7 +142,12 @@ function NotificationItem({
     if (!notif.is_read) markRead(notif.id)
   }
 
-  const icon = NOTIF_ICON[notif.type] ?? "mdi:bell"
+  // A badge carries its own icon; anything else is the type's.
+  const badgeIcon =
+    notif.type === "badge_earned" && typeof notif.data?.icon === "string" && notif.data.icon.trim()
+      ? notif.data.icon.trim()
+      : undefined
+  const icon = badgeIcon ?? NOTIF_ICON[notif.type] ?? "mdi:bell"
   const color = NOTIF_COLOR[notif.type] ?? "var(--color-brand)"
 
   // Org-side "someone applied" (grouped) vs player-side "your status changed"
@@ -171,8 +184,15 @@ function NotificationItem({
   // The evening trial summary is Goatza speaking too: no actor. So is news
   // about a person's own boost (a club's carries the club as its actor).
   const isAboutOwnBoost = notif.type === "boost_ended" || notif.type === "boost_stopped"
+  // The training reminder and the streak nudge are Goatza's voice as well,
+  // and so is a badge earned (nobody gave it: the player did).
+  const isTrainingNudge = notif.type === "training_reminder" || notif.type === "streak_at_risk"
   const isFromGoatza =
-    isPublicationFailed || notif.type === "trial_digest" || (isAboutOwnBoost && !actor)
+    isPublicationFailed ||
+    notif.type === "trial_digest" ||
+    isTrainingNudge ||
+    notif.type === "badge_earned" ||
+    (isAboutOwnBoost && !actor)
   const publicationError = isPublicationFailed
     ? notif.data?.error_message?.trim()
     : undefined

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
- * Settings: "Browse profiles privately" for persons only, and the
- * Notifications row for a player or for someone who handles enquiries.
+ * Settings: "Browse profiles privately" for persons only, the
+ * Notifications row for a player or for someone who handles enquiries, and
+ * "Show badges on my profile" for a player, right after Training.
  */
 
 import { cleanup, render, screen } from "@testing-library/react"
@@ -30,6 +31,10 @@ vi.mock("@/features/profileViews/hooks/useProfileViews", () => ({
 vi.mock("@/features/legal/components/LegalSettingsSection", () => ({ default: () => null }))
 vi.mock("@/features/plans/components/PlanSettingsRow/PlanSettingsRow", () => ({ default: () => null }))
 vi.mock("@/features/boosts/components/BoostsSettingsRow/BoostsSettingsRow", () => ({ default: () => null }))
+vi.mock("@/features/badges/hooks/useBadges", () => ({
+  useBadgeSettings: () => ({ data: { show_on_profile: true } }),
+  useUpdateBadgeSettings: () => ({ isPending: false, mutate: vi.fn() }),
+}))
 vi.mock("./components/DeleteAccountSection/DeleteAccountSection", () => ({ default: () => null }))
 vi.mock("./components/SettingsMenu/ProfileLinkRow", () => ({ default: () => null }))
 vi.mock("./components/SettingsMenu/InstallAppRow", () => ({ default: () => null }))
@@ -98,5 +103,23 @@ describe("SettingsPage", () => {
     useAuthStore.setState({ user: { id: "user-1", role: "coach" } as never, organizations: [OTHER] as never })
     render(<SettingsPage />)
     expect(notificationsRow()).toBeNull()
+  })
+
+  it("shows Show badges on my profile to a player, right after Training", () => {
+    render(<SettingsPage />)
+
+    const badges = screen.getByRole("button", { name: "Show badges on my profile" })
+    expect(badges.getAttribute("title")).toBe("Signed-in people see the badges you've earned")
+    const training = screen.getByRole("link", { name: "Training" })
+    expect(training.compareDocumentPosition(badges) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const browse = screen.getByRole("button", { name: "Browse profiles privately" })
+    expect(badges.compareDocumentPosition(browse) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it("never shows the badges row to a coach", () => {
+    mocks.profile = { username: "coach", role: "coach", is_public_profile: true }
+    useAuthStore.setState({ user: { id: "user-1", role: "coach" } as never })
+    render(<SettingsPage />)
+    expect(screen.queryByRole("button", { name: "Show badges on my profile" })).toBeNull()
   })
 })

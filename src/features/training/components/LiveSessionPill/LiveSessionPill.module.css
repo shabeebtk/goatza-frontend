@@ -1,0 +1,102 @@
+/* The session-in-progress pill. Positioned like UploadQueueBar, but at the
+   other end on a phone: above the tab dock, following it as it slides. */
+
+.bar {
+  position: fixed;
+  z-index: 190;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--safe-bottom) + 12px);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+:global(html[data-bottom-bar]) .bar {
+  bottom: calc(var(--safe-bottom) + var(--bottom-nav-h) * (1 - var(--chrome-progress, 0)) + 12px);
+}
+
+:global(html[data-chrome-snap]) .bar {
+  transition: bottom 280ms var(--ease-out);
+}
+
+:global(html[data-chrome-covered]) .bar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .bar,
+  :global(html[data-bottom-bar]) .bar {
+    bottom: auto;
+    top: calc(60px + 12px);
+  }
+
+  /* The upload pill is 40px at the same spot: sit under it. */
+  :global(html:has([data-upload-pill])) .bar {
+    top: calc(60px + 12px + 40px + 8px);
+  }
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  max-width: calc(100vw - 32px);
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--color-cta-bg, #0b0f0c);
+  color: #fff;
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-brand, #22c55e);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.rest {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: var(--space-2);
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+.resume {
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.16);
+  white-space: nowrap;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+  }
+
+  :global(html[data-chrome-snap]) .bar {
+    transition: none;
+  }
+}

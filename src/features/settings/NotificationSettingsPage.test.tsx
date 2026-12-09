@@ -14,6 +14,9 @@ vi.mock("@/features/profile/hooks/useProfileQueries", () => ({ useMyProfile: () 
 vi.mock("@/features/recruitments/components/TrialAlertSettingsCard/TrialAlertSettingsCard", () => ({
   default: () => <section>Trial alerts card</section>,
 }))
+vi.mock("@/features/training/components/TrainingReminderCard/TrainingReminderCard", () => ({
+  default: () => <section>Training reminders card</section>,
+}))
 vi.mock("@/features/enquiries/components/EnquiryEmailSettingsPage/EnquiryEmailSettingsPage", () => ({
   EnquiryEmailSettings: () => <section>Enquiry emails section</section>,
 }))
@@ -33,9 +36,11 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe("NotificationSettingsPage", () => {
-  it("a player sees their trial alerts", () => {
-    render(<NotificationSettingsPage />)
+  it("a player sees their trial alerts, then their training reminders", () => {
+    const { container } = render(<NotificationSettingsPage />)
     expect(screen.getByText("Trial alerts card")).toBeTruthy()
+    const text = container.textContent ?? ""
+    expect(text.indexOf("Trial alerts card")).toBeLessThan(text.indexOf("Training reminders card"))
     expect(screen.queryByText("Enquiry emails section")).toBeNull()
   })
 
@@ -44,6 +49,7 @@ describe("NotificationSettingsPage", () => {
     useAuthStore.setState({ user: { id: "user-1", role: "coach" } as never, organizations: [ENQUIRIES] as never })
     render(<NotificationSettingsPage />)
     expect(screen.queryByText("Trial alerts card")).toBeNull()
+    expect(screen.queryByText("Training reminders card")).toBeNull()
     expect(screen.getByText("Enquiry emails section")).toBeTruthy()
   })
 
@@ -58,8 +64,9 @@ describe("NotificationSettingsPage", () => {
     useAuthStore.setState({ actorType: "organization", actorId: "org-1" })
     render(<NotificationSettingsPage />)
     expect(screen.queryByText("Trial alerts card")).toBeNull()
+    expect(screen.queryByText("Training reminders card")).toBeNull()
     expect(
-      screen.getByText("Switch to your personal account to change your trial alerts.")
+      screen.getByText("Switch to your personal account to change your trial alerts and training reminders.")
     ).toBeTruthy()
   })
 })
