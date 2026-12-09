@@ -216,6 +216,18 @@ const MATCH_DIARY: LinkNavItem = {
   group: "you",
 }
 
+const TRAINING: LinkNavItem = {
+  id: "training",
+  label: "Training",
+  // The player's training home: routines, the library, the weekly streak.
+  href: "/training",
+  icon: "mdi:arm-flex-outline",
+  iconActive: "mdi:arm-flex",
+  placement: "sheet",
+  kind: "link",
+  group: "you",
+}
+
 const SAVED: LinkNavItem = {
   id: "saved",
   label: "Saved",
@@ -276,6 +288,7 @@ export const NAV_CONFIG: Record<UserRole, readonly NavItem[]> = {
     MESSAGES,
     NOTIFICATIONS,
     MATCH_DIARY,
+    TRAINING,
     SAVED,
     PROFILE,
     SETTINGS,

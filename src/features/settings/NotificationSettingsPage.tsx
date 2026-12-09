@@ -3,8 +3,8 @@
 /**
  * Settings → Notifications.
  *
- * Two sections, each shown only to whoever it is for: a player's trial alerts
- * (acting as themselves), then the enquiry emails of someone who handles a
+ * Each section shows only to whoever it is for: a player's trial alerts and
+ * training reminders (acting as themselves), then the enquiry emails of someone who handles a
  * page's enquiries (a permission, never a role). The enquiry emails' ?org=
  * link still lands on and rings its row.
  */
@@ -14,6 +14,7 @@ import { useMemo } from "react"
 import { EnquiryEmailSettings } from "@/features/enquiries/components/EnquiryEmailSettingsPage/EnquiryEmailSettingsPage"
 import { useMyProfile } from "@/features/profile/hooks/useProfileQueries"
 import TrialAlertSettingsCard from "@/features/recruitments/components/TrialAlertSettingsCard/TrialAlertSettingsCard"
+import TrainingReminderCard from "@/features/training/components/TrainingReminderCard/TrainingReminderCard"
 import { BackHeader } from "@/shared/components/ui"
 import { ORG_PERMISSIONS, hasOrgPermission } from "@/shared/permissions/orgPermissions"
 import { useAuthStore } from "@/store/auth.store"
@@ -37,12 +38,13 @@ export default function NotificationSettingsPage() {
       <BackHeader title="Notifications" fallback="/settings" />
 
       {showTrialAlerts && <TrialAlertSettingsCard />}
+      {showTrialAlerts && <TrainingReminderCard />}
       {handlesEnquiries && <EnquiryEmailSettings />}
 
       {!showTrialAlerts && !handlesEnquiries && (
         <p className={styles.empty}>
           {isPlayer
-            ? "Switch to your personal account to change your trial alerts."
+            ? "Switch to your personal account to change your trial alerts and training reminders."
             : "There's nothing to set up here yet."}
         </p>
       )}

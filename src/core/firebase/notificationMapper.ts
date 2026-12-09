@@ -243,6 +243,31 @@ const TOAST_PRESENTATION: Record<NotificationType, ToastPresentation> = {
     duration: 6000,
     actionLabel: "See trials",
   },
+  // Their training reminder, from Goatza. data.url is "/training".
+  training_reminder: {
+    icon: "mdi:alarm",
+    variant: "info",
+    duration: 6000,
+    actionLabel: "Start training",
+  },
+  // Their weekly streak is about to end. data.url is "/training".
+  streak_at_risk: {
+    icon: "mdi:fire",
+    variant: "info",
+    duration: 7000,
+    actionLabel: "Keep it going",
+  },
+  // badge_earned is IN-APP ONLY: the server never pushes it (the done screen
+  // and the edit toast celebrate a badge where it is earned; a sync or the
+  // nightly catch-up leaves the row in the list). So this entry is never
+  // used. It is here because every type has one; nothing was forgotten, so
+  // don't add a push for it thinking it was.
+  badge_earned: {
+    icon: "mdi:medal",
+    variant: "success",
+    duration: 5000,
+    actionLabel: "See badges",
+  },
   // A boosted trial that fits them (the text says Promoted). data.url is the trial.
   promoted_trial: {
     icon: "mdi:bullhorn-outline",

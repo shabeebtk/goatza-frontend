@@ -112,8 +112,11 @@ function fullDraft(): RecruitmentDraft {
         sportId: "sport-football",
         applicationDeadline: "2026-10-08T18:30",
         eventDate: "2026-10-10",
-        // Two dates, each its own round. `id` on the first is a row that
-        // came back from the API and MUST go back out carrying it.
+        // Two dates, each its own round, both at the trial's ground (a
+        // multi-day trial). `id` on the first is a row that came back from
+        // the API and MUST go back out carrying it. No row carries a venue of
+        // its own: that would make it a centre, and a multi-place trial sends
+        // no trial-level venue or location (see the multi_place tests).
         sessions: [
             sessionDraft({ id: "sess-1", date: "2026-10-10", startTime: "09:00" }),
             sessionDraft({
@@ -121,7 +124,6 @@ function fullDraft(): RecruitmentDraft {
                 date: "2026-10-11",
                 title: "  Day 2  ",
                 endTime: "17:00",
-                venueName: "  Kozhikode Corporation Stadium ",
             }),
         ],
         sessionMode: "choose_one",
@@ -263,7 +265,6 @@ describe("buildPayload", () => {
                     date: "2026-10-11",
                     title: "Day 2",
                     end_time: "17:00",
-                    venue_name: "Kozhikode Corporation Stadium",
                     display_order: 1,
                 },
             ],

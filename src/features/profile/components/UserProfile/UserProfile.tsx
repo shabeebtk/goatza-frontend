@@ -13,6 +13,8 @@ import CareerSection from "@/features/career/components/CareerSection/CareerSect
 import YourSquadsCard from "@/features/squads/components/YourSquadsCard/YourSquadsCard"
 import AchievementsSection from "@/features/achievements/components/AchievementsSection/AchievementsSection"
 import MatchDiarySection from "@/features/matchDiary/components/MatchDiarySection/MatchDiarySection"
+import TrainingSection from "@/features/training/components/TrainingSection/TrainingSection"
+import BadgesSection from "@/features/badges/components/BadgesSection/BadgesSection"
 import UnavailableState from "@/shared/components/UnavailableState/UnavailableState"
 import BlockedProfileBanner from "@/features/moderation/components/BlockedProfileBanner/BlockedProfileBanner"
 import HighlightsRail from "@/features/highlights/components/HighlightsRail/HighlightsRail"
@@ -614,6 +616,17 @@ export default function UserProfile({
                 else has no diary, and the endpoint would only answer 404. */}
             {profile.role === "player" && (
               <MatchDiarySection username={profile.username} isOwn={isMe} />
+            )}
+            {/* Training: the summary a player chose to show (signed-in
+                profiles only; one 404 renders nothing). Players only. */}
+            {profile.role === "player" && (
+              <TrainingSection username={profile.username} isOwn={isMe} />
+            )}
+            {/* Badges: what the player has earned, if they show them
+                (signed-in profiles only; one 404 renders nothing). Players
+                only. */}
+            {profile.role === "player" && (
+              <BadgesSection username={profile.username} isOwn={isMe} />
             )}
             </>
             )}

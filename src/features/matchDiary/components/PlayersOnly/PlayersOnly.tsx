@@ -13,9 +13,17 @@ import styles from "./PlayersOnly.module.css"
  *
  * Waits for the session before deciding: a role that has not loaded yet is not a
  * coach, and bouncing a player to /home on a cold start would lose their place.
- * Both routes it guards are the match diary, so the wait looks like the page.
+ * The wait shows the page's own header (`title`), so it looks like the page:
+ * "Match diary" by default, "Training" on the training routes.
  */
-export default function PlayersOnly({ children }: { children: React.ReactNode }) {
+export default function PlayersOnly({
+  children,
+  title = "Match diary",
+}: {
+  children: React.ReactNode
+  /** The header shown while the session settles: the page's own title. */
+  title?: string
+}) {
   const router = useRouter()
 
   const isLoading = useAuthStore((s) => s.isLoading)
@@ -34,7 +42,7 @@ export default function PlayersOnly({ children }: { children: React.ReactNode })
 
   return (
     <div className={styles.waiting} aria-busy="true">
-      <BackHeader title="Match diary" />
+      <BackHeader title={title} />
       <span className={styles.skeleton} data-tall="" aria-hidden="true" />
       <span className={styles.skeleton} aria-hidden="true" />
       <span className={styles.skeleton} aria-hidden="true" />

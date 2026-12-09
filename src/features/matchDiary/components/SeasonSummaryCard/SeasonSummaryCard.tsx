@@ -285,8 +285,9 @@ export default function SeasonSummaryCard({
                             aria-hidden="true"
                         />
                         <span>
-                            {isOwn ? "You've played" : "Played"} {streakWeeks}{" "}
-                            weeks running
+                            {/* The streak is shared with training: any active
+                                week counts, so it never says "played". */}
+                            Active {streakWeeks} weeks running
                         </span>
                     </p>
                 )}

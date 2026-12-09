@@ -1,0 +1,153 @@
+/* A badge medal. Tier colours are the --badge-* tokens (globals.css, both
+   themes); the progress arc is the brand's. The size comes in as
+   width/height on the element. */
+
+.medal {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  /* Not earned, and a tier this build doesn't know. */
+  --medal-ring: var(--color-border);
+  --medal-ink: var(--color-text-muted);
+  --medal-soft: var(--color-surface-raised);
+}
+
+.medal[data-tier="other"] {
+  --medal-ring: var(--color-text-secondary);
+  --medal-ink: var(--color-text-primary);
+}
+
+.medal[data-tier="bronze"] {
+  --medal-ring: var(--badge-bronze);
+  --medal-ink: var(--badge-bronze-ink);
+  --medal-soft: var(--badge-bronze-soft);
+}
+
+.medal[data-tier="silver"] {
+  --medal-ring: var(--badge-silver);
+  --medal-ink: var(--badge-silver-ink);
+  --medal-soft: var(--badge-silver-soft);
+}
+
+.medal[data-tier="gold"] {
+  --medal-ring: var(--badge-gold);
+  --medal-ink: var(--badge-gold-ink);
+  --medal-soft: var(--badge-gold-soft);
+}
+
+/* The ring's own svg only: the icon is an svg too, and must stay centred. */
+.medal > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.ring {
+  fill: var(--medal-soft);
+  stroke: var(--medal-ring);
+  stroke-width: 6;
+}
+
+/* A small medal needs a heavier line to read at all. */
+.medal[data-size="sm"] .ring,
+.medal[data-size="sm"] .arc {
+  stroke-width: 8;
+}
+
+/* The progress on the track: from 12 o'clock, clockwise. */
+.arc {
+  fill: none;
+  stroke: var(--color-brand);
+  stroke-width: 6;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 50px 50px;
+  transition: stroke-dashoffset 0.5s var(--ease-out);
+}
+
+.icon {
+  position: relative;
+  display: inline-flex;
+  color: var(--medal-ink);
+}
+
+/* Gold is the top tier: a pip at the bottom, ringed in the page's surface
+   so it reads on either surface. */
+.pip {
+  position: absolute;
+  bottom: -2%;
+  left: 50%;
+  width: 20%;
+  height: 20%;
+  min-width: 8px;
+  min-height: 8px;
+  border-radius: 50%;
+  background: var(--badge-gold);
+  box-shadow: 0 0 0 2px var(--color-surface);
+  transform: translateX(-50%);
+}
+
+/* ── Celebration (once, on mount) ────────────────────────────── */
+
+.medal[data-celebrate] {
+  animation: medal-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.shine::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.6) 50%, transparent 100%);
+  transform: skewX(-18deg);
+  animation: medal-shine 0.8s 0.4s ease-out both;
+}
+
+@keyframes medal-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes medal-shine {
+  from {
+    left: -60%;
+  }
+  to {
+    left: 120%;
+  }
+}
+
+/* The component already drops the animation under reduced motion; this
+   covers a first paint before it has read the preference. */
+@media (prefers-reduced-motion: reduce) {
+  .medal[data-celebrate] {
+    animation: none;
+  }
+
+  .shine {
+    display: none;
+  }
+
+  .arc {
+    transition: none;
+  }
+}

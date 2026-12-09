@@ -224,6 +224,31 @@
   --color-poster-accent: var(--primitive-green-300);
   --color-poster-accent-hover: var(--primitive-green-400);
   --color-poster-warn: var(--primitive-amber-400);
+
+  /* ── Badge medals (features/badges BadgeMedal). One trio per tier:
+     the ring, the ink (the icon, and text on -soft) and the soft fill.
+     Measured on --color-surface and --color-surface-raised:
+       ring on either surface          ≥ 3.3:1  (a graphic, needs 3:1)
+       -ink on -soft                   ≥ 6.4:1  (text and the icon)
+     Earned is never colour alone: the tier's word is always beside it. */
+  --badge-bronze: #B26B32;
+  --badge-bronze-ink: #7A4416;
+  --badge-bronze-soft: #F6E7DA;
+  --badge-silver: #76828F;
+  --badge-silver-ink: #46515C;
+  --badge-silver-soft: #E9EDF1;
+  --badge-gold: #A57C00;
+  --badge-gold-ink: #6E5200;
+  --badge-gold-soft: #FBF1CF;
+
+  /* ── Chart series with two lines (features/training ExerciseProgress, left
+     vs right). One series is --color-brand; these are only for a pair. Run
+     through the dataviz validator against --color-surface and
+     --color-surface-raised: lightness band, chroma, CVD (deutan 25) and
+     normal-vision separation, and >= 3:1 against both surfaces. Never colour
+     alone: the right line is also dashed and both carry a direct label. */
+  --color-chart-left: var(--primitive-green-600);
+  --color-chart-right: #2f6fdc;
 }
 
 /* ── 2b. SEMANTIC TOKENS — DARK MODE ───────────────────────── */
@@ -299,6 +324,23 @@
 
   /* ── Header scrolled */
   --color-header-scrolled-bg: rgba(13, 17, 14, 0.92);
+
+  /* ── Badge medals — brighter rings, pale ink on deep fills; the same
+     measures as the light block (ring ≥ 3.3:1, ink on soft ≥ 6.4:1). */
+  --badge-bronze: #D08A52;
+  --badge-bronze-ink: #F2C9A6;
+  --badge-bronze-soft: #3A2616;
+  --badge-silver: #A9B4BF;
+  --badge-silver-ink: #DCE3EA;
+  --badge-silver-soft: #262C33;
+  --badge-gold: #E3B42A;
+  --badge-gold-ink: #F7DF8F;
+  --badge-gold-soft: #3A2F0B;
+
+  /* ── Chart pair — green-400 (the dark brand) is too light to sit in the
+     validator's dark band beside a blue, so the pair steps down to 500. */
+  --color-chart-left: var(--primitive-green-500);
+  --color-chart-right: #5b8ff0;
 }
 
 /* ── 3. TYPOGRAPHY TOKENS ──────────────────────────────────── */

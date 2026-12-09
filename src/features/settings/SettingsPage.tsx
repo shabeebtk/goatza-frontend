@@ -30,6 +30,7 @@ import { privateBrowsingDescription } from "@/features/profileViews/copy"
 import LegalSettingsSection from "@/features/legal/components/LegalSettingsSection"
 import PlanSettingsRow from "@/features/plans/components/PlanSettingsRow/PlanSettingsRow"
 import BoostsSettingsRow from "@/features/boosts/components/BoostsSettingsRow/BoostsSettingsRow"
+import BadgesSettingsRow from "@/features/badges/components/BadgesSettingsRow/BadgesSettingsRow"
 import DeleteAccountSection from "./components/DeleteAccountSection/DeleteAccountSection"
 import ProfileLinkRow from "./components/SettingsMenu/ProfileLinkRow"
 import InstallAppRow from "./components/SettingsMenu/InstallAppRow"
@@ -171,6 +172,17 @@ export default function SettingsPage() {
             label="Match diary"
           />
         )}
+        {profile?.role === "player" && (
+          <SettingsRow
+            href="/settings/training"
+            icon="mdi:arm-flex-outline"
+            label="Training"
+            description="Goals, units, timers and reminders"
+          />
+        )}
+        {/* Right after Training: badges are earned there. Players only; the
+            endpoint answers 403 to anyone else. */}
+        {profile?.role === "player" && <BadgesSettingsRow />}
         {/* Browse profiles privately: the people you look at see your kind
             and place ("A player from Kerala"), never your name. */}
         {isPerson && (

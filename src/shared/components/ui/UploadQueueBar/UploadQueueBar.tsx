@@ -131,7 +131,7 @@ export default function UploadQueueBar() {
     const waiting = visible.filter((t) => t.id !== current.id && t.status !== "done").length
 
     return (
-        <div className={styles.bar} role="region" aria-label="Uploads">
+        <div className={styles.bar} role="region" aria-label="Uploads" data-upload-pill="">
             <Pill key={current.id} task={current} waiting={waiting} />
         </div>
     )

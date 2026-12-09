@@ -339,7 +339,7 @@ export function genderLabel(gender: RecruitmentGender | "" | null | undefined): 
 
 /** Whether a title already names the gender, however the org worded it. */
 function titleNamesGender(title: string): boolean {
-    return /(boys|girls|men|women)/i.test(title)
+    return /\b(boys|girls|men|women)\b/i.test(title)
 }
 
 /**

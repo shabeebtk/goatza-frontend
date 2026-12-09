@@ -147,7 +147,7 @@ describe("three matches logged", () => {
         expect(screen.queryByText(/week/)).toBeNull()
 
         rerender(<SeasonSummaryCard summary={sparse} streakWeeks={2} />)
-        expect(screen.getByText(/2 weeks running/)).toBeTruthy()
+        expect(screen.getByText("Active 2 weeks running")).toBeTruthy()
     })
 
     it("shows a fourth band for matches nobody kept score in", () => {

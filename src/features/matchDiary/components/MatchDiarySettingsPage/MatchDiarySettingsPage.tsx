@@ -123,9 +123,9 @@ export default function MatchDiarySettingsPage() {
 
             {!isPending && (settings?.longest_streak_weeks ?? 0) > 0 && (
                 <p className={styles.streakNote}>
-                    Your longest run is {settings?.longest_streak_weeks}{" "}
-                    {settings?.longest_streak_weeks === 1 ? "week" : "weeks"} of
-                    matches in a row.
+                    Your longest run is {settings?.longest_streak_weeks} active{" "}
+                    {settings?.longest_streak_weeks === 1 ? "week" : "weeks"} in a
+                    row: training or matches.
                 </p>
             )}
         </div>
