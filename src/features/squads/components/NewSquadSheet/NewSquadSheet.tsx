@@ -4,6 +4,7 @@ import { useId, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Icon } from "@iconify/react"
 
+import { useOrgDetail } from "@/features/organization/hooks/useOrganizations"
 import { useSportsList } from "@/features/profile/hooks/useSportsQueries"
 import { Button, Select } from "@/shared/components/ui"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
@@ -57,9 +58,16 @@ export default function NewSquadSheet({
   const ids = useId()
   const create = useCreateSquad(orgId)
   const { data: sports, isLoading: sportsLoading } = useSportsList()
+  // The club's own sports. Already cached wherever its dashboard has been open.
+  const { data: org } = useOrgDetail(orgId)
+  const orgSports = org?.sports
 
   const [name, setName] = useState("")
-  const [sportId, setSportId] = useState("")
+  // null = nothing picked yet, so a club with one sport gets that one. Worked
+  // out here rather than written into state: the club can load after the sheet
+  // has opened, and must never replace a sport the person has already picked.
+  const [pickedSportId, setPickedSportId] = useState<string | null>(null)
+  const sportId = pickedSportId ?? (orgSports?.length === 1 ? orgSports[0].id : "")
   const [level, setLevel] = useState<SquadLevel>("")
   const [ageGroup, setAgeGroup] = useState("")
   const [season, setSeason] = useState(() => currentSeasonLabel())
@@ -70,15 +78,17 @@ export default function NewSquadSheet({
   // both get through it.
   const submittingRef = useRef(false)
 
-  const sportOptions = useMemo(
-    () =>
-      (sports ?? []).map((sport) => ({
-        value: sport.id,
-        label: sport.name,
-        icon: sport.icon_name || undefined,
-      })),
-    [sports]
-  )
+  // The club's sports first, then the rest: a squad is nearly always in one of
+  // them, and the catalog is long.
+  const sportOptions = useMemo(() => {
+    const own = orgSports ?? []
+    const ownIds = new Set(own.map((sport) => sport.id))
+    return [...own, ...(sports ?? []).filter((sport) => !ownIds.has(sport.id))].map((sport) => ({
+      value: sport.id,
+      label: sport.name,
+      icon: sport.icon_name || undefined,
+    }))
+  }, [orgSports, sports])
 
   const nameId = `${ids}-name`
   const ageId = `${ids}-age`
@@ -203,7 +213,7 @@ export default function NewSquadSheet({
             options={sportOptions}
             value={sportId}
             onChange={(value) => {
-              setSportId(value)
+              setPickedSportId(value)
               if (errors.sport) setErrors((prev) => ({ ...prev, sport: undefined }))
             }}
             error={errors.sport}

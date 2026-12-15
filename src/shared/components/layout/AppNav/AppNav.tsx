@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { Icon } from "@iconify/react"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import styles from "./AppNav.module.css"
@@ -12,12 +12,13 @@ import { usePostComposerStore } from "@/features/posts/store/postComposer.store"
 import { useAuthStore } from "@/store/auth.store"
 import { LOGOUT_CONFIRM, useLogout } from "@/features/auth/hooks/useLogout"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
-import { useQueryClient } from "@tanstack/react-query"
 import AccountSwitcher from "@/shared/components/layout/AccountSwitcher/AccountSwitcher"
 import { useUnreadCount } from "@/features/Notifications/hooks/useNotificationQueries"
+import { unreadByAccount } from "@/features/Notifications/otherAccounts"
 import { useConversationsUnreadSummary } from "@/features/messages/hooks/useConversationQueries"
 import { useScrollChrome } from "@/shared/hooks/useScrollChrome"
 import { useHtmlFlag } from "@/shared/hooks/useHtmlFlag"
+import { useSwitchAccount } from "@/shared/hooks/useSwitchAccount"
 import { isFocusedRoute } from "@/shared/components/layout/focusedRoutes"
 import MobileNavSheet, {
   type NavDockTab,
@@ -126,8 +127,7 @@ function NavSkeleton({ focused = false }: { focused?: boolean }) {
 
 export default function AppNav() {
   const pathname = usePathname()
-  const router = useRouter()
-  const queryClient = useQueryClient()
+  const { toUser, toOrganization } = useSwitchAccount()
 
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -143,11 +143,12 @@ export default function AppNav() {
   const actorId = useAuthStore((state) => state.actorId)
   const organizations = useAuthStore((state) => state.organizations)
   const activeOrganization = useAuthStore((state) => state.currentOrganization)
-  const switchToUser = useAuthStore((state) => state.switchToUser)
-  const switchToOrganization = useAuthStore((state) => state.switchToOrganization)
 
   // Live badge counts for the current actor (headers scope these per user/org).
-  const notifCount = useUnreadCount().data?.count ?? 0
+  const unread = useUnreadCount().data
+  const notifCount = unread?.count ?? 0
+  // ...and the accounts NOT being acted as, for the switcher's rows.
+  const accountUnread = unreadByAccount(unread?.other_accounts)
   const messageCount = useConversationsUnreadSummary().data?.total ?? 0
 
   // A chat thread, or another page that takes the whole phone screen (the
@@ -229,19 +230,15 @@ export default function AppNav() {
   const [logoutAsk, setLogoutAsk] = useState(false)
 
   const handleSwitchToUser = () => {
-    switchToUser()
     setDropdownOpen(false)
     setMobileSheetOpen(false)
-    queryClient.clear()
-    router.push("/home")
+    toUser()
   }
 
   const handleSwitchToOrganization = (organizationId: string) => {
-    switchToOrganization(organizationId)
     setDropdownOpen(false)
     setMobileSheetOpen(false)
-    queryClient.clear()
-    router.push(`/organization/admin/${organizationId}/dashboard`)
+    toOrganization(organizationId)
   }
 
   // Role not resolved yet → render skeleton chrome, no nav destinations.
@@ -480,6 +477,7 @@ export default function AppNav() {
                 actorId={actorId}
                 organizations={organizations}
                 user={user}
+                unread={accountUnread}
                 openDropdown={dropdownOpen}
                 // The dropdown is the whole of this instance; the mobile
                 // surface is MobileNavSheet now.
@@ -560,6 +558,7 @@ export default function AppNav() {
         actorId={actorId}
         organizations={organizations}
         user={user}
+        unread={accountUnread}
         onSwitchToUser={handleSwitchToUser}
         onSwitchToOrganization={handleSwitchToOrganization}
         onLogout={handleLogout}

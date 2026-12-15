@@ -44,12 +44,14 @@ import { useRouter } from "next/navigation"
 import { Icon } from "@iconify/react"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
+import UnreadPill from "@/shared/components/ui/UnreadPill/UnreadPill"
 import { LOGOUT_CONFIRM } from "@/features/auth/hooks/useLogout"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { useBackToClose } from "@/shared/hooks/useBackToClose"
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
 import useIsMounted from "@/shared/hooks/useIsMounted"
 import { returnFocus } from "@/shared/services/focusReturn"
+import type { AccountUnread } from "@/features/Notifications/otherAccounts"
 import type { ActorType, OrganizationActor, User } from "@/store/auth.store"
 import { NAV_DRAG_REGION_ATTR, useSheetDrag } from "./useSheetDrag"
 import styles from "./MobileNavSheet.module.css"
@@ -120,6 +122,8 @@ interface AccountRow {
   initials: string
   current: boolean
   isOrganization: boolean
+  /** Unread notifications waiting there; 0 for the account in use. */
+  unread: number
   onSelect: () => void
 }
 
@@ -149,6 +153,8 @@ export interface MobileNavSheetProps {
   actorId: string | null
   organizations: OrganizationActor[]
   user: User | null
+  /** Unread notifications on the accounts not being acted as. */
+  unread?: AccountUnread
   onSwitchToUser: () => void
   onSwitchToOrganization: (id: string) => void
   onLogout: () => void
@@ -221,6 +227,7 @@ export default function MobileNavSheet({
   actorId,
   organizations,
   user,
+  unread,
   onSwitchToUser,
   onSwitchToOrganization,
   onLogout,
@@ -432,6 +439,7 @@ export default function MobileNavSheet({
       initials: user?.name?.slice(0, 2).toUpperCase() || "U",
       current: actorType === "user",
       isOrganization: false,
+      unread: actorType === "user" ? 0 : unread?.personal ?? 0,
       onSelect: onSwitchToUser,
     },
     ...organizations.map((organization) => ({
@@ -442,6 +450,7 @@ export default function MobileNavSheet({
       initials: organization.name?.slice(0, 2).toUpperCase() || "OR",
       current: actorType === "organization" && actorId === organization.id,
       isOrganization: true,
+      unread: unread?.organizations[organization.id] ?? 0,
       onSelect: () => onSwitchToOrganization(organization.id),
     })),
   ]
@@ -689,6 +698,7 @@ export default function MobileNavSheet({
                         <span className={styles.accountRowName}>{row.name}</span>
                         <span className={styles.accountRowSub}>{row.sub}</span>
                       </span>
+                      <UnreadPill count={row.unread} />
                       {row.current && (
                         <span className={styles.accountRowCheck} aria-hidden="true">
                           <Icon icon="mdi:check" width={16} height={16} />

@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   buildEnquiryPayload,
+  ageFromBirthdate,
   emptyEnquiry,
   firstErrorField,
   hasTyped,
@@ -42,6 +43,36 @@ describe("emptyEnquiry", () => {
     expect(form.email).toBe("")
     expect(form.programId).toBe("prog-1")
     expect(form.locationId).toBe("loc-2")
+  })
+})
+
+describe("who it starts for", () => {
+  it("is the visitor themselves when the caller says so", () => {
+    expect(emptyEnquiry({ forWhom: "self" }).forWhom).toBe("self")
+  })
+})
+
+describe("ageFromBirthdate", () => {
+  const on = (iso: string) => new Date(iso)
+
+  it("counts whole years, and turns over on the birthday", () => {
+    expect(ageFromBirthdate("2004-12-15", on("2026-12-14T12:00:00Z"))).toBe("21")
+    expect(ageFromBirthdate("2004-12-15", on("2026-12-15T12:00:00Z"))).toBe("22")
+  })
+
+  it("turns over at midnight in India, whatever the phone's zone", () => {
+    // 18:30 UTC on the 14th is 00:00 on the 15th in India.
+    expect(ageFromBirthdate("2004-12-15", on("2026-12-14T18:29:00Z"))).toBe("21")
+    expect(ageFromBirthdate("2004-12-15", on("2026-12-14T18:30:00Z"))).toBe("22")
+  })
+
+  it("is empty with no date, or an age the form would refuse", () => {
+    const now = on("2026-12-15T12:00:00Z")
+    expect(ageFromBirthdate(null, now)).toBe("")
+    expect(ageFromBirthdate("", now)).toBe("")
+    expect(ageFromBirthdate("soon", now)).toBe("")
+    expect(ageFromBirthdate("2025-01-01", now)).toBe("")
+    expect(ageFromBirthdate("1900-01-01", now)).toBe("")
   })
 })
 

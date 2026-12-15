@@ -282,8 +282,26 @@ export type NotificationsResponse = {
   results: Notification[]
 }
 
+/** The unread count of an account you could switch to. */
+export type OtherAccountUnread = {
+  kind: "user" | "organization"
+  id: string
+  name: string
+  username: string
+  /** Organizations only. */
+  logo?: string | null
+  unread: number
+}
+
 export type UnreadCountResponse = {
+  /** The account being acted as. */
   count: number
+  /**
+   * The person's other accounts, zeros included: every org they are a member
+   * of, or (acting as an org) their personal account. Absent from a server
+   * older than the field, which reads as "nothing to say".
+   */
+  other_accounts?: OtherAccountUnread[]
 }
 
 // ── API calls ────────────────────────────────────────────────

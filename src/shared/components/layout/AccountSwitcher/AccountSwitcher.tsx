@@ -5,6 +5,8 @@ import Link from "next/link"
 import { Icon } from "@iconify/react"
 import { useMyInvites } from "@/features/orgMembers/hooks/useOrgMembers"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import UnreadPill from "@/shared/components/ui/UnreadPill/UnreadPill"
+import type { AccountUnread } from "@/features/Notifications/otherAccounts"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { useCloseOnScroll } from "@/shared/hooks/useCloseOnScroll"
 import type { ActorType, OrganizationActor, User } from "@/store/auth.store"
@@ -20,6 +22,11 @@ export interface AccountSwitcherProps {
   actorId: string | null
   organizations: OrganizationActor[]
   user: User | null
+  /**
+   * Unread notifications on the accounts NOT being acted as. The active
+   * account's own count is on the bell, so its row never has one.
+   */
+  unread?: AccountUnread
   currentOrgId?: string
   openDropdown: boolean
   openSheet: boolean
@@ -49,6 +56,7 @@ export function AccountSwitcherContent({
   actorId,
   organizations,
   user,
+  unread,
   currentOrgId,
   onClose,
   onSwitchToUser,
@@ -131,6 +139,7 @@ export function AccountSwitcherContent({
           <span>{user?.name ?? "Personal Account"}</span>
           <span className={styles.dropdownItemSub}>Personal account</span>
         </span>
+        {actorType !== "user" && <UnreadPill count={unread?.personal} />}
         {actorType === "user" && (
           <span className={styles.dropdownItemCheck}>
             <Icon icon="mdi:check" width={14} height={14} />
@@ -156,6 +165,7 @@ export function AccountSwitcherContent({
             <span>{organization.name}</span>
             <span className={styles.dropdownItemSub}>Organization</span>
           </span>
+          <UnreadPill count={unread?.organizations[organization.id]} />
           {actorType === "organization" && actorId === organization.id && (
             <span className={styles.dropdownItemCheck}>
               <Icon icon="mdi:check" width={14} height={14} />

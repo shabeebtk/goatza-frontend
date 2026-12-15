@@ -28,12 +28,17 @@ const CONFETTI = Array.from({ length: 14 }, (_, i) => {
 
 /**
  * Terminal step. Welcomes the user by first name, shows a random motivational line,
- * and a CSS-only celebration. "Go to your feed" ensures onboarding is complete
+ * and a CSS-only celebration. Its button ensures onboarding is complete
  * (idempotent), tears down the modal, and heads to the feed.
+ *
+ * Somebody who signed up to run a club goes to the create-a-page form instead:
+ * a feed is not what they came for, and nothing on it said where to make the
+ * page. The feed stays one tap away underneath.
  */
 export default function SuccessStep() {
   const router = useRouter()
   const userName = useAuthStore((s) => s.user?.name)
+  const runsAClub = useAuthStore((s) => s.user?.role === "org_user")
   const finish = useOnboardingStore((s) => s.finish)
   const completeOnboarding = useCompleteOnboarding()
   const [apiError, setApiError] = useState<string | null>(null)
@@ -43,13 +48,13 @@ export default function SuccessStep() {
   // Pick the message once per mount (not on every render).
   const [message] = useState(() => pickSuccessMessage(Math.random()))
 
-  const handleGoToFeed = async () => {
+  const finishAndGo = async (href: string) => {
     setApiError(null)
     try {
       // Idempotent: safe even when already completed earlier in the flow.
       await completeOnboarding.mutateAsync()
       finish()
-      router.push("/home")
+      router.push(href)
     } catch {
       setApiError("Couldn't finish setup. Please try again.")
     }
@@ -61,15 +66,37 @@ export default function SuccessStep() {
       title={firstName ? `You're all set, ${firstName}!` : "You're all set!"}
       subtitle={message}
       footer={
-        <Button
-          variant="brand"
-          size="lg"
-          fullWidth
-          loading={completeOnboarding.isPending}
-          onClick={handleGoToFeed}
-        >
-          Go to your feed →
-        </Button>
+        runsAClub ? (
+          <div className={styles.footerCol}>
+            <Button
+              variant="brand"
+              size="lg"
+              fullWidth
+              loading={completeOnboarding.isPending}
+              onClick={() => finishAndGo("/organization/create")}
+            >
+              Create your club page →
+            </Button>
+            <button
+              type="button"
+              className={styles.feedLink}
+              disabled={completeOnboarding.isPending}
+              onClick={() => finishAndGo("/home")}
+            >
+              Go to your feed
+            </button>
+          </div>
+        ) : (
+          <Button
+            variant="brand"
+            size="lg"
+            fullWidth
+            loading={completeOnboarding.isPending}
+            onClick={() => finishAndGo("/home")}
+          >
+            Go to your feed →
+          </Button>
+        )
       }
     >
       <div className={styles.celebrate}>

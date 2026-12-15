@@ -27,11 +27,12 @@ export const profileKeys = {
 
 // ── Queries ──────────────────────────────────────────────────
 
-export const useMyProfile = () =>
+export const useMyProfile = (enabled = true) =>
   useQuery({
     queryKey: profileKeys.me(),
     queryFn:  getMyProfileApi,
     staleTime: 1000 * 60 * 5,
+    enabled,
   })
 
 /**

@@ -1,5 +1,6 @@
 import { orgTypeLabel } from "@/features/organization/orgTypeLabel"
 import { siteOrigin } from "@/features/profile/services/publicProfile.api"
+import { profilePath } from "@/shared/services/profileUrl"
 import {
   WEEK_DAYS,
   type FeePer,
@@ -52,12 +53,27 @@ export function orgNoun(type: string | null | undefined): string {
 
 // ── The page's link ───────────────────────────────────────────
 
-/** The short link a club shares: goatza.com/<username>, which lands on its page. */
+/**
+ * The link a club shares, copies and puts in its QR: the page's one public URL,
+ * the same one the profile's Share button and Settings give out. The short
+ * goatza.com/<username> still works (it redirects here), but two links for one
+ * page split what search engines and previews know about it.
+ */
 export function pageShareUrl(username: string): string {
-  return `${siteOrigin()}/${username}`
+  // siteOrigin, not the running origin `profileUrl` falls back to: this one gets
+  // PRINTED, and a QR made on a preview deployment must still lead to the site.
+  return `${siteOrigin()}${profilePath(username, "organization")}`
 }
 
-/** The same link as people read it, without the scheme: "goatza.com/kannurfa". */
+/** That link as the share card shows it, without the scheme. */
+export function pageLinkText(username: string): string {
+  return pageShareUrl(username).replace(/^https?:\/\/(www\.)?/, "")
+}
+
+/**
+ * The short address PRINTED on the poster: "goatza.com/kannurfa". Only for
+ * paper, where somebody has to type it; it redirects to the page.
+ */
 export function pageShareText(username: string): string {
   let host = siteOrigin()
   try {
@@ -70,7 +86,7 @@ export function pageShareText(username: string): string {
 
 /** The public page, which "Preview" opens. */
 export function publicPagePath(username: string): string {
-  return `/organization/profile/${username}`
+  return profilePath(username, "organization")
 }
 
 // ── Programs: fee, ages, days, time ───────────────────────────

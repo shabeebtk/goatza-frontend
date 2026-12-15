@@ -97,4 +97,16 @@ describe("OpenTrialsCard", () => {
     expect(screen.getByText("See all").getAttribute("href")).toBe("/recruitments")
     expect(screen.getAllByText(/Malabar United FC/)).toHaveLength(2)
   })
+
+  it("names the day at the ground, not the UTC one the date is stored as", () => {
+    // 20:00 UTC on the 8th is 1:30 am on Saturday the 9th in India.
+    discover.value = {
+      data: { recommended: [trial("a", { event_date: "2027-01-08T20:00:00Z", timezone: "Asia/Kolkata" })] },
+      isLoading: false,
+    }
+    const { container } = render(<OpenTrialsCard />)
+
+    expect(container.textContent).toContain("Sat 9 Jan")
+    expect(container.textContent).not.toContain("8 Jan")
+  })
 })

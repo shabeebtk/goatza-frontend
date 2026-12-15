@@ -1,5 +1,6 @@
 import { formatAges } from "@/features/orgPage/format"
 import type { Program } from "@/features/orgPage/types"
+import { FALLBACK_TIME_ZONE, localDateIn } from "@/features/training/utils/localDate"
 
 import { firstName } from "./contactLinks"
 import { BEST_TIME_LABELS } from "./enquiryFormat"
@@ -75,16 +76,19 @@ export type FieldErrors = Partial<Record<EnquiryField, string>>
 
 /**
  * A fresh form. A signed-in visitor gets "Your name" from their display name
- * (the parent's for a child, their own for self), and nothing else.
+ * (the parent's for a child, their own for self), and nothing else. It is for a
+ * child unless the caller says otherwise: most enquiries are a parent's, and
+ * only a signed-in player is asking for themselves.
  */
 export function emptyEnquiry({
   programId = "",
   locationId = "",
   viewerName = "",
-}: { programId?: string; locationId?: string; viewerName?: string } = {}): EnquiryForm {
+  forWhom = "child",
+}: { programId?: string; locationId?: string; viewerName?: string; forWhom?: ForWhom } = {}): EnquiryForm {
   const name = viewerName.trim()
   return {
-    forWhom: "child",
+    forWhom,
     childName: "",
     childAge: "",
     guardianName: name,
@@ -99,6 +103,20 @@ export function emptyEnquiry({
     message: "",
     website: "",
   }
+}
+
+/**
+ * What "Your age" starts as: whole years from a "YYYY-MM-DD" date of birth, on
+ * the calendar in India (the age is the club's question, not the phone's). ""
+ * when there is no usable date, or an age the form would refuse.
+ */
+export function ageFromBirthdate(birthdate: string | null | undefined, now: Date = new Date()): string {
+  const born = /^(\d{4})-(\d{2})-(\d{2})/.exec(birthdate ?? "")
+  if (!born) return ""
+  const [year, month, day] = localDateIn(FALLBACK_TIME_ZONE, now).split("-").map(Number)
+  const birthdayPassed = month > Number(born[2]) || (month === Number(born[2]) && day >= Number(born[3]))
+  const age = year - Number(born[1]) - (birthdayPassed ? 0 : 1)
+  return age >= AGE_MIN && age <= AGE_MAX ? String(age) : ""
 }
 
 /** Whether closing would throw something the visitor typed away. */

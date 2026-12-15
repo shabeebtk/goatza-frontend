@@ -24,6 +24,7 @@ import type {
     RecruitmentAgeCategory,
     TrialSession,
 } from "./services/recruitments.api"
+import { findCountry } from "@/shared/components/CountrySelect/countries"
 import { sessionsForCategory } from "./eligibility"
 import { formatDistance } from "./matchContext"
 import { FALLBACK_TRIAL_TIME_ZONE, trialDay } from "./trialEnded"
@@ -82,6 +83,13 @@ export function formatInstant(
     return new Intl.DateTimeFormat("en-GB", { timeZone, ...options }).format(
         parsed,
     )
+}
+
+/** "Sat 10 Oct": how every trial date is written. */
+const SESSION_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
 }
 
 /** Dates that still count: not cancelled. Order untouched. */
@@ -251,17 +259,23 @@ export function nearestCentreLine(recruitment: TrialContext): string | null {
  * `timeZone` is required and deliberately has no default: this is the
  * function a new call site reaches for, and a default would let it render an
  * Indian day for a London trial without anybody noticing.
+ *
+ * Takes a full instant too ("2027-01-08T20:00:00Z"), which is what a listing's
+ * `event_date` is, and converts it to the venue's day: that one is 9 January in
+ * Kolkata. It used to fail to parse and print the raw ISO string on Home's
+ * trial card. Cutting it to ten characters would have printed the 8th.
  */
 export function formatSessionDate(date: string, timeZone: string): string {
+    if (date.includes("T")) {
+        return formatInstant(date, timeZone, SESSION_DATE_OPTIONS) ?? date
+    }
     // A bare "YYYY-MM-DD" is parsed as UTC midnight, so format it in the
     // trial's zone to get the day back out unshifted.
     const parsed = new Date(`${date}T12:00:00Z`)
     if (Number.isNaN(parsed.getTime())) return date
     return new Intl.DateTimeFormat("en-GB", {
         timeZone,
-        weekday: "short",
-        day: "numeric",
-        month: "short",
+        ...SESSION_DATE_OPTIONS,
     }).format(parsed)
 }
 
@@ -405,6 +419,46 @@ export function orderedSessions(
         if (a.date !== b.date) return a.date < b.date ? -1 : 1
         return (a.start_time ?? "23:59") < (b.start_time ?? "23:59") ? -1 : 1
     })
+}
+
+/** What `trialLocationLine` reads, on every recruitment detail payload. */
+export type TrialPlace = TrialContext & {
+    venue_name?: string | null
+    location_name?: string | null
+    city?: string | null
+    country_code?: string | null
+}
+
+/**
+ * "Nehru Stadium, Kochi, India": the Details row's location, for the player's
+ * page and the public one alike.
+ *
+ * The ground comes first, but only when there is ONE ground: on a tour the
+ * trial's own venue is just the first stop, and the centres are listed with
+ * their dates. `location_name` is the picked place, which is usually the city
+ * again ("Kochi", or "Kochi, Kerala, India"), so every comma-separated part is
+ * kept once: the row used to read "Kochi, Kochi, IN".
+ */
+export function trialLocationLine(recruitment: TrialPlace): string {
+    const multiPlace = isMultiPlace(recruitment)
+    const code = recruitment.country_code?.trim() ?? ""
+    const places = [
+        multiPlace ? "" : recruitment.venue_name,
+        recruitment.location_name,
+        recruitment.city?.trim() || centreCities(recruitment)[0],
+        // Our list has every country; a code it somehow lacks is better than nothing.
+        findCountry(code)?.name ?? code,
+    ]
+    const seen = new Set<string>()
+    const parts: string[] = []
+    for (const part of places.flatMap((place) => (place ?? "").split(","))) {
+        const text = part.trim()
+        const key = text.toLowerCase()
+        if (!text || seen.has(key)) continue
+        seen.add(key)
+        parts.push(text)
+    }
+    return parts.join(", ")
 }
 
 /**

@@ -10,6 +10,7 @@ import CareerAddPromptSheet from "@/features/career/components/CareerAddPromptSh
 import OrgInviteActions from "@/features/orgMembers/components/OrgInviteActions/OrgInviteActions"
 import SquadInviteActions from "@/features/squads/components/SquadInviteActions/SquadInviteActions"
 import NotificationBell from "../NotificationBell/NotificationBell"
+import OtherAccountsBanner from "../OtherAccountsBanner/OtherAccountsBanner"
 import {
   useNotifications,
   useMarkNotificationRead,
@@ -517,6 +518,9 @@ export default function NotificationsList() {
         {/* Right: push notification toggle */}
         <NotificationBell showLabel />
       </div>
+
+      {/* What is waiting on the accounts this inbox is not about. */}
+      <OtherAccountsBanner />
 
       {/* ── List ── */}
       <div className={styles.list}>

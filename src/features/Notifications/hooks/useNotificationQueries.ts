@@ -24,6 +24,7 @@ import {
   markAllNotificationsReadApi,
   type Notification,
   type NotificationsResponse,
+  type UnreadCountResponse,
 } from "../services/notifications.api"
 
 // ── Query keys ───────────────────────────────────────────────
@@ -110,10 +111,12 @@ export const useMarkNotificationRead = () => {
         }
       })
 
-      // Optimistically decrement unread count
-      qc.setQueryData<{ count: number }>(
+      // Optimistically decrement unread count. Spread, not replaced: the same
+      // payload carries the other accounts' counts, and reading a row here
+      // says nothing about those.
+      qc.setQueryData<UnreadCountResponse>(
         countKey,
-        (old) => old ? { count: Math.max(0, old.count - 1) } : old
+        (old) => old ? { ...old, count: Math.max(0, old.count - 1) } : old
       )
 
       return { prevList, prevCount }
@@ -160,7 +163,8 @@ export const useMarkAllRead = () => {
         }
       })
 
-      qc.setQueryData<{ count: number }>(countKey, { count: 0 })
+      // Only this account's inbox was read; the others keep their counts.
+      qc.setQueryData<UnreadCountResponse>(countKey, (old) => ({ ...old, count: 0 }))
 
       return { prevList, prevCount }
     },

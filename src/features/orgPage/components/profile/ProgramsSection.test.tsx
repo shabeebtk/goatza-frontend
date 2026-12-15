@@ -12,6 +12,10 @@ import { EnquiryProvider } from "@/features/enquiries/EnquiryContext"
 import { ACADEMY_PAGE, LOCATIONS, program } from "../../__fixtures__/pageShowcase"
 import ProgramsSection from "./ProgramsSection"
 
+// The sheet reads the player's own profile for their age; nobody here is one.
+vi.mock("@/features/profile/hooks/useProfileQueries", () => ({
+  useMyProfile: () => ({ data: undefined }),
+}))
 vi.mock("@iconify/react", () => ({ Icon: () => <span /> }))
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }),

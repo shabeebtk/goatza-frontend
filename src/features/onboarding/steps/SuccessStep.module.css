@@ -85,3 +85,28 @@
   .confetti { animation: none; display: none; }
   .badge { animation: none; }
 }
+
+/* ── Two ways on (club management) ────────────────────────────── */
+
+.footerCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+}
+
+.feedLink {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: none;
+  background: none;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.feedLink:hover:not(:disabled) { color: var(--color-text-primary); }
+.feedLink:disabled { opacity: 0.5; cursor: not-allowed; }

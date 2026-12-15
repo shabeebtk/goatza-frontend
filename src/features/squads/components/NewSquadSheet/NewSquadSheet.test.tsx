@@ -14,6 +14,12 @@ const mocks = vi.hoisted(() => ({
   navigateAway: vi.fn(),
 }))
 
+// The club's own sports, as GET /organizations/details has them.
+const club = vi.hoisted(() => ({ sports: [] as { id: string; name: string; icon_name: string }[] }))
+vi.mock("@/features/organization/hooks/useOrganizations", () => ({
+  useOrgDetail: () => ({ data: { sports: club.sports } }),
+}))
+
 vi.mock("next/navigation", () => ({
   useRouter: () => mocks.router,
   usePathname: () => "/organization/admin/org-1/squads",
@@ -84,9 +90,41 @@ beforeEach(() => {
     if (typeof mock === "function") mock.mockReset()
   })
   mocks.router.push.mockReset()
+  club.sports = []
 })
 
 afterEach(cleanup)
+
+describe("the club's own sports", () => {
+  const CRICKET = { id: "s-crick", name: "Cricket", icon_name: "mdi:cricket" }
+  const ROWING = { id: "s-row", name: "Rowing", icon_name: "" }
+  const select = () => screen.getByTestId("select-Sport")
+  const offered = () =>
+    Array.from(select().querySelectorAll("button")).map((button) => button.textContent?.replace("Choose ", ""))
+
+  it("one sport is already chosen, and can still be changed", () => {
+    club.sports = [CRICKET]
+    renderSheet()
+
+    expect(select().dataset.value).toBe("s-crick")
+    fireEvent.click(screen.getByRole("button", { name: "Choose Football" }))
+    expect(select().dataset.value).toBe("s-foot")
+  })
+
+  it("several: none is chosen, and they come before every other sport", () => {
+    club.sports = [CRICKET, ROWING]
+    renderSheet()
+
+    expect(select().dataset.value).toBe("")
+    expect(offered()).toEqual(["Cricket", "Rowing", "Football"])
+  })
+
+  it("none on file: the whole list, as before", () => {
+    renderSheet()
+    expect(select().dataset.value).toBe("")
+    expect(offered()).toEqual(["Football", "Cricket"])
+  })
+})
 
 describe("NewSquadSheet", () => {
   it("prefills the season and shows the squad on the profile by default", () => {

@@ -31,6 +31,7 @@ import { useNavigation } from "@/shared/services/navigation.service"
 import type { UserProfile } from "@/features/profile/services/profile.api"
 import type { PublicUserProfile } from "@/features/profile/services/publicProfile.api"
 import { ageGroupBadge } from "@/features/profile/utils/ageGroup"
+import YourPagesRow from "@/features/profile/components/YourPagesRow/YourPagesRow"
 import ProfileViewsEntry from "@/features/profileViews/components/ProfileViewsEntry/ProfileViewsEntry"
 import BoostEntry from "@/features/boosts/components/BoostEntry/BoostEntry"
 import { PERSON_ACCOUNT } from "@/features/plans/billing"
@@ -223,9 +224,18 @@ export default function UserProfile({
     isBlockedByMe,
   })
 
+  // Somebody who runs a club. Their profile is the same page, without the
+  // parts that only describe a player. Asked of the ROLE, never of what is
+  // missing: a player with nothing filled in is who the prompts are for.
+  const runsAClub = profile.role === "org_user"
+
   // The public payload carries a server-derived band instead of a raw
   // birthdate — the date itself never leaves the server on that path.
-  const ageGroup = profile.age_group ?? ageGroupBadge(profile.birthdate)
+  // An age group is a playing category: "Senior" on a club manager reads as a
+  // squad they are not in.
+  const ageGroup = runsAClub
+    ? null
+    : profile.age_group ?? ageGroupBadge(profile.birthdate)
 
   return (
     <>
@@ -499,6 +509,9 @@ export default function UserProfile({
             </div>
             )}
 
+            {/* The clubs they run, or the way to make one. Own profile only. */}
+            {isMe && runsAClub && <YourPagesRow />}
+
             {/* Your own profile views: how many in the last 90 days, linking to
                 /profile-views. Your own profile only. */}
             {isMe && <ProfileViewsEntry />}
@@ -547,9 +560,16 @@ export default function UserProfile({
                 a column of empty rails. */}
             {!isBlockedByMe && (
             <>
-            {/* Sports */}
-            <div className={styles.sectionDivider} />
-            <UserSportsSection username={profile.username} isOwn={isMe} />
+            {/* Sports. For a club manager only when they have added one: "Add
+                your sports to help scouts find you" is a player's prompt. The
+                section draws its own divider then, so an absent one leaves
+                no line behind. */}
+            {!runsAClub && <div className={styles.sectionDivider} />}
+            <UserSportsSection
+              username={profile.username}
+              isOwn={isMe}
+              hideWhenEmpty={runsAClub}
+            />
 
             {/* Highlights — above the posts tab. Renders nothing for a viewer
                 who can see no clips, so it never leaves an empty section. */}

@@ -15,11 +15,23 @@ import { useAuthStore } from "@/store/auth.store"
 import type { EnquirySubmitOutcome } from "../../types"
 import EnquirySheet, { type EnquirySheetOrg } from "./EnquirySheet"
 
-const mocks = vi.hoisted(() => ({ submit: vi.fn(), follow: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  submit: vi.fn(),
+  follow: vi.fn(),
+  birthdate: null as string | null,
+  /** Whether the sheet asked for the profile: never for a logged-out visitor. */
+  profileAsked: vi.fn(),
+}))
 
 vi.mock("../../services/enquirySubmit.api", () => ({ submitEnquiry: mocks.submit }))
 vi.mock("@/features/organization/hooks/useOrganizations", () => ({
   useFollowOrg: () => ({ follow: { mutate: mocks.follow, isPending: false } }),
+}))
+vi.mock("@/features/profile/hooks/useProfileQueries", () => ({
+  useMyProfile: (enabled: boolean) => {
+    mocks.profileAsked(enabled)
+    return { data: enabled && mocks.birthdate ? { birthdate: mocks.birthdate } : undefined }
+  },
 }))
 vi.mock("@iconify/react", () => ({ Icon: () => <span /> }))
 vi.mock("next/navigation", () => ({
@@ -107,10 +119,80 @@ const send = () => fireEvent.click(screen.getByRole("button", { name: "Send enqu
 beforeEach(() => {
   mocks.submit.mockReset()
   mocks.follow.mockReset()
+  mocks.birthdate = null
+  mocks.profileAsked.mockReset()
   useAuthStore.setState({ user: null } as never)
 })
 
 afterEach(cleanup)
+
+describe("who it starts for", () => {
+  const signIn = (role: string) =>
+    useAuthStore.setState({ user: { id: "u1", name: "Aditya Menon", username: "adi", role } } as never)
+  const checked = () => screen.getAllByRole("radio").find((r) => r.getAttribute("aria-checked") === "true")
+  const age = () => screen.getByLabelText("Your age") as HTMLInputElement
+  const yearsAgo = (years: number) => `${new Date().getFullYear() - years}-01-01`
+
+  it("a signed-in player: Me, with their name and age filled in and still editable", () => {
+    signIn("player")
+    mocks.birthdate = yearsAgo(22)
+    openSheet({ anonymous: false })
+
+    expect(checked()?.textContent).toBe("Me")
+    expect((screen.getByLabelText("Your name") as HTMLInputElement).value).toBe("Aditya Menon")
+    expect(age().value).toBe("22")
+
+    type("Your age", "")
+    expect(age().value).toBe("")
+    type("Your age", "23")
+    expect(age().value).toBe("23")
+  })
+
+  it("sends the age that was filled in", async () => {
+    signIn("player")
+    mocks.birthdate = yearsAgo(22)
+    mocks.submit.mockResolvedValue(SENT)
+    openSheet({ anonymous: false })
+    type("Phone number", "98765 43210")
+    send()
+
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalled())
+    expect(mocks.submit.mock.calls[0][1]).toMatchObject({ for_whom: "self", player_age: 22 })
+  })
+
+  it("an age nobody typed is nothing to lose: closing asks nothing", async () => {
+    signIn("player")
+    mocks.birthdate = yearsAgo(22)
+    const onClose = vi.fn()
+    openSheet({ anonymous: false, onClose })
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(screen.queryByRole("alertdialog")).toBeNull()
+  })
+
+  it("a player under 18 is one tap from the parent's form, with their own details moved over", () => {
+    signIn("player")
+    mocks.birthdate = yearsAgo(15)
+    openSheet({ anonymous: false })
+
+    fireEvent.click(screen.getByRole("button", { name: "Switch to My child" }))
+    expect((screen.getByLabelText("Child's name") as HTMLInputElement).value).toBe("Aditya Menon")
+    expect((screen.getByLabelText("Child's age") as HTMLInputElement).value).toBe("15")
+  })
+
+  it.each(["coach", "scout", "org_user"])("a signed-in %s: My child", (role) => {
+    signIn(role)
+    openSheet({ anonymous: false })
+    expect(checked()?.textContent).toBe("My child")
+  })
+
+  it("logged out: My child, and no profile is asked for", () => {
+    openSheet({ anonymous: true })
+    expect(checked()?.textContent).toBe("My child")
+    expect(mocks.profileAsked).not.toHaveBeenCalledWith(true)
+  })
+})
 
 describe("the fields", () => {
   it("asks for the child, then the parent, for My child (the default)", () => {
