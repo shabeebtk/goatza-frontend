@@ -798,14 +798,18 @@ export default function ApplicantsList({
   // ── Selection ────────────────────────────────────────────────
   // A view with no valid actions (Confirmed, for now; Withdrawn, always)
   // offers no checkboxes — a bulk bar with nothing on it is a dead end.
+  // A plain boolean, not `viewActions.length`, as the memo dependency: the
+  // React Compiler cannot prove an array read inside the deps list is never
+  // mutated later, and skips optimising the whole component when it cannot.
+  const hasViewActions = viewActions.length > 0
   const selectableIds = useMemo(
     () =>
-      (viewActions.length === 0 && !feeBulkAvailable && !messageBulkAvailable)
+      (!hasViewActions && !feeBulkAvailable && !messageBulkAvailable)
       || resultsLocked
         ? []
         : items.filter((i) => i.status !== "withdrawn").map((i) => i.id),
     [
-      items, viewActions.length, feeBulkAvailable, messageBulkAvailable,
+      items, hasViewActions, feeBulkAvailable, messageBulkAvailable,
       resultsLocked,
     ]
   )

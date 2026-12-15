@@ -14,6 +14,7 @@ import { USER_ROLES } from "@/shared/constants/roles"
 import RoleDropdown from "../RoleDropdown/RoleDropdown"
 import styles from "./AuthCard.module.css"
 import { getGoogleLoginUrl } from "../../services/auth.api"
+import { OTP_INPUT_PROPS, OTP_LENGTH, otpCodeField } from "../../otp"
 import {
     postAuthPath,
     rememberOAuthNext,
@@ -66,12 +67,9 @@ const signUpSchema = z.object({
     }),
 })
 
+// Exactly six digits — features/auth/otp.ts, shared with every code field.
 const otpSchema = z.object({
-    otp: z
-        .string()
-        .min(4, "Enter the OTP")
-        .max(8, "OTP too long")
-        .regex(/^\d+$/, "OTP must be numeric"),
+    otp: otpCodeField(),
 })
 
 type SignInFields = z.infer<typeof signInSchema>
@@ -545,17 +543,14 @@ function AuthCard() {
 
                     <p className={styles.authCardTitle}>Verify Email</p>
                     <p className={styles.authCardSubtitle}>
-                        We sent a code to <strong>{pendingEmail}</strong>. Enter it below.
+                        We sent a {OTP_LENGTH}-digit code to <strong>{pendingEmail}</strong>. Enter it below.
                     </p>
 
                     <form onSubmit={handleOtp} className={styles.authForm} noValidate>
                         <Input
                             label="One-time password"
-                            placeholder="Enter OTP"
-                            type="text"
-                            inputMode="numeric"
-                            autoComplete="one-time-code"
-                            maxLength={8}
+                            placeholder={`${OTP_LENGTH}-digit code`}
+                            {...OTP_INPUT_PROPS}
                             leftIcon={<Icon icon="mdi:shield-key-outline" width={18} height={18} />}
                             {...otpForm.register("otp")}
                             error={otpForm.formState.errors.otp?.message}

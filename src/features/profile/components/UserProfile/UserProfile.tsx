@@ -615,12 +615,20 @@ export default function UserProfile({
                 divider rather than taking one from here. Players only: anyone
                 else has no diary, and the endpoint would only answer 404. */}
             {profile.role === "player" && (
-              <MatchDiarySection username={profile.username} isOwn={isMe} />
+              <MatchDiarySection
+                username={profile.username}
+                isOwn={isMe}
+                visible={profile.match_summary_visible}
+              />
             )}
             {/* Training: the summary a player chose to show (signed-in
                 profiles only; one 404 renders nothing). Players only. */}
             {profile.role === "player" && (
-              <TrainingSection username={profile.username} isOwn={isMe} />
+              <TrainingSection
+                username={profile.username}
+                isOwn={isMe}
+                visible={profile.training_summary_visible}
+              />
             )}
             {/* Badges: what the player has earned, if they show them
                 (signed-in profiles only; one 404 renders nothing). Players

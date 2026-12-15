@@ -259,6 +259,30 @@ describe("a visitor", () => {
         expect(screen.queryByText(/Log a match/)).toBeNull()
     })
 
+    it("never asks for the summary when the profile says it is hidden", () => {
+        // `match_summary_visible: false` on the profile payload: the request
+        // would only be a 404 in the console and in Sentry.
+        setup({ summary: null })
+
+        const { container } = render(
+            <MatchDiarySection username="riya" isOwn={false} visible={false} />
+        )
+
+        expect(container.innerHTML).toBe("")
+        const options = playerSummary.mock.calls.at(-1)?.[2] as { enabled?: boolean }
+        expect(options.enabled).toBe(false)
+    })
+
+    it("asks when the profile says it is visible, or does not say", () => {
+        setup({ summary: SUMMARY })
+
+        render(<MatchDiarySection username="riya" isOwn={false} visible />)
+        expect((playerSummary.mock.calls.at(-1)?.[2] as { enabled?: boolean }).enabled).toBe(true)
+
+        render(<MatchDiarySection username="riya" isOwn={false} />)
+        expect((playerSummary.mock.calls.at(-1)?.[2] as { enabled?: boolean }).enabled).toBe(true)
+    })
+
     it("sees nothing on the logged-out profile, whatever the cache holds", () => {
         publicProfile.mockReturnValue({ displayName: "Riya" })
         setup({ summary: SUMMARY })

@@ -12,7 +12,7 @@ import ShareSheet from "@/features/messages/components/ShareSheet/ShareSheet"
 import RecruitmentSharePreview from "../RecruitmentSharePreview/RecruitmentSharePreview"
 import styles from "./RecruitmentCard.module.css"
 import { summarizeAgeGroups } from "../../eligibility"
-import { formatDistance } from "../../matchContext"
+import { formatDistance, isBestMatch as readBestMatch } from "../../matchContext"
 import { daysToApply, isAcceptingApplications } from "../../accepting"
 import { useToggleSaveRecruitment } from "../../hooks/useRecruitments"
 import {
@@ -321,8 +321,8 @@ export default function RecruitmentCard({
       ? null
       : rawBadge
 
-  const isBestMatch =
-    match?.sport_match === "primary" && match?.position_match === true
+  // Sport + position + eligibility — see matchContext.isBestMatch.
+  const isBestMatch = readBestMatch(match)
   // A muted card, never a disabled one: the posting sank in the ranking and
   // says why. Nothing here touches Apply — that stays server-derived.
   const isMuted = match?.is_eligible === false

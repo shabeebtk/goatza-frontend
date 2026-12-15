@@ -186,9 +186,9 @@ export const personas: Persona[] = [
 // ── Product Preview — coded UI mock (fictional data) ──────────────
 export const productPreview = {
     profile: {
-        initials: "JM",
-        name: "Jordan Marsh",
-        handle: "@jmarsh",
+        initials: "AN",
+        name: "Arjun Nair",
+        handle: "@arjunnair",
         verified: true,
         chips: ["Football", "Striker", "U-19"],
         stats: [
@@ -200,10 +200,10 @@ export const productPreview = {
         toast: "Invited to trials",
     },
     recruitment: {
-        clubInitials: "RF",
-        club: "Riverside FC",
+        clubInitials: "MU",
+        club: "Malabar United FC",
         title: "Open Trials — U-19 Strikers",
-        location: "Manchester, UK",
+        location: "Kozhikode, Kerala",
         date: "Sat 26 Jul",
         applicants: "24 applicants",
     },
@@ -211,9 +211,9 @@ export const productPreview = {
         query: "Strikers, U-19",
         filters: ["Position", "Age Group", "Region"],
         results: [
-            { initials: "AC", name: "Aiden Cole", meta: "ST · U-19 · London" },
-            { initials: "LM", name: "Leo Martins", meta: "ST · U-18 · Leeds" },
-            { initials: "KB", name: "Kai Brooks", meta: "ST · U-19 · Bristol" },
+            { initials: "FR", name: "Fahad Rahman", meta: "ST · U-19 · Malappuram" },
+            { initials: "MN", name: "Meera Nambiar", meta: "ST · U-18 · Thrissur" },
+            { initials: "AT", name: "Adil Thomas", meta: "ST · U-19 · Kochi" },
         ],
     },
 } as const;

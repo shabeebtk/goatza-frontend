@@ -427,9 +427,15 @@ function IdentityForm({
         </div>
 
         {/* ── Location (optional) ── */}
+        {/* The last field, right above the sticky Continue footer. The step body
+            scrolls and CLIPS an absolute list, so a z-index alone could never
+            lift it over the footer (a sibling outside that box): "auto" opens it
+            upward when there is no room below and scrolls the whole list,
+            attribution included, into view. */}
         <div className={styles.field}>
           <span className={styles.label}>Location</span>
           <LocationPicker
+            placement="auto"
             value={selectedCity}
             onChange={setSelectedCity}
             placeholder="Search your city…"

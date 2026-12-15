@@ -42,12 +42,12 @@ const summary = (overrides: Partial<TrainingSummary> = {}): TrainingSummary => (
 
 const answer = (data: TrainingSummary) => ({ data: { data } })
 
-const renderSection = (isOwn = false) =>
+const renderSection = (isOwn = false, visible?: boolean) =>
     render(
         <QueryClientProvider
             client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}
         >
-            <TrainingSection username="aravind10" isOwn={isOwn} />
+            <TrainingSection username="aravind10" isOwn={isOwn} visible={visible} />
         </QueryClientProvider>
     )
 
@@ -105,6 +105,22 @@ describe("a visitor", () => {
 
         await waitFor(() => expect(mocks.get).toHaveBeenCalled())
         expect(container.innerHTML).toBe("")
+    })
+
+    it("is never asked when the profile says it is hidden", async () => {
+        // `training_summary_visible: false`: the request would only be a 404.
+        const { container } = renderSection(false, false)
+
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        expect(container.innerHTML).toBe("")
+        expect(mocks.get).not.toHaveBeenCalled()
+    })
+
+    it("is asked when the profile says it is visible", async () => {
+        mocks.get.mockResolvedValue(answer(summary()))
+        renderSection(false, true)
+
+        expect(await screen.findByRole("heading", { name: "Training" })).toBeTruthy()
     })
 
     it("is never asked on the logged-out profile", () => {

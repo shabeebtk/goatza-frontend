@@ -1,4 +1,5 @@
 import { create } from "zustand"
+import { createJSONStorage, persist, type StateStorage } from "zustand/middleware"
 import type { UserRole } from "@/shared/constants/roles"
 
 /**
@@ -7,7 +8,12 @@ import type { UserRole } from "@/shared/constants/roles"
  * about *whether* the modal shows (that's the gate's job, driven by auth flags +
  * the sessionStorage dismiss flag).
  *
- * In-memory only: reopening onboarding (next login) always starts clean.
+ * PROGRESS SURVIVES A RELOAD. Answers were always kept on the server, but a
+ * reload restarted the modal at step 1 and the player tapped Continue through
+ * every step again. So the step, branch and role are persisted in
+ * localStorage under ONBOARDING_PROGRESS_KEY, stamped with the user id — a
+ * different account on the same device starts fresh — and cleared on finish
+ * and on dismiss. Drafts stay in memory: the server already has the answers.
  */
 
 // Session flag that keeps a "Skip for now" from re-opening onboarding within the
@@ -24,31 +30,106 @@ export type OnboardingStepId =
 
 export type OnboardingBranch = "player" | "other"
 
-// The player branch is the full 5-step flow; every other role does identity then
-// finishes (the rest of their flow comes in a later stage).
-const PLAYER_FLOW: OnboardingStepId[] = [
-  "role",
+// The player branch is the full flow; every other role does identity then
+// finishes. The ROLE step is only there for an account whose role is not yet
+// confirmed (`is_role_confirmed === false`: Google sign-in). Email sign-up
+// asks the role on the form and the backend confirms it, so asking again was
+// the same question twice.
+const PLAYER_STEPS: OnboardingStepId[] = [
   "identity",
   "sports",
   "details",
   "preview",
   "success",
 ]
-const OTHER_FLOW: OnboardingStepId[] = ["role", "identity", "success"]
+const OTHER_STEPS: OnboardingStepId[] = ["identity", "success"]
 
 const branchForRole = (role: UserRole | null): OnboardingBranch =>
   role === "player" ? "player" : "other"
 
-export const flowForBranch = (branch: OnboardingBranch): OnboardingStepId[] =>
-  branch === "player" ? PLAYER_FLOW : OTHER_FLOW
+export const flowForBranch = (
+  branch: OnboardingBranch,
+  includeRole = true,
+): OnboardingStepId[] => {
+  const steps = branch === "player" ? PLAYER_STEPS : OTHER_STEPS
+  return includeRole ? ["role", ...steps] : steps
+}
+
+export const ONBOARDING_PROGRESS_KEY = "goatza:onboarding:progress"
+
+/** What is kept across a reload. One account's, never anybody else's. */
+export type SavedOnboardingProgress = {
+  userId: string
+  stepIndex: number
+  branch: OnboardingBranch
+  role: UserRole | null
+  includeRole: boolean
+}
+
+/**
+ * localStorage, every access in try/catch: Safari's private mode and a full
+ * quota both throw, and losing the saved step is fine where a crash is not.
+ * Null on the server, where there is no storage at all.
+ */
+const safeLocalStorage: StateStorage = {
+  getItem: (name) => {
+    try {
+      return typeof window === "undefined" ? null : window.localStorage.getItem(name)
+    } catch {
+      return null
+    }
+  },
+  setItem: (name, value) => {
+    try {
+      if (typeof window !== "undefined") window.localStorage.setItem(name, value)
+    } catch {
+      // Nothing to do: progress just won't survive a reload.
+    }
+  },
+  removeItem: (name) => {
+    try {
+      if (typeof window !== "undefined") window.localStorage.removeItem(name)
+    } catch {
+      // As above.
+    }
+  },
+}
+
+/**
+ * Where a saved step lands in the flow the user has NOW. By step id first:
+ * the role step may have been answered since (its flow is one longer), and
+ * "identity" is still "identity". Else the index, clamped to the flow.
+ */
+export const resumeIndex = (
+  saved: SavedOnboardingProgress,
+  flow: OnboardingStepId[],
+): number => {
+  const savedFlow = flowForBranch(saved.branch, saved.includeRole)
+  const savedStep = savedFlow[Math.max(0, Math.min(saved.stepIndex, savedFlow.length - 1))]
+  const byId = flow.indexOf(savedStep)
+  if (byId >= 0) return byId
+  return Math.max(0, Math.min(saved.stepIndex, flow.length - 1))
+}
 
 type StepDrafts = Record<string, unknown>
+
+export type StartOptions = {
+  /** The account's id: progress is saved for, and resumed by, this user only. */
+  userId?: string | null
+  /** `user.is_role_confirmed`. True skips the role step. */
+  roleConfirmed?: boolean
+}
 
 type OnboardingState = {
   active: boolean
   stepIndex: number
   role: UserRole | null
   branch: OnboardingBranch
+  /** False when the role is already confirmed: the flow starts at identity. */
+  includeRole: boolean
+  userId: string | null
+  /** The persisted progress (the only persisted field). */
+  saved: SavedOnboardingProgress | null
   drafts: Partial<Record<OnboardingStepId, StepDrafts>>
   dismissed: boolean
   // True while a nested editor (e.g. the photo cropper) is open over a step, so the
@@ -60,7 +141,7 @@ type OnboardingState = {
   currentStep: () => OnboardingStepId
 
   // Flow control
-  start: (initialRole: UserRole | null) => void
+  start: (initialRole: UserRole | null, options?: StartOptions) => void
   setRole: (role: UserRole) => void
   next: () => void
   back: () => void
@@ -80,108 +161,194 @@ type OnboardingState = {
   // Full reset for a genuine auth transition (login / signup-verify / google /
   // logout): clears drafts + lifecycle AND the sessionStorage skip flag, so the
   // next login re-evaluates onboarding. NOT called on page-refresh bootstrap, so a
-  // "Skip for now" still survives a refresh within the same session.
+  // "Skip for now" still survives a refresh within the same session. The saved
+  // progress is left alone: it is stamped with its user id, so the next
+  // account cannot pick it up, and the same one resumes where it was.
   resetSession: () => void
 
   reset: () => void
 }
 
-export const useOnboardingStore = create<OnboardingState>((set, get) => ({
-  active: false,
-  stepIndex: 0,
-  role: null,
-  branch: "other",
-  drafts: {},
-  dismissed: false,
-  nestedOpen: false,
+type Progress = Pick<OnboardingState, "stepIndex" | "branch" | "role" | "includeRole" | "userId">
 
-  steps: () => flowForBranch(get().branch),
-  currentStep: () => {
-    const { stepIndex } = get()
-    const steps = flowForBranch(get().branch)
-    return steps[Math.min(stepIndex, steps.length - 1)]
-  },
+/** The saved progress for a state, or null when there is no user to save it for. */
+const snapshot = (state: Progress): SavedOnboardingProgress | null =>
+  state.userId
+    ? {
+        userId: state.userId,
+        stepIndex: state.stepIndex,
+        branch: state.branch,
+        role: state.role,
+        includeRole: state.includeRole,
+      }
+    : null
 
-  start: (initialRole) =>
-    set({
-      active: true,
-      stepIndex: 0,
-      role: initialRole,
-      branch: branchForRole(initialRole),
-      drafts: {},
-    }),
-
-  // Changing the role at step 1 can flip the branch (player ↔ other), which
-  // resizes the flow. We stay on step 1 (index 0) so that's always safe.
-  setRole: (role) =>
-    set({
-      role,
-      branch: branchForRole(role),
-    }),
-
-  next: () =>
-    set((state) => {
-      const steps = flowForBranch(state.branch)
-      return { stepIndex: Math.min(state.stepIndex + 1, steps.length - 1) }
-    }),
-
-  back: () =>
-    set((state) => ({ stepIndex: Math.max(state.stepIndex - 1, 0) })),
-
-  goTo: (index) =>
-    set((state) => {
-      const steps = flowForBranch(state.branch)
-      return { stepIndex: Math.max(0, Math.min(index, steps.length - 1)) }
-    }),
-
-  setDraft: (step, values) =>
-    set((state) => ({
-      drafts: {
-        ...state.drafts,
-        [step]: { ...(state.drafts[step] ?? {}), ...values },
-      },
-    })),
-
-  setNestedOpen: (open) => set({ nestedOpen: open }),
-
-  // Explicit end of the flow (Success "Go to your feed"). Tears the modal down
-  // without touching the sessionStorage dismiss flag.
-  finish: () => set({ active: false, nestedOpen: false }),
-
-  hydrateDismissed: () => {
-    if (typeof window === "undefined") return
-    const flag = window.sessionStorage.getItem(ONBOARDING_DISMISSED_KEY)
-    set({ dismissed: flag === "1" })
-  },
-
-  dismiss: () => {
-    if (typeof window !== "undefined") {
-      window.sessionStorage.setItem(ONBOARDING_DISMISSED_KEY, "1")
-    }
-    set({ active: false, dismissed: true })
-  },
-
-  resetSession: () => {
-    if (typeof window !== "undefined") {
-      window.sessionStorage.removeItem(ONBOARDING_DISMISSED_KEY)
-    }
-    set({
+export const useOnboardingStore = create<OnboardingState>()(
+  persist(
+    (set, get) => ({
       active: false,
+      stepIndex: 0,
+      role: null,
+      branch: "other",
+      includeRole: true,
+      userId: null,
+      saved: null,
+      drafts: {},
       dismissed: false,
       nestedOpen: false,
-      stepIndex: 0,
-      role: null,
-      branch: "other",
-      drafts: {},
-    })
-  },
 
-  reset: () =>
-    set({
-      active: false,
-      stepIndex: 0,
-      role: null,
-      branch: "other",
-      drafts: {},
+      steps: () => flowForBranch(get().branch, get().includeRole),
+      currentStep: () => {
+        const { stepIndex } = get()
+        const steps = flowForBranch(get().branch, get().includeRole)
+        return steps[Math.min(stepIndex, steps.length - 1)]
+      },
+
+      start: (initialRole, options = {}) => {
+        const userId = options.userId ?? null
+        const includeRole = !options.roleConfirmed
+        const saved = get().saved
+        const mine = saved && userId && saved.userId === userId ? saved : null
+
+        // A confirmed role is the SERVER's answer and picks the branch; an
+        // unconfirmed one may have been picked on the role step before the
+        // reload, which only the saved progress knows.
+        const role = includeRole ? (mine?.role ?? initialRole) : initialRole
+        const branch = branchForRole(role)
+        const flow = flowForBranch(branch, includeRole)
+        const stepIndex = mine ? resumeIndex(mine, flow) : 0
+
+        const progress = { stepIndex, branch, role, includeRole, userId }
+        set({ active: true, drafts: {}, ...progress, saved: snapshot(progress) })
+      },
+
+      // Changing the role at step 1 can flip the branch (player ↔ other), which
+      // resizes the flow. We stay on step 1 (index 0) so that's always safe.
+      setRole: (role) =>
+        set((state) => {
+          const progress = { ...state, role, branch: branchForRole(role) }
+          return { role, branch: progress.branch, saved: snapshot(progress) }
+        }),
+
+      next: () =>
+        set((state) => {
+          const steps = flowForBranch(state.branch, state.includeRole)
+          const stepIndex = Math.min(state.stepIndex + 1, steps.length - 1)
+          return { stepIndex, saved: snapshot({ ...state, stepIndex }) }
+        }),
+
+      back: () =>
+        set((state) => {
+          const stepIndex = Math.max(state.stepIndex - 1, 0)
+          return { stepIndex, saved: snapshot({ ...state, stepIndex }) }
+        }),
+
+      goTo: (index) =>
+        set((state) => {
+          const steps = flowForBranch(state.branch, state.includeRole)
+          const stepIndex = Math.max(0, Math.min(index, steps.length - 1))
+          return { stepIndex, saved: snapshot({ ...state, stepIndex }) }
+        }),
+
+      setDraft: (step, values) =>
+        set((state) => ({
+          drafts: {
+            ...state.drafts,
+            [step]: { ...(state.drafts[step] ?? {}), ...values },
+          },
+        })),
+
+      setNestedOpen: (open) => set({ nestedOpen: open }),
+
+      // Explicit end of the flow (Success "Go to your feed"). Tears the modal down
+      // without touching the sessionStorage dismiss flag. Done: nothing to resume.
+      finish: () => set({ active: false, nestedOpen: false, saved: null }),
+
+      hydrateDismissed: () => {
+        if (typeof window === "undefined") return
+        let flag: string | null = null
+        try {
+          flag = window.sessionStorage.getItem(ONBOARDING_DISMISSED_KEY)
+        } catch {
+          flag = null
+        }
+        set({ dismissed: flag === "1" })
+      },
+
+      // "Skip for now" forgets the saved step too: a later open starts at the
+      // top rather than mid-flow on a screen the player walked away from.
+      dismiss: () => {
+        try {
+          if (typeof window !== "undefined") {
+            window.sessionStorage.setItem(ONBOARDING_DISMISSED_KEY, "1")
+          }
+        } catch {
+          // The skip still holds for this page; it just won't survive a reload.
+        }
+        set({ active: false, dismissed: true, saved: null })
+      },
+
+      resetSession: () => {
+        try {
+          if (typeof window !== "undefined") {
+            window.sessionStorage.removeItem(ONBOARDING_DISMISSED_KEY)
+          }
+        } catch {
+          // Nothing stored to clear.
+        }
+        set({
+          active: false,
+          dismissed: false,
+          nestedOpen: false,
+          stepIndex: 0,
+          role: null,
+          branch: "other",
+          includeRole: true,
+          userId: null,
+          drafts: {},
+        })
+      },
+
+      reset: () =>
+        set({
+          active: false,
+          stepIndex: 0,
+          role: null,
+          branch: "other",
+          includeRole: true,
+          userId: null,
+          drafts: {},
+        }),
     }),
-}))
+    {
+      name: ONBOARDING_PROGRESS_KEY,
+      version: 1,
+      storage: createJSONStorage(() => safeLocalStorage),
+      // ONLY the saved progress. Everything else is this page's state.
+      partialize: (state) => ({ saved: state.saved }),
+      merge: (persisted, current) => ({
+        ...current,
+        saved: readSaved((persisted as { saved?: unknown } | undefined)?.saved),
+      }),
+    },
+  ),
+)
+
+const BRANCHES: OnboardingBranch[] = ["player", "other"]
+
+/** A stored blob, checked field by field: anything malformed is no progress. */
+function readSaved(value: unknown): SavedOnboardingProgress | null {
+  if (!value || typeof value !== "object") return null
+  const v = value as Record<string, unknown>
+  if (typeof v.userId !== "string" || !v.userId) return null
+  if (typeof v.stepIndex !== "number" || !Number.isInteger(v.stepIndex) || v.stepIndex < 0) return null
+  if (!BRANCHES.includes(v.branch as OnboardingBranch)) return null
+  if (typeof v.includeRole !== "boolean") return null
+  return {
+    userId: v.userId,
+    stepIndex: v.stepIndex,
+    branch: v.branch as OnboardingBranch,
+    role: typeof v.role === "string" ? (v.role as UserRole) : null,
+    includeRole: v.includeRole,
+  }
+}

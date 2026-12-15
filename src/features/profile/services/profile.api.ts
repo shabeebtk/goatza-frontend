@@ -82,6 +82,15 @@ export type LocationPayload = {
 export type UserProfile = {
   id: string
   username: string
+  /**
+   * Whether /matches/summary/<username> and /training/summary/<username>
+   * would answer 200 for this viewer — the server asks the same rule the two
+   * endpoints use. Only on `/user/<username>/details`; absent on the own
+   * `/user/details` payload and on an older backend, where the sections fall
+   * back to asking (a 404 there is "nothing to show", never retried).
+   */
+  match_summary_visible?: boolean
+  training_summary_visible?: boolean
   /** On a paid plan. Absent on an older cached payload, which is no. */
   is_pro?: boolean
   /** Absent on the public payload — never sent to a logged-out visitor. */

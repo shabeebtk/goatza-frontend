@@ -39,7 +39,10 @@ export const MATCH_TYPES = [
 
 export type MatchType = (typeof MATCH_TYPES)[number]
 
-export const DEFAULT_MATCH_TYPE: MatchType = "other"
+// "friendly", like the backend's model default: most matches a young player
+// logs are friendlies, and a diary full of "Other" says nothing. The "last
+// match type" hint still takes over once the player has logged one.
+export const DEFAULT_MATCH_TYPE: MatchType = "friendly"
 
 export const MATCH_RESULTS = ["win", "loss", "draw", "na"] as const
 

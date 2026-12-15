@@ -12,7 +12,7 @@
  * row is outlined and carries the timer for a timed measure.
  */
 
-import { Fragment, useState } from "react"
+import { Fragment, useState, type FocusEvent } from "react"
 import { Icon } from "@iconify/react"
 
 import { useToast } from "@/shared/components/ui/Toast/Toast"
@@ -61,6 +61,7 @@ export default function LiveExerciseCard({
     const { show } = useToast()
     const updateValues = useLiveSessionStore((s) => s.updateValues)
     const toggleDone = useLiveSessionStore((s) => s.toggleDone)
+    const autoTick = useLiveSessionStore((s) => s.autoTick)
     const addSet = useLiveSessionStore((s) => s.addSet)
     const removeSet = useLiveSessionStore((s) => s.removeSet)
     const startTimer = useLiveSessionStore((s) => s.startTimer)
@@ -84,6 +85,22 @@ export default function LiveExerciseCard({
             show({ title: `Enter ${COLUMN_LABEL[result.field].toLowerCase()} first`, variant: "info" })
         }
         if (asking === set.key) setAsking(null)
+    }
+
+    /**
+     * Leaving a field with a value in it ticks the set, quietly (no rest
+     * timer). Not while focus moves to another field or button OF THE SAME
+     * SET — weight → reps, or the ✓ itself — or the set would tick half-typed.
+     * Reads the set back from the store: the value was committed on change,
+     * after this render's `set` was taken.
+     */
+    const leaveField = (set: LiveSet, event: FocusEvent<HTMLElement>) => {
+        const next = event.relatedTarget as HTMLElement | null
+        if (next?.closest("[data-live-set]")?.getAttribute("data-live-set") === set.key) return
+        const fresh = useLiveSessionStore.getState().session?.exercises
+            .find((row) => row.key === exercise.key)?.sets.find((row) => row.key === set.key)
+        if (!fresh || fresh.done) return
+        autoTick(set.key, { previous: previousFor(exercise, fresh, last), required: spec.required })
     }
 
     const copyPrevious = (set: LiveSet, previous: LoggedSet) => {
@@ -184,6 +201,7 @@ export default function LiveExerciseCard({
                             <Fragment key={set.key}>
                                 <tr
                                     id={liveRowId(set.key)}
+                                    data-live-set={set.key}
                                     className={styles.row}
                                     data-done={set.done ? "" : undefined}
                                     data-next={isNext ? "" : undefined}
@@ -227,6 +245,7 @@ export default function LiveExerciseCard({
                                                     label={`Set ${label} ${COLUMN_LABEL[field]}`}
                                                     done={set.done}
                                                     onCommit={(value) => updateValues(set.key, { [field]: value })}
+                                                    onLeave={(event) => leaveField(set, event)}
                                                 />
                                             </td>
                                         )
@@ -236,7 +255,13 @@ export default function LiveExerciseCard({
                                             type="button"
                                             className={styles.checkBtn}
                                             aria-pressed={set.done}
-                                            aria-label={set.done ? `Set ${label} done. Untick` : `Tick set ${label}`}
+                                            aria-label={
+                                                set.done && set.autoTicked
+                                                    ? `Set ${label} saved. Confirm`
+                                                    : set.done
+                                                      ? `Set ${label} done. Untick`
+                                                      : `Tick set ${label}`
+                                            }
                                             onClick={() => tick(set)}
                                         >
                                             <Icon icon={set.done ? "mdi:check-bold" : "mdi:check"} width={20} height={20} aria-hidden="true" />
@@ -271,7 +296,7 @@ export default function LiveExerciseCard({
                                     </tr>
                                 )}
                                 {asking === set.key && spec.askAfter && !set.done && (
-                                    <tr className={styles.menuRow}>
+                                    <tr className={styles.menuRow} data-live-set={set.key}>
                                         <td colSpan={spec.columns.length + 3}>
                                             <div className={styles.ask}>
                                                 <label htmlFor={`${inputId(set.key, spec.askAfter)}-ask`} className={styles.askLabel}>
@@ -291,6 +316,7 @@ export default function LiveExerciseCard({
                                                     onKeyDown={(event) => {
                                                         if (event.key === "Enter") tick(set)
                                                     }}
+                                                    onBlur={(event) => leaveField(set, event)}
                                                 />
                                                 <button type="button" className={styles.timerPrimary} onClick={() => tick(set)}>
                                                     Done

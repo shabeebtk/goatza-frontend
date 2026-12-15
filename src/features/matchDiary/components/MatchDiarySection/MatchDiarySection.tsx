@@ -124,11 +124,18 @@ export type MatchDiarySectionProps = {
     username: string
     /** The logged-in person is this profile. */
     isOwn: boolean
+    /**
+     * The profile payload's `match_summary_visible`. False skips the request
+     * (it would only 404); undefined — an older backend, or the own profile's
+     * payload — asks as before.
+     */
+    visible?: boolean
 }
 
 export default function MatchDiarySection({
     username,
     isOwn,
+    visible,
 }: MatchDiarySectionProps) {
     const publicProfile = usePublicProfile()
     const role = useAuthStore((s) => s.user?.role)
@@ -152,8 +159,9 @@ export default function MatchDiarySection({
         username,
         year ? { year } : {},
         // Never fired for a logged-out visitor: the endpoint is authenticated,
-        // and there is no diary slice in the public profile bundle.
-        { enabled: !publicProfile }
+        // and there is no diary slice in the public profile bundle. Nor when
+        // the profile already said the summary is hidden from this viewer.
+        { enabled: !publicProfile && visible !== false }
     )
 
     /**

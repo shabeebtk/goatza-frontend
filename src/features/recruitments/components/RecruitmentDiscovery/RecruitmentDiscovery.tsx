@@ -19,7 +19,12 @@ import {
   type DiscoveryFilters,
 } from "../../filterOptions"
 import { isRecruitmentType } from "../../recruitmentCopy"
-import { MISSING_FIELD_META, profileFieldHref } from "../../matchContext"
+import {
+  MISSING_FIELD_META,
+  NO_ELIGIBLE_TRIALS_SUBTITLE,
+  allIneligible,
+  profileFieldHref,
+} from "../../matchContext"
 import RecruitmentCard from "../RecruitmentCard/RecruitmentCard"
 import RecruitmentCardSkeleton from "../RecruitmentCard/RecruitmentCardSkeleton"
 import RecruitmentFilters from "./RecruitmentFilters"
@@ -322,7 +327,13 @@ export default function RecruitmentDiscovery() {
           <PromotedTrialsRail items={discover.promoted} />
           <RecruitmentRail
             title="Recommended for you"
-            subtitle="Your best matches right now"
+            // The rows stay (the server ranks down, never hides); only the
+            // promise above them changes when none of them is attendable.
+            subtitle={
+              allIneligible(discover.recommended)
+                ? NO_ELIGIBLE_TRIALS_SUBTITLE
+                : "Your best matches right now"
+            }
             icon="mdi:star-four-points-outline"
             items={discover.recommended}
             // Its own page, not railHref({}) — with no filter to apply that

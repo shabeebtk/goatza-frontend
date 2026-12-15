@@ -37,15 +37,10 @@ export type AccountDeleteConfirmResponse = {
 // ── OTP shape ────────────────────────────────────────────────
 
 /**
- * Matches the OTP inputs on the auth surface (AuthCard, ForgotPasswordCard) so
- * a code field looks and validates the same wherever it appears.
- *
- * The backend currently mails a 4-digit code (utils/otp_validation.py), so the
- * upper bound is slack rather than a second source of truth — a code the
- * server issues can never be rejected here.
+ * A code account confirms with the app's one OTP shape: exactly six digits, as
+ * a string (features/auth/otp.ts, matching the backend's OTP_LENGTH).
  */
-export const OTP_MIN_LENGTH = 4
-export const OTP_MAX_LENGTH = 8
+export { OTP_LENGTH, otpCodeField } from "@/features/auth/otp"
 
 // ── API calls ────────────────────────────────────────────────
 

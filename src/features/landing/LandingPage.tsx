@@ -13,7 +13,6 @@ import { LOGO_URL } from "@/constants";
 import { COMPANY_PAGES } from "@/shared/constants/companyPages";
 import useTilt from "@/shared/hooks/useTilt";
 import useScrollReveal from "@/shared/hooks/useScrollReveal";
-import useCounter from "@/shared/hooks/useCounter";
 import useSmoothScroll from "./hooks/useSmoothScroll";
 import LandingImage from "./components/LandingImage";
 import AppSection from "./components/AppSection";
@@ -119,8 +118,6 @@ function Header({ scrolled }: { scrolled: boolean }) {
 // ── Hero — full-bleed cinematic photo ────────────────────────────
 function HeroSection() {
   const parallaxRef = useRef<HTMLDivElement>(null);
-  const statsRef = useRef<HTMLDivElement>(null);
-  const [statsVisible, setStatsVisible] = useState(false);
 
   // Parallax — rAF-throttled, passive, transform-only.
   useEffect(() => {
@@ -142,27 +139,6 @@ function HeroSection() {
       if (raf) cancelAnimationFrame(raf);
     };
   }, []);
-
-  // Trigger stat counters when they scroll into view.
-  useEffect(() => {
-    const el = statsRef.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setStatsVisible(true);
-          obs.disconnect();
-        }
-      },
-      { threshold: 0.5 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-
-  const count1 = useCounter(100, 1000, statsVisible);
-  const count2 = useCounter(10, 800, statsVisible);
-  const count3 = useCounter(10, 700, statsVisible);
 
   return (
     <section className={styles.hero} aria-label="Hero">
@@ -230,22 +206,10 @@ function HeroSection() {
             */}
           </div>
 
-          <div ref={statsRef} className={styles.heroStats} role="list" aria-label="Platform stats">
-            <div className={styles.heroStat} role="listitem">
-              <div className={styles.heroStatNum}>{count1.toLocaleString()}+</div>
-              <div className={styles.heroStatLabel}>Players</div>
-            </div>
-            <div className={styles.heroStatDivider} aria-hidden="true" />
-            <div className={styles.heroStat} role="listitem">
-              <div className={styles.heroStatNum}>{count2}+</div>
-              <div className={styles.heroStatLabel}>Clubs &amp; Academies</div>
-            </div>
-            <div className={styles.heroStatDivider} aria-hidden="true" />
-            <div className={styles.heroStat} role="listitem">
-              <div className={styles.heroStatNum}>{count3}+</div>
-              <div className={styles.heroStatLabel}>Open Trials</div>
-            </div>
-          </div>
+          {/* No stats row. It counted up to "100+ players · 10+ clubs ·
+              10+ trials" — numbers nobody measured, on the first screen a
+              club or a parent judges us by. Bring one back only with real
+              figures from the API. */}
         </div>
       </div>
 
