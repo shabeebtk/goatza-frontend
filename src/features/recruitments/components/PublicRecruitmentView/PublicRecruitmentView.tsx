@@ -66,6 +66,7 @@ import {
   isMultiPlace,
   liveSessions,
   nearestCentreLine,
+  trialLocationLine,
 } from "../../sessionDisplay"
 import {
   APPLY_METHOD_LABEL,
@@ -510,7 +511,7 @@ export default function PublicRecruitmentView({
             <div className={styles.kvRow}>
               <span className={styles.k}>Location</span>
               <span className={styles.v}>
-                {[r.location_name, locationLine, r.country_code].filter(Boolean).join(", ")}
+                {trialLocationLine(r)}
               </span>
             </div>
           )}

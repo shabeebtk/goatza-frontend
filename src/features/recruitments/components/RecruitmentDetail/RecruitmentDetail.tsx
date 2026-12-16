@@ -84,6 +84,7 @@ import {
   isMultiPlace,
   liveSessions,
   nearestCentreLine,
+  trialLocationLine,
 } from "../../sessionDisplay"
 import TrialDatesList from "../TrialDatesList/TrialDatesList"
 import AnnouncementList from "../AnnouncementList/AnnouncementList"
@@ -870,7 +871,7 @@ export default function RecruitmentDetail({
           <div className={styles.kvRow}>
             <span className={styles.k}>Location</span>
             <span className={styles.v}>
-              {[r.location_name, r.city, r.country_code].filter(Boolean).join(", ")}
+              {trialLocationLine(r)}
             </span>
           </div>
         )}

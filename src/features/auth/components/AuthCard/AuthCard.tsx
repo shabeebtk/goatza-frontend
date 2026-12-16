@@ -14,6 +14,7 @@ import { USER_ROLES } from "@/shared/constants/roles"
 import RoleDropdown from "../RoleDropdown/RoleDropdown"
 import styles from "./AuthCard.module.css"
 import { getGoogleLoginUrl } from "../../services/auth.api"
+import { OTP_INPUT_PROPS, OTP_LENGTH, otpCodeField } from "../../otp"
 import {
     postAuthPath,
     rememberOAuthNext,
@@ -33,6 +34,7 @@ import {
 } from "../../services/ageGate"
 import ParentDetailsStep from "@/features/guardian/components/ParentDetailsStep/ParentDetailsStep"
 import { useGuardianStore } from "@/features/guardian/store/guardian.store"
+import { isRateLimited, rateLimitMessage } from "@/core/api/rateLimit"
 
 
 // ── Zod schemas ──────────────────────────────────────────────
@@ -66,12 +68,9 @@ const signUpSchema = z.object({
     }),
 })
 
+// Exactly six digits — features/auth/otp.ts, shared with every code field.
 const otpSchema = z.object({
-    otp: z
-        .string()
-        .min(4, "Enter the OTP")
-        .max(8, "OTP too long")
-        .regex(/^\d+$/, "OTP must be numeric"),
+    otp: otpCodeField(),
 })
 
 type SignInFields = z.infer<typeof signInSchema>
@@ -94,6 +93,9 @@ const RESEND_COOLDOWN_SECONDS = 30
 
 /** Extract a human-readable message from an Axios error or unknown throw */
 function extractErrorMessage(err: unknown): string {
+    const limited = rateLimitMessage(err)
+    if (limited) return limited
+
     if (err && typeof err === "object") {
         // Axios shape: err.response.data.message or .detail or .error
         const axiosErr = err as {
@@ -110,17 +112,12 @@ function extractErrorMessage(err: unknown): string {
     return "Something went wrong. Please try again."
 }
 
-/** True when the server refused because something is still cooling down. */
-function isRateLimited(err: unknown): boolean {
-    return (err as { response?: { status?: number } })?.response?.status === 429
-}
-
 /**
  * Seconds the server says are left, or null.
  *
- * Only the resend view sends `retry_after`; DRF's own throttle 429 carries a
- * `Retry-After` header and no body field, which is why the caller falls back to
- * the full window rather than treating null as "no wait".
+ * Both 429s the resend can answer carry `retry_after`: the view's own cooldown
+ * and the throttle's. Null is a body that did not arrive whole, and the caller
+ * falls back to the full window rather than treating it as "no wait".
  */
 function retryAfterSeconds(err: unknown): number | null {
     const value = (
@@ -545,17 +542,14 @@ function AuthCard() {
 
                     <p className={styles.authCardTitle}>Verify Email</p>
                     <p className={styles.authCardSubtitle}>
-                        We sent a code to <strong>{pendingEmail}</strong>. Enter it below.
+                        We sent a {OTP_LENGTH}-digit code to <strong>{pendingEmail}</strong>. Enter it below.
                     </p>
 
                     <form onSubmit={handleOtp} className={styles.authForm} noValidate>
                         <Input
                             label="One-time password"
-                            placeholder="Enter OTP"
-                            type="text"
-                            inputMode="numeric"
-                            autoComplete="one-time-code"
-                            maxLength={8}
+                            placeholder={`${OTP_LENGTH}-digit code`}
+                            {...OTP_INPUT_PROPS}
                             leftIcon={<Icon icon="mdi:shield-key-outline" width={18} height={18} />}
                             {...otpForm.register("otp")}
                             error={otpForm.formState.errors.otp?.message}

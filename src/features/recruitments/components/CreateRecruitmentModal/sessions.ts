@@ -382,7 +382,9 @@ export function firstSession(drafts: SessionDraft[]): SessionDraft | null {
 function formatSessionDay(draft: SessionDraft): string {
     const parsed = parseLocalInput(draft.date)
     if (!parsed) return draft.date
-    return parsed.toLocaleDateString(undefined, {
+    // A fixed locale, like every other date in the app: `undefined` is the
+    // phone's own, and a US-English one wrote "Jun 15, 2030".
+    return parsed.toLocaleDateString("en-IN", {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -448,7 +450,7 @@ export function buildSessionsPayload(
  * venue anybody can type collides with it: every inheriting row shares this
  * key, which is what keeps two of them on one date and time a duplicate.
  */
-const INHERITS_TRIAL_VENUE = " inherits"
+const INHERITS_TRIAL_VENUE = "\u0000inherits"
 
 /**
  * Where a row is held, as a comparable key. Mirrors `_session_venue_key` on

@@ -8,6 +8,7 @@ import OnboardingGate from "@/features/onboarding/components/OnboardingGate"
 import LegalConsentGate from "@/features/legal/components/LegalConsentGate"
 import GuardianGate from "@/features/guardian/components/GuardianGate"
 import UpgradeSheetGate from "@/features/plans/components/UpgradeSheet/UpgradeSheetGate"
+import PageLoader from "@/shared/components/ui/PageLoader/PageLoader"
 import BoostSheetGate from "@/features/boosts/components/BoostSheet/BoostSheetGate"
 
 export default function AuthGuard({
@@ -15,7 +16,7 @@ export default function AuthGuard({
 }: {
   children: React.ReactNode
 }) {
-  const { isAuthenticated, isLoading, authExitReason } = useAuthStore()
+  const { isAuthenticated, isLoading, isReconnecting, authExitReason } = useAuthStore()
   const router = useRouter()
   const pathname = usePathname()
 
@@ -51,8 +52,9 @@ export default function AuthGuard({
     }
   }, [isAuthenticated, isLoading, authExitReason, pathname, router])
 
-  // prevent flicker
-  if (isLoading) return null
+  // prevent flicker. A long wait (the server is rate limiting this network)
+  // says so, because a blank page for up to a minute looks broken.
+  if (isLoading) return isReconnecting ? <PageLoader label="Reconnecting…" /> : null
 
   // prevent rendering protected content
   if (!isAuthenticated) return null

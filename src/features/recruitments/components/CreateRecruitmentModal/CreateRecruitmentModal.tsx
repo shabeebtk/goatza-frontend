@@ -1370,10 +1370,13 @@ function ContactsBuilder({ contacts, onChange, disabled, suggestions = [] }: {
                             className={styles.insertChip}
                             onClick={() => addSuggestion(sg)}
                             disabled={disabled}
-                            title="Add this saved contact"
+                            title={`Add ${sg.value}`}
                         >
                             <Icon icon={sg.contact_type === "phone" ? "mdi:phone-plus-outline" : "mdi:email-plus-outline"} width={13} height={13} />
-                            {sg.value}
+                            {/* Says what a tap does AND that players will see
+                                it: a bare number read as already added, or as
+                                the form leaking the account's own phone. */}
+                            {sg.contact_type === "phone" ? "Use my phone" : "Use my email"} · shown on the trial
                         </button>
                     ))}
                 </div>

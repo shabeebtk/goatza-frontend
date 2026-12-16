@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest"
 import dayjs from "dayjs"
 
-import { daysToDeadline, formatUrgency } from "./matchContext"
+import {
+  NO_ELIGIBLE_TRIALS_SUBTITLE,
+  allIneligible,
+  daysToDeadline,
+  formatUrgency,
+  isBestMatch,
+} from "./matchContext"
 
 /**
  * The invariant these exist to protect: a deadline that has passed must never
@@ -82,3 +88,55 @@ describe("formatUrgency", () => {
     }
   })
 })
+
+/**
+ * "Best match" is a promise: primary sport, the player's position AND a trial
+ * they can attend. It used to ignore eligibility, so an U-21 trial wore the
+ * badge on a 25-year-old's card.
+ */
+describe("isBestMatch", () => {
+  const best = { sport_match: "primary", position_match: true, is_eligible: true } as const
+
+  it("needs the primary sport, the position and eligibility", () => {
+    expect(isBestMatch(best)).toBe(true)
+  })
+
+  it("is never shown on a trial the player is not eligible for", () => {
+    expect(isBestMatch({ ...best, is_eligible: false })).toBe(false)
+  })
+
+  it("treats unknown eligibility as eligible (rank down, never hide)", () => {
+    const { is_eligible: _omit, ...noEligibility } = best
+    expect(isBestMatch(noEligibility as never)).toBe(true)
+  })
+
+  it("is false for another sport or a position mismatch", () => {
+    expect(isBestMatch({ ...best, sport_match: "other" })).toBe(false)
+    expect(isBestMatch({ ...best, position_match: null })).toBe(false)
+    expect(isBestMatch(undefined as never)).toBe(false)
+  })
+})
+
+describe("allIneligible", () => {
+  it("is true only when there are rows and every one is ineligible", () => {
+    expect(allIneligible([{ match: { is_eligible: false } as never }])).toBe(true)
+    expect(
+      allIneligible([
+        { match: { is_eligible: false } as never },
+        { match: { is_eligible: true } as never },
+      ]),
+    ).toBe(false)
+  })
+
+  it("an empty list or an unscored row is not 'all ineligible'", () => {
+    expect(allIneligible([])).toBe(false)
+    expect(allIneligible([{}])).toBe(false)
+  })
+
+  it("has one honest subtitle for that case", () => {
+    expect(NO_ELIGIBLE_TRIALS_SUBTITLE).toBe(
+      "No trials for your age group right now — other open trials",
+    )
+  })
+})
+

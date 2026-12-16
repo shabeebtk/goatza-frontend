@@ -99,6 +99,47 @@ interface LocationPickerProps {
    * search without a bias is merely less local, not broken.
    */
   bias?: PlaceBias | null
+  /**
+   * Where the suggestions open. "below" (the default) is what every form has
+   * always had. "auto" opens them UPWARD when the scrolling box the picker sits
+   * in (or the visible viewport, keyboard included) has too little room under
+   * the input and more above it — for a picker near the bottom of a sheet with
+   * a sticky footer, where a list opening down is clipped behind the footer.
+   */
+  placement?: "below" | "auto"
+}
+
+/** Roughly the open list's height: the list's own cap plus the attribution. */
+const DROPDOWN_ROOM = 300
+
+/** The nearest ancestor that scrolls, which is what clips an absolute list. */
+function scrollParent(node: HTMLElement | null): HTMLElement | null {
+  let el = node?.parentElement ?? null
+  while (el) {
+    const overflowY = getComputedStyle(el).overflowY
+    if (overflowY === "auto" || overflowY === "scroll") return el
+    el = el.parentElement
+  }
+  return null
+}
+
+/**
+ * Up when there isn't room for the list below the input but there is more
+ * above. The bottom edge is the lower of the clipping box and the visible
+ * viewport: on a phone the keyboard covers the box's real bottom.
+ */
+export function shouldOpenUp(input: HTMLElement): boolean {
+  const rect = input.getBoundingClientRect()
+  const parent = scrollParent(input)
+  const box = parent?.getBoundingClientRect()
+  const viewportBottom = window.visualViewport
+    ? window.visualViewport.offsetTop + window.visualViewport.height
+    : window.innerHeight
+  const bottom = Math.min(box?.bottom ?? viewportBottom, viewportBottom)
+  const top = Math.max(box?.top ?? 0, window.visualViewport?.offsetTop ?? 0)
+  const below = bottom - rect.bottom
+  const above = rect.top - top
+  return below < DROPDOWN_ROOM && above > below
 }
 
 // ── Component ─────────────────────────────────────────────────
@@ -112,6 +153,7 @@ export default function LocationPicker({
   error,
   inputId,
   bias,
+  placement = "below",
 }: LocationPickerProps) {
   const [query,   setQuery]   = useState("")
   const [results, setResults] = useState<PlaceSuggestion[]>([])
@@ -125,6 +167,9 @@ export default function LocationPicker({
   const containerRef = useRef<HTMLDivElement>(null)
   const inputRef     = useRef<HTMLInputElement>(null)
   const listRef      = useRef<HTMLUListElement>(null)
+  const dropdownRef  = useRef<HTMLDivElement>(null)
+  /** Only with placement="auto": decided each time the list opens. */
+  const [openUp, setOpenUp] = useState(false)
 
   /**
    * Which request the UI is currently showing. Only the newest sequence number
@@ -194,10 +239,19 @@ export default function LocationPicker({
   // Called optionally: jsdom does not implement scrollIntoView, and this is an
   // enhancement rather than a requirement — without it the list is still there,
   // still open and still selectable, just not scrolled to.
+  //
+  // With placement="auto" the direction is measured first, and the WHOLE
+  // dropdown (the Google attribution under the list included) is what is
+  // scrolled to, so nothing of it is left behind a sticky footer.
   useEffect(() => {
     if (!open || results.length === 0) return
+    if (placement === "auto") {
+      if (inputRef.current) setOpenUp(shouldOpenUp(inputRef.current))
+      dropdownRef.current?.scrollIntoView?.({ block: "nearest" })
+      return
+    }
     listRef.current?.scrollIntoView?.({ block: "nearest" })
-  }, [open, results.length])
+  }, [open, results.length, placement])
 
   // ── Debounced search ──────────────────────────────────────────
   const handleQueryChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -419,7 +473,7 @@ export default function LocationPicker({
 
       {/* ── Dropdown ── */}
       {open && results.length > 0 && (
-        <div className={styles.dropdown}>
+        <div ref={dropdownRef} className={`${styles.dropdown} ${openUp ? styles.dropdownUp : ""}`}>
           <ul
             ref={listRef}
             id={listId}
@@ -451,7 +505,7 @@ export default function LocationPicker({
 
       {/* Empty state */}
       {open && !busy && query.trim().length >= MIN_QUERY_LENGTH && results.length === 0 && !fetchError && (
-        <div className={styles.dropdownEmpty}>
+        <div className={`${styles.dropdownEmpty} ${openUp ? styles.dropdownUp : ""}`}>
           <Icon icon="mdi:map-search-outline" width={16} height={16} />
           No towns found for &ldquo;{query}&rdquo;. Try a nearby town.
         </div>

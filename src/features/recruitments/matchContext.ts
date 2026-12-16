@@ -121,3 +121,46 @@ export function profileFieldHref(field: string, username?: string | null): strin
   const anchor = MISSING_FIELD_META[field]?.anchor
   return anchor ? `${base}#${anchor}` : base
 }
+
+/**
+ * The fields the two eligibility questions below read. Structural, so this
+ * file stays free of the API module's types.
+ */
+type EligibilityMatch = {
+  is_eligible?: boolean | null
+  sport_match?: string | null
+  position_match?: boolean | null
+} | null | undefined
+
+/**
+ * "Best match": the viewer's main sport, an overlapping position, AND a trial
+ * they can actually attend. Without the last one a trial for players born
+ * 2009–2012 wore "Best match" for a player born 2007, right beside its own
+ * "Juniors only" badge. `!== false`, not `=== true`: a missing flag is
+ * "unknown", and the server's default for it is eligible.
+ */
+export function isBestMatch(match: EligibilityMatch): boolean {
+  return (
+    match?.sport_match === "primary" &&
+    match?.position_match === true &&
+    match?.is_eligible !== false
+  )
+}
+
+/**
+ * Every row is ranked down as ineligible, and there is at least one row. The
+ * server's rule is "rank down, never hide", so the rows stay; only the words
+ * above them change, because "your best matches" over a list of trials the
+ * player can't attend is a promise the list breaks.
+ */
+export function allIneligible(
+  items: ReadonlyArray<{ match?: EligibilityMatch }>,
+): boolean {
+  return (
+    items.length > 0 && items.every((item) => item.match?.is_eligible === false)
+  )
+}
+
+/** The honest subtitle for that case — one string, shared by the rail and the page. */
+export const NO_ELIGIBLE_TRIALS_SUBTITLE =
+  "No trials for your age group right now — other open trials"

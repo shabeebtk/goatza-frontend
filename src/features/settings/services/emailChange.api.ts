@@ -51,13 +51,12 @@ export type EmailChangeErrorCode =
 // ── OTP shape ────────────────────────────────────────────────
 
 /**
- * Matches the OTP inputs everywhere else (AuthCard, ForgotPasswordCard,
- * DeleteAccountModal) so a code field validates the same wherever it appears.
- * The backend mails a 4-digit code today (utils/otp_validation.py); the upper
- * bound is slack, not a second source of truth.
+ * The code mailed to the new address is the app's one OTP shape: exactly six
+ * digits, as a string (features/auth/otp.ts, matching the backend's
+ * OTP_LENGTH). Re-exported here so the settings screens keep importing their
+ * shapes from their own service.
  */
-export const OTP_MIN_LENGTH = 4
-export const OTP_MAX_LENGTH = 8
+export { OTP_LENGTH, otpCodeField } from "@/features/auth/otp"
 
 // ── API calls ────────────────────────────────────────────────
 

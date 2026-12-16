@@ -538,3 +538,53 @@ describe("ending", () => {
     expect(session().name).toHaveLength(80)
   })
 })
+
+describe("auto-tick (typed but not ticked)", () => {
+  const start = () => {
+    const a = liveExercise("a", [row("", { values: { ...emptySetValues(), reps: 10 } }), row()], { restSeconds: 90 })
+    useLiveSessionStore.setState({ session: liveSession([a], { current: { exerciseKey: "a", setKey: a.sets[0].key } }) })
+    return { a }
+  }
+
+  it("ticks the set and moves the pointer, but starts no rest", () => {
+    const { a } = start()
+
+    expect(store().autoTick(a.sets[0].key)).toBe(true)
+
+    const s = session()
+    expect(s.exercises[0].sets[0]).toMatchObject({ done: true, autoTicked: true })
+    expect(s.current).toEqual({ exerciseKey: "a", setKey: a.sets[1].key })
+    expect(s.rest).toBeNull()
+  })
+
+  it("does nothing to an empty set", () => {
+    const { a } = start()
+
+    expect(store().autoTick(a.sets[1].key)).toBe(false)
+    expect(session().exercises[0].sets[1].done).toBe(false)
+  })
+
+  it("the ✓ on an auto-ticked set confirms it and starts the rest, never un-ticks", () => {
+    // iOS Safari: tapping ✓ blurs the field first, which auto-ticks, and the
+    // tap then lands on an already-done set. Un-ticking there would undo it.
+    const { a } = start()
+    store().autoTick(a.sets[0].key)
+
+    expect(store().toggleDone(a.sets[0].key)).toEqual({ ok: true })
+
+    const tickedRow = session().exercises[0].sets[0]
+    expect(tickedRow.done).toBe(true)
+    expect(tickedRow.autoTicked).toBe(false)
+    expect(session().rest).toEqual({ endsAt: NOW + 90_000, total: 90 })
+  })
+
+  it("clearing what was typed un-ticks it", () => {
+    const { a } = start()
+    store().autoTick(a.sets[0].key)
+
+    store().updateValues(a.sets[0].key, { reps: null })
+
+    expect(session().exercises[0].sets[0].done).toBe(false)
+  })
+})
+

@@ -194,3 +194,23 @@
 .actionFull button {
   width: 100%;
 }
+
+/* The preview's Follow / Message / More are pictures of buttons, not buttons:
+   muted and pointer-less so a tap is never "nothing happened". */
+.actionsPreview {
+  opacity: 0.5;
+  pointer-events: none;
+  user-select: none;
+}
+
+.actionsPreview button {
+  cursor: default;
+}
+
+.previewCaption {
+  margin: 0;
+  width: 100%;
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}

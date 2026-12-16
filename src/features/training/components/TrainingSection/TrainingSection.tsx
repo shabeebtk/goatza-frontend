@@ -42,10 +42,23 @@ export const summaryLines = (summary: TrainingSummary): string[] => {
     return lines
 }
 
-export default function TrainingSection({ username, isOwn }: { username: string; isOwn: boolean }) {
+export default function TrainingSection({
+    username,
+    isOwn,
+    visible,
+}: {
+    username: string
+    isOwn: boolean
+    /**
+     * The profile payload's `training_summary_visible`. False skips the
+     * request (it would only 404); undefined — an older backend, or the own
+     * profile's payload — asks as before, and a 404 is null, never retried.
+     */
+    visible?: boolean
+}) {
     const publicProfile = usePublicProfile()
     const qc = useQueryClient()
-    const summaryQuery = useTrainingSummary(username, { enabled: !publicProfile })
+    const summaryQuery = useTrainingSummary(username, { enabled: !publicProfile && visible !== false })
     const updateSettings = useUpdateTrainingSettings()
 
     if (publicProfile) return null

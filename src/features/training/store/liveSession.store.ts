@@ -22,7 +22,7 @@ import { createJSONStorage, persist } from "zustand/middleware"
 import { useAuthStore } from "@/store/auth.store"
 
 import type { ExerciseItem, RoutineDetail, SetField, SetValues } from "../types"
-import { emptySetValues } from "../types"
+import { emptySetValues, SET_FIELDS } from "../types"
 import { measureSpec } from "../utils/measures"
 import { programSessionName, type ProgramDayStart } from "../utils/programs"
 import {
@@ -30,6 +30,8 @@ import {
     LIMIT_MESSAGES,
     LIVE_LIMITS,
     exerciseFromItem,
+    autoTickSet,
+    editSetValues,
     exercisesFromRoutine,
     fillForTick,
     firstOpen,
@@ -82,6 +84,8 @@ const storedSchema = z.object({
                     values: valuesSchema,
                     target: valuesSchema.partial().nullable(),
                     done: z.boolean(),
+                    autoTicked: z.boolean().optional(),
+                    autoFilled: z.array(z.enum(SET_FIELDS)).optional(),
                 })
             ),
         })
@@ -131,6 +135,8 @@ type LiveState = {
     removeSet: (setKey: string) => void
     updateValues: (setKey: string, partial: Partial<SetValues>) => void
     toggleDone: (setKey: string, context?: { previous?: Partial<SetValues> | null; required?: SetField[] }) => ToggleResult
+    /** Tick on leaving a field with a value in it. No rest timer. True when it ticked. */
+    autoTick: (setKey: string, context?: { previous?: Partial<SetValues> | null; required?: SetField[] }) => boolean
 
     startRest: (seconds: number) => void
     adjustRest: (delta: number) => void
@@ -356,7 +362,9 @@ export const useLiveSessionStore = create<LiveState>()(
             updateValues: (setKey, partial) =>
                 set((state) =>
                     withSession(state, (s) =>
-                        mapSets(s, (row) => (row.key === setKey ? { ...row, values: { ...row.values, ...partial } } : row))
+                        // editSetValues: an auto-ticked set whose typed values
+                        // are all cleared is un-ticked again.
+                        mapSets(s, (row) => (row.key === setKey ? editSetValues(row, partial) : row))
                     )
                 ),
 
@@ -366,10 +374,33 @@ export const useLiveSessionStore = create<LiveState>()(
                 if (!session || !found) return { ok: true }
                 const { exercise, set: row } = found
 
+                // ✓ ON AN AUTO-TICKED SET CONFIRMS IT, it does not untick it.
+                // iOS Safari does not focus a tapped button, so leaving a field
+                // by tapping ✓ blurs first (auto-tick) and THEN clicks; a
+                // toggle here would undo the tick the player just asked for.
+                // The confirm is a real ✓: it starts the rest timer. A second
+                // ✓ unticks, as on any set.
+                if (row.done && row.autoTicked) {
+                    const flow = flowAfterTick(session.exercises, exercise.key, setKey)
+                    set({
+                        session: {
+                            ...mapSets(session, (x) => (x.key === setKey ? { ...x, autoTicked: false, autoFilled: [] } : x)),
+                            current: flow.current,
+                            rest: flow.restSeconds
+                                ? { endsAt: Date.now() + flow.restSeconds * 1000, total: flow.restSeconds }
+                                : session.rest,
+                            timer: session.timer?.setKey === setKey ? null : session.timer,
+                        },
+                    })
+                    return { ok: true }
+                }
+
                 if (row.done) {
                     set((state) =>
                         withSession(state, (s) => ({
-                            ...mapSets(s, (x) => (x.key === setKey ? { ...x, done: false } : x)),
+                            ...mapSets(s, (x) =>
+                                x.key === setKey ? { ...x, done: false, autoTicked: false, autoFilled: [] } : x
+                            ),
                             current: { exerciseKey: exercise.key, setKey },
                         }))
                     )
@@ -379,7 +410,9 @@ export const useLiveSessionStore = create<LiveState>()(
                 const filled = fillForTick(exercise, row, context.previous ?? null, context.required ?? measureSpec(exercise.measure).required)
                 if ("missing" in filled) return { ok: false, field: filled.missing }
 
-                const ticked = mapSets(session, (x) => (x.key === setKey ? { ...x, values: filled.values, done: true } : x))
+                const ticked = mapSets(session, (x) =>
+                    x.key === setKey ? { ...x, values: filled.values, done: true, autoTicked: false, autoFilled: [] } : x
+                )
                 const flow = flowAfterTick(ticked.exercises, exercise.key, setKey)
                 set({
                     session: {
@@ -390,6 +423,20 @@ export const useLiveSessionStore = create<LiveState>()(
                     },
                 })
                 return { ok: true }
+            },
+
+            autoTick: (setKey, context = {}) => {
+                const session = get().session
+                const found = session && findSet(session, setKey)
+                if (!session || !found) return false
+                const next = autoTickSet(found.exercise, found.set, context.previous ?? null, context.required)
+                if (!next) return false
+                const ticked = mapSets(session, (x) => (x.key === setKey ? next : x))
+                const flow = flowAfterTick(ticked.exercises, found.exercise.key, setKey)
+                // The pointer moves on like a ✓, but the REST stays as it was:
+                // only a manual tick starts the rest timer.
+                set({ session: { ...ticked, current: flow.current } })
+                return true
             },
 
             startRest: (seconds) =>

@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { useGuardianStore } from "@/features/guardian/store/guardian.store"
-import { useOnboardingStore } from "../store/onboarding.store"
+import { useOnboardingStore } from "@/features/onboarding/store/onboarding.store"
 import DetailsStep from "./DetailsStep"
 
 const mocks = vi.hoisted(() => ({

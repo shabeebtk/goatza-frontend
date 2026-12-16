@@ -4,6 +4,7 @@ import { useState, useCallback, useSyncExternalStore } from "react"
 import { Icon } from "@iconify/react"
 import { initFCM } from "@/core/firebase/fcm"
 import api from "@/core/api/axios"
+import NotificationHelpSheet from "../NotificationHelpSheet/NotificationHelpSheet"
 import styles from "./NotificationBell.module.css"
 
 // ── Device detection (same as AppShell) ──────────────────────
@@ -34,7 +35,7 @@ type BellState = "enabled" | "disabled" | "unsupported" | "loading" | "denied"
 const TOOLTIPS: Record<BellState, string> = {
   loading: "",
   unsupported: "Push notifications not supported on this browser",
-  denied: "Notifications blocked — allow in browser settings",
+  denied: "Notifications are off in your browser — how to turn them on",
   enabled: "Push notifications on — tap to turn off",
   disabled: "Push notifications off — tap to turn on",
 }
@@ -93,6 +94,8 @@ export default function NotificationBell({ showLabel = false, className }: Notif
 
   const state = override ?? browserState
   const tooltip = TOOLTIPS[state]
+  // The "how to turn on" sheet, for a browser that blocked notifications.
+  const [helpOpen, setHelpOpen] = useState(false)
 
   // ── Enable: request permission + register token ───────────────
   const enable = useCallback(async () => {
@@ -139,8 +142,9 @@ export default function NotificationBell({ showLabel = false, className }: Notif
   const handleToggle = () => {
     if (state === "loading" || state === "unsupported") return
     if (state === "denied") {
-      // Open browser settings hint — can't do programmatically
-      alert("Notifications are blocked by your browser.\n\nTo enable:\n• Chrome: click the lock icon in the address bar → Notifications → Allow\n• Safari: Settings → Websites → Notifications\n• Firefox: click the shield icon → Permissions")
+      // The page cannot re-ask once the browser said Block — only the person
+      // can, in its settings. The sheet says how, for this device first.
+      setHelpOpen(true)
       return
     }
     if (state === "enabled") disable()
@@ -161,7 +165,7 @@ export default function NotificationBell({ showLabel = false, className }: Notif
     ? "mdi:bell-off"
     : "mdi:bell-outline"
 
-  return (
+  const bell = (
     <button
       className={`${styles.bell} ${styles[`bell-${state}`]} ${className ?? ""}`}
       onClick={handleToggle}
@@ -179,9 +183,32 @@ export default function NotificationBell({ showLabel = false, className }: Notif
 
       {showLabel && (
         <span className={styles.label}>
-          {isLoading ? "..." : isEnabled ? "On" : isDenied ? "Blocked" : isUnsupported ? "N/A" : "Off"}
+          {/* "Off", not a red "Blocked": nothing is wrong with the app, and
+              the link beside it says what to do. */}
+          {isLoading ? "..." : isEnabled ? "On" : isUnsupported ? "N/A" : "Off"}
         </span>
       )}
     </button>
+  )
+
+  const help = helpOpen && <NotificationHelpSheet onClose={() => setHelpOpen(false)} />
+
+  if (!isDenied || !showLabel) {
+    return (
+      <>
+        {bell}
+        {help}
+      </>
+    )
+  }
+
+  return (
+    <span className={styles.deniedWrap}>
+      {bell}
+      <button type="button" className={styles.howTo} onClick={() => setHelpOpen(true)}>
+        How to turn on
+      </button>
+      {help}
+    </span>
   )
 }

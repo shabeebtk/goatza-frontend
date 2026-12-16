@@ -371,45 +371,6 @@
   color: #ffffff !important;
 }
 
-.heroStats {
-  display: flex;
-  gap: var(--space-6);
-  margin-top: var(--space-10);
-  padding-top: var(--space-6);
-  border-top: 1px solid rgba(255,255,255,0.16);
-  justify-content: center;
-  animation: fadeUp 0.7s var(--ease-out) 1.2s both;
-}
-
-@media (min-width: 720px) { .heroStats { justify-content: flex-start; } }
-
-.heroStat { text-align: center; }
-@media (min-width: 720px) { .heroStat { text-align: left; } }
-
-.heroStatNum {
-  font-family: var(--font-display);
-  font-size: var(--text-3xl);
-  color: #ffffff;
-  letter-spacing: 0.01em;
-  line-height: 1;
-}
-
-.heroStatLabel {
-  font-size: 0.68rem;
-  color: rgba(255,255,255,0.6);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
-  margin-top: var(--space-1);
-  font-family: var(--font-ui);
-  font-weight: var(--weight-medium);
-}
-
-.heroStatDivider {
-  width: 1px;
-  background: rgba(255,255,255,0.16);
-  align-self: stretch;
-}
-
 /* Scroll indicator */
 .heroScrollHint {
   position: absolute;
@@ -1626,7 +1587,6 @@
   .heroWord,
   .heroSub,
   .heroActions,
-  .heroStats,
   .heroGlow { animation: none !important; opacity: 1 !important; transform: none !important; }
 
   .heroHeadlineAccent::after { animation: none !important; transform: scaleX(1); }

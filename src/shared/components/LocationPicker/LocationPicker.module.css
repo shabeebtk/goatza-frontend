@@ -259,3 +259,11 @@
   animation: dropIn 0.2s var(--ease-out) both;
   z-index: 300;
 }
+
+/* placement="auto" with no room below: the list opens above the input, so a
+   picker near the bottom of a sheet is not clipped behind its sticky footer.
+   Shared by the list and the empty state. */
+.dropdownUp {
+  top: auto;
+  bottom: calc(100% + 4px);
+}

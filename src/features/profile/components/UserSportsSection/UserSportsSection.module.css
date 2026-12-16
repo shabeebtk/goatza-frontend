@@ -13,6 +13,9 @@
   gap: var(--space-4);
 }
 
+/* The profile's own section divider, drawn here when the section may be absent. */
+.divider { height: 1px; background: var(--color-border); }
+
 /* ── Section header ──────────────────────────────────────────── */
 
 .sectionHeader {

@@ -60,6 +60,9 @@ import {
   firstIncompleteStep,
   isDraftDirty,
   loadDraft,
+  loadDraftProgress,
+  lostPhotosNote,
+  NO_PHOTOS,
   normalizeHandleInput,
   normalizeWebsite,
   saveDraft,
@@ -71,6 +74,7 @@ import {
   type CreateField,
   type CreateStep,
   type FieldErrors,
+  type PhotoFlags,
 } from "./createPageDraft"
 import { fieldBoxId, fieldId } from "./CreateField"
 import { useCreateSteps, CREATE_PAGE_PATH } from "./useCreateSteps"
@@ -153,6 +157,9 @@ export default function OrganizationSetup() {
   const [errors, setErrors]           = useState<FieldErrors>({})
   const [logo, setLogo]               = useState<PickedPhoto | null>(null)
   const [cover, setCover]             = useState<PickedPhoto | null>(null)
+  // Where the saved draft was left, and the photos it had that a reload lost.
+  const [savedStep, setSavedStep]     = useState<CreateStep>("type")
+  const [lostPhotos, setLostPhotos]   = useState<PhotoFlags>(NO_PHOTOS)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [limitHit, setLimitHit]       = useState(false)
   const [confirm, setConfirm]         = useState<Confirm | null>(null)
@@ -186,13 +193,14 @@ export default function OrganizationSetup() {
   // ── Draft: restore once, then save every change ───────────────
   useEffect(() => {
     const saved = loadDraft()
-    if (saved) setDraft(saved)
+    if (saved) {
+      const progress = loadDraftProgress()
+      setDraft(saved)
+      setSavedStep(progress.step)
+      setLostPhotos(progress.photos)
+    }
     setRestored(true)
   }, [])
-
-  useEffect(() => {
-    if (restored && persistRef.current) saveDraft(draft)
-  }, [draft, restored])
 
   // Object URLs of the cropped photos: revoked when replaced and on unmount.
   useEffect(() => () => { if (logo) URL.revokeObjectURL(logo.url) }, [logo])
@@ -247,8 +255,9 @@ export default function OrganizationSetup() {
   }, [])
 
   // ── Steps ──────────────────────────────────────────────────────
-  const { step, goTo, back } = useCreateSteps({
+  const { step, atBase, goTo, back } = useCreateSteps({
     ready,
+    savedStep,
     resolveStart: (wanted) => {
       const first = firstIncompleteStep(draftRef.current)
       return first && stepIndex(first) < stepIndex(wanted) ? first : wanted
@@ -260,6 +269,19 @@ export default function OrganizationSetup() {
     },
   })
   const index = stepIndex(step)
+
+  // Saved with the step they are on. The bare entry reads as step 1 without
+  // being it: saving that would forget the step before it could be resumed.
+  const stepToSave = ready && !atBase ? step : savedStep
+  const hasLogo = !!logo || lostPhotos.logo
+  const hasCover = !!cover || lostPhotos.cover
+  useEffect(() => {
+    if (!restored || !persistRef.current) return
+    // A photo still missing after a reload counts as chosen, so the note is
+    // still there after a second one.
+    saveDraft(draft, { step: stepToSave, photos: { logo: hasLogo, cover: hasCover } })
+  }, [draft, restored, stepToSave, hasLogo, hasCover])
+
   // Only the step it started on shows the wait (Back during the check leaves it).
   const continuing = continuingOn !== null && continuingOn === step
 
@@ -412,6 +434,8 @@ export default function OrganizationSetup() {
       const next = photo ? { ...photo, url: URL.createObjectURL(photo.blob) } : null
       if (type === "logo") setLogo(next)
       else setCover(next)
+      // Chosen again (or removed): nothing is missing any more.
+      setLostPhotos((current) => (current[type] ? { ...current, [type]: false } : current))
       setSubmitError(null)
       setErrors((current) => (current.photos ? without(current, ["photos"]) : current))
     },
@@ -678,6 +702,7 @@ export default function OrganizationSetup() {
                 siteHost={siteHost()}
                 logo={logo}
                 cover={cover}
+                lostNote={lostPhotosNote(lostPhotos)}
                 onPhoto={onPhoto}
                 headingRef={headingRef}
                 disabled={busy}
@@ -702,6 +727,7 @@ export default function OrganizationSetup() {
                 logoUrl={logo?.url}
                 coverUrl={cover?.url}
                 sports={sports}
+                lostNote={lostPhotosNote(lostPhotos)}
                 onEdit={goTo}
                 headingRef={headingRef}
                 disabled={busy}

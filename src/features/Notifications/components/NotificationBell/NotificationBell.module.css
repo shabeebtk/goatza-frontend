@@ -99,18 +99,40 @@
   color: var(--color-text-muted);
 }
 
-/* Denied — error tint */
+/* Denied — reads as plain "Off", like the disabled state. It used to be a red
+   "Blocked" pill, which looked like an app error; the "How to turn on" link
+   beside it is what helps. */
 .bell-denied {
-  border-color: rgba(232, 70, 42, 0.3);
-  color: var(--color-error);
-  background: rgba(232, 70, 42, 0.05);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
 }
 
-.bell-denied:not(:disabled):hover {
-  background: rgba(232, 70, 42, 0.08);
-  border-color: var(--color-error);
-  color: var(--color-error);
-  box-shadow: none;
+.deniedWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.howTo {
+  min-height: 32px;
+  padding: 0 var(--space-1);
+  border: none;
+  background: none;
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semi);
+  color: var(--color-brand-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.howTo:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
 /* Unsupported — very muted */

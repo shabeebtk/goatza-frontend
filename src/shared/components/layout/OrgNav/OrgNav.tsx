@@ -2,23 +2,24 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import { Icon } from "@iconify/react"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import styles from "./OrgNav.module.css"
 import { useAuthStore } from "@/store/auth.store"
 import { LOGOUT_CONFIRM, useLogout } from "@/features/auth/hooks/useLogout"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
-import { useQueryClient } from "@tanstack/react-query"
 import AccountSwitcher from "@/shared/components/layout/AccountSwitcher/AccountSwitcher"
 import CreateMenu, { type CreateAction } from "@/shared/components/layout/CreateMenu/CreateMenu"
 import CreatePostModal from "@/features/posts/components/CreatePostModal/CreatePostModal"
 import { usePostComposerStore } from "@/features/posts/store/postComposer.store"
 import CreateRecruitmentTrigger from "@/features/recruitments/components/CreateRecruitmentModal/CreateRecruitmentTrigger"
 import { useUnreadCount } from "@/features/Notifications/hooks/useNotificationQueries"
+import { unreadByAccount } from "@/features/Notifications/otherAccounts"
 import { useConversationsUnreadSummary } from "@/features/messages/hooks/useConversationQueries"
 import { useScrollChrome } from "@/shared/hooks/useScrollChrome"
 import { useHtmlFlag } from "@/shared/hooks/useHtmlFlag"
+import { useSwitchAccount } from "@/shared/hooks/useSwitchAccount"
 import {
   ORG_PERMISSIONS,
   orgRoleLabel,
@@ -361,8 +362,7 @@ function NotifDot({ count }: { count: number }) {
 
 export default function OrgNav({ orgId }: { orgId: string }) {
   const pathname = usePathname()
-  const router = useRouter()
-  const queryClient = useQueryClient()
+  const { toUser, toOrganization } = useSwitchAccount()
 
   // Scroll-linked auto-hide for the mobile chrome (same feel as the user app).
   // Disabled on org chat conversation pages, where ChatWindow takes over the
@@ -392,8 +392,6 @@ export default function OrgNav({ orgId }: { orgId: string }) {
   const user = useAuthStore((state) => state.user)
   const actorType = useAuthStore((state) => state.actorType)
   const actorId = useAuthStore((state) => state.actorId)
-  const switchToUser = useAuthStore((state) => state.switchToUser)
-  const switchToOrganization = useAuthStore((state) => state.switchToOrganization)
   const organizations = useAuthStore((state) => state.organizations)
   const activeOrganization = useAuthStore((state) => state.currentOrganization)
   // A permission, not a role: owners, coaches and staff have it by default.
@@ -415,7 +413,10 @@ export default function OrgNav({ orgId }: { orgId: string }) {
       : organizations.find((organization) => organization.id === orgId)
 
   // Live badge counts for the acting organization (actor headers scope these).
-  const notifCount = useUnreadCount().data?.count ?? 0
+  const unread = useUnreadCount().data
+  const notifCount = unread?.count ?? 0
+  // ...and the person's own inbox, for the switcher's personal row.
+  const accountUnread = unreadByAccount(unread?.other_accounts)
   const messageCount = useConversationsUnreadSummary().data?.total ?? 0
 
   // Data-driven create actions — add a new entry here to grow the "+" menu.
@@ -530,11 +531,9 @@ export default function OrgNav({ orgId }: { orgId: string }) {
   const [logoutAsk, setLogoutAsk] = useState(false)
 
   const handleSwitchToUser = () => {
-    switchToUser()
     setDropdownOpen(false)
     setSheetOpen(false)
-    queryClient.clear()
-    router.push("/home")
+    toUser()
   }
 
   // The More panel: destinations only, matching the user app. Switch to
@@ -673,11 +672,9 @@ export default function OrgNav({ orgId }: { orgId: string }) {
   const roleName = orgRoleLabel(currentOrg?.my_role)
 
   const handleSwitchToOrganization = (organizationId: string) => {
-    switchToOrganization(organizationId)
     setDropdownOpen(false)
     setSheetOpen(false)
-    queryClient.clear()
-    router.push(`/organization/admin/${organizationId}/dashboard`)
+    toOrganization(organizationId)
   }
 
   return (
@@ -811,6 +808,7 @@ export default function OrgNav({ orgId }: { orgId: string }) {
                 actorId={actorId}
                 organizations={organizations}
                 user={user}
+                unread={accountUnread}
                 currentOrgId={orgId}
                 openDropdown={dropdownOpen}
                 // Dropdown only; the mobile surface is MobileNavSheet now.
@@ -935,6 +933,7 @@ export default function OrgNav({ orgId }: { orgId: string }) {
         actorId={actorId}
         organizations={organizations}
         user={user}
+        unread={accountUnread}
         onSwitchToUser={handleSwitchToUser}
         onSwitchToOrganization={handleSwitchToOrganization}
         onLogout={handleLogout}

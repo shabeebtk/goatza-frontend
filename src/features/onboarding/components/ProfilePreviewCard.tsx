@@ -11,7 +11,10 @@ import styles from "./ProfilePreviewCard.module.css"
  * real profile page (same tokens/patterns as UserProfile) — the real component is
  * too page-coupled (posts, follow, edit modals, routing) to drop in here. The only
  * live bits are the avatar/cover, which open the photo editor. The Follow/Message
- * buttons are decorative (they show how others will see the profile).
+ * buttons are decorative (they show how others will see the profile), and LOOK
+ * it: players tapped them, nothing happened, and they thought onboarding was
+ * broken. So they are muted, aria-disabled, take no pointer, and a caption under
+ * them says what this is.
  */
 export default function ProfilePreviewCard({
   profile,
@@ -97,14 +100,18 @@ export default function ProfilePreviewCard({
         {profile.headline && <p className={styles.headline}>{profile.headline}</p>}
 
         {/* Dummy action buttons — how visitors will see the profile. Non-interactive
-            (tabIndex -1, no handlers), styled exactly like the real profile page. */}
-        <div className={styles.actions}>
+            (tabIndex -1, no handlers, aria-disabled) and visibly so: muted and
+            pointer-less (.actionsPreview), with the caption below. aria-disabled
+            rather than disabled keeps the real buttons' colours under the mute,
+            so the preview still looks like the profile page. */}
+        <div className={`${styles.actions} ${styles.actionsPreview}`}>
           <span className={styles.actionFull}>
             <Button
               variant="brand"
               size="sm"
               fullWidth
               tabIndex={-1}
+              aria-disabled="true"
               leftIcon={<Icon icon="mdi:plus" width={15} height={15} />}
             >
               Follow
@@ -116,15 +123,24 @@ export default function ProfilePreviewCard({
               size="sm"
               fullWidth
               tabIndex={-1}
+              aria-disabled="true"
               leftIcon={<Icon icon="mdi:message-outline" width={15} height={15} />}
             >
               Message
             </Button>
           </span>
-          <Button variant="ghost" size="sm" iconOnly tabIndex={-1} aria-label="More options">
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            tabIndex={-1}
+            aria-disabled="true"
+            aria-label="More options"
+          >
             <Icon icon="mdi:dots-horizontal" width={18} height={18} />
           </Button>
         </div>
+        <p className={styles.previewCaption}>This is how others see your profile</p>
       </div>
     </div>
   )

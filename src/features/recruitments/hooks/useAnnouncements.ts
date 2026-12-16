@@ -23,6 +23,7 @@ import {
     type AnnouncementAudience,
     type CreateAnnouncementPayload,
 } from "../services/announcements.api"
+import { useAuthStore } from "@/store/auth.store"
 
 export const announcementKeys = {
     all: ["recruitments", "announcements"] as const,
@@ -51,11 +52,15 @@ export const useAnnouncements = (
     // that calls setState during render cascades, and React Query is already
     // the scheduler here.
     const [watchUntil, setWatchUntil] = useState(0)
+    // Announcements are for people on the posting, so there is nothing to ask
+    // for without a session — and asking anyway, from the logged-out /r/<id>
+    // page, was a 401 in every visitor's console.
+    const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
 
     const query = useQuery({
         queryKey: announcementKeys.list(recruitmentId),
         queryFn: () => fetchAnnouncementsApi(recruitmentId),
-        enabled: enabled && !!recruitmentId,
+        enabled: enabled && isAuthenticated && !!recruitmentId,
         staleTime: 1000 * 30,
         refetchInterval: (q) => {
             const stillSending = (q.state.data?.results ?? []).some(

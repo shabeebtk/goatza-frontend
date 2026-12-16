@@ -97,7 +97,7 @@ export default function RoutineBuilder({ routineId }: { routineId?: string }) {
         if (saving) return true
         setAskDiscard(true)
         return true
-    })
+    }, { settleFirst: true })
 
     const change = (patch: Partial<Draft>) => {
         if (!draft) return

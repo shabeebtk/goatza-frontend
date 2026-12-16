@@ -98,6 +98,11 @@ type AuthState = {
   user: User | null
   isAuthenticated: boolean
   isLoading: boolean
+  /**
+   * The bootstrap is waiting out a rate limit (initAuth). `isLoading` stays
+   * true meanwhile; this only says the wait is long enough to mention.
+   */
+  isReconnecting: boolean
   // How the LAST session ended; null until one has. Memory only — a reload
   // starts with no history, and that is the right answer for a fresh tab.
   authExitReason: AuthExitReason | null
@@ -111,6 +116,8 @@ type AuthState = {
 
   // ACTIONS
   setLoading: (value: boolean) => void
+
+  setReconnecting: (value: boolean) => void
 
   setSession: (payload: {
     token: string
@@ -148,6 +155,7 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
       isLoading: true,
+      isReconnecting: false,
       authExitReason: null,
 
       // ACTOR CONTEXT
@@ -164,6 +172,11 @@ export const useAuthStore = create<AuthState>()(
       setLoading: (value) =>
         set({
           isLoading: value,
+        }),
+
+      setReconnecting: (value) =>
+        set({
+          isReconnecting: value,
         }),
 
       setSession: ({ token, user }) =>
@@ -372,6 +385,7 @@ export const useAuthStore = create<AuthState>()(
         state.user = null
         state.isAuthenticated = false
         state.isLoading = true
+        state.isReconnecting = false
         state.authExitReason = null
         state.organizations = []
         state.currentOrganization = null

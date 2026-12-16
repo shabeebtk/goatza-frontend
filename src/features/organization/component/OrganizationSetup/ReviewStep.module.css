@@ -27,6 +27,16 @@
   color: var(--color-text-secondary);
 }
 
+/* Photos a reload lost: the preview above is missing them. */
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
 .sections {
   margin: var(--space-5) 0 0;
   padding: 0;

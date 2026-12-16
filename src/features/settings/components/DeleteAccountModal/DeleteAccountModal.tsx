@@ -31,8 +31,8 @@ import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { useFocusTrap } from "@/features/onboarding/hooks/useFocusTrap"
 import { useAuthStore } from "@/store/auth.store"
 import {
-  OTP_MAX_LENGTH,
-  OTP_MIN_LENGTH,
+  OTP_LENGTH,
+  otpCodeField,
   readAccountDeleteError,
   type AccountDeleteFailure,
   type AccountDeleteMethod,
@@ -299,11 +299,7 @@ const schemaFor = (method: AccountDeleteMethod) =>
     credential:
       method === "password"
         ? z.string().min(1, "Enter your password")
-        : z
-            .string()
-            .min(OTP_MIN_LENGTH, "Enter the code")
-            .max(OTP_MAX_LENGTH, "Code too long")
-            .regex(/^\d+$/, "Code must be numeric"),
+        : otpCodeField(),
     // z.literal(true), not z.boolean(): the only value that passes is a
     // deliberate tick. Same shape as the signup consent box.
     acknowledged: z.literal(true, {
@@ -436,10 +432,10 @@ function ConfirmStep({
           <Input
             label="One-time password"
             type="text"
-            placeholder="Enter OTP"
+            placeholder={`${OTP_LENGTH}-digit code`}
             inputMode="numeric"
             autoComplete="one-time-code"
-            maxLength={OTP_MAX_LENGTH}
+            maxLength={OTP_LENGTH}
             disabled={busy}
             leftIcon={
               <Icon icon="mdi:shield-key-outline" width={18} height={18} />

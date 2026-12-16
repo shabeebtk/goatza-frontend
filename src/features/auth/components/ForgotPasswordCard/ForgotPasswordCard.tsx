@@ -8,7 +8,9 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Icon } from "@iconify/react"
 import { Button, Input } from "@/shared/components/ui"
+import { OTP_INPUT_PROPS, OTP_LENGTH, otpCodeField } from "../../otp"
 import { useForgotPassword, useResetPassword } from "@/features/auth/hooks/useAuthMutations"
+import { rateLimitMessage } from "@/core/api/rateLimit"
 import styles from "../AuthCard/AuthCard.module.css"
 
 // ── Zod schemas ──────────────────────────────────────────────
@@ -19,11 +21,8 @@ const emailSchema = z.object({
 
 const resetSchema = z
     .object({
-        otp: z
-            .string()
-            .min(4, "Enter the OTP")
-            .max(8, "OTP too long")
-            .regex(/^\d+$/, "OTP must be numeric"),
+        // Exactly six digits — features/auth/otp.ts.
+        otp: otpCodeField(),
         password: z
             .string()
             .min(8, "Password must be at least 8 characters")
@@ -44,6 +43,9 @@ type Step = "request" | "reset" | "done"
 
 /** Extract a human-readable message from an Axios error or unknown throw */
 function extractErrorMessage(err: unknown): string {
+    const limited = rateLimitMessage(err)
+    if (limited) return limited
+
     if (err && typeof err === "object") {
         const axiosErr = err as {
             response?: { data?: { message?: string; detail?: string; error?: string } }
@@ -200,11 +202,8 @@ function ForgotPasswordCard() {
                         <form onSubmit={handleReset} className={styles.authForm} noValidate>
                             <Input
                                 label="One-time password"
-                                placeholder="Enter OTP"
-                                type="text"
-                                inputMode="numeric"
-                                autoComplete="one-time-code"
-                                maxLength={8}
+                                placeholder={`${OTP_LENGTH}-digit code`}
+                                {...OTP_INPUT_PROPS}
                                 leftIcon={<Icon icon="mdi:shield-key-outline" width={18} height={18} />}
                                 {...resetForm.register("otp")}
                                 error={resetForm.formState.errors.otp?.message}

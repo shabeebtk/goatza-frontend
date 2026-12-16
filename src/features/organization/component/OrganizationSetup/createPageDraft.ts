@@ -159,6 +159,40 @@ function readPlace(value: unknown): PlaceResult | null {
   return place as PlaceResult
 }
 
+/** Which photos had been chosen. The files themselves can't be stored. */
+export type PhotoFlags = { logo: boolean; cover: boolean }
+
+export const NO_PHOTOS: PhotoFlags = { logo: false, cover: false }
+
+/** Where they were in the flow, kept beside the draft in the same entry. */
+export type DraftProgress = { step: CreateStep; photos: PhotoFlags }
+
+/**
+ * The step and photos saved with the draft. Both are optional in the entry, so
+ * a draft saved before they existed still opens, on step 1 with no note.
+ */
+export function loadDraftProgress(): DraftProgress {
+  const none: DraftProgress = { step: "type", photos: NO_PHOTOS }
+  try {
+    const raw = window.sessionStorage.getItem(DRAFT_STORAGE_KEY)
+    if (!raw) return none
+    const parsed = JSON.parse(raw) as { v?: number; step?: unknown; photos?: Partial<PhotoFlags> }
+    if (parsed?.v !== DRAFT_VERSION) return none
+    return {
+      step:   isCreateStep(parsed.step) ? parsed.step : "type",
+      photos: { logo: parsed.photos?.logo === true, cover: parsed.photos?.cover === true },
+    }
+  } catch {
+    return none
+  }
+}
+
+/** What Basics and Review say about photos a reload lost, or null for none. */
+export function lostPhotosNote(lost: PhotoFlags): string | null {
+  const what = [lost.logo ? "logo" : "", lost.cover ? "cover photo" : ""].filter(Boolean).join(" and ")
+  return what ? `Add your ${what} again — photos aren't kept on refresh.` : null
+}
+
 /** The saved draft, or null when there is none (or it can't be read). */
 export function loadDraft(): CreateDraft | null {
   try {
@@ -191,7 +225,7 @@ export function loadDraft(): CreateDraft | null {
   }
 }
 
-export function saveDraft(draft: CreateDraft): void {
+export function saveDraft(draft: CreateDraft, progress?: DraftProgress): void {
   try {
     if (!isDraftDirty(draft)) {
       window.sessionStorage.removeItem(DRAFT_STORAGE_KEY)
@@ -199,7 +233,7 @@ export function saveDraft(draft: CreateDraft): void {
     }
     window.sessionStorage.setItem(
       DRAFT_STORAGE_KEY,
-      JSON.stringify({ v: DRAFT_VERSION, draft })
+      JSON.stringify({ v: DRAFT_VERSION, draft, ...progress })
     )
   } catch {
     // Private mode or a full quota: the draft just isn't kept.

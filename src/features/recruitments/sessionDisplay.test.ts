@@ -22,6 +22,7 @@ import {
     formatSessionTime,
     sessionOptionLabel,
     sessionsByDistance,
+    trialLocationLine,
     upcomingSessions,
 } from "./sessionDisplay"
 import type { TrialSession } from "./services/recruitments.api"
@@ -233,6 +234,49 @@ describe("the venue's calendar", () => {
         ]
 
         expect(ids(upcomingSessions(rows, KOLKATA, now))).toEqual(["on"])
+    })
+})
+
+describe("a trial's own date, sent as an instant", () => {
+    it("is the day at the ground, not the UTC one", () => {
+        // 20:00 UTC on the 8th is 1:30 am on the 9th in India.
+        expect(formatSessionDate("2027-01-08T20:00:00Z", KOLKATA)).toBe("Sat 9 Jan")
+        expect(formatSessionDate("2027-01-08T20:00:00Z", LONDON)).toBe("Fri 8 Jan")
+    })
+})
+
+describe("trialLocationLine", () => {
+    it("says each place once, with the country by name", () => {
+        expect(trialLocationLine({
+            venue_name: "Nehru Stadium",
+            location_name: "Kochi",
+            city: "Kochi",
+            country_code: "IN",
+        })).toBe("Nehru Stadium, Kochi, India")
+    })
+
+    it("drops a repeat inside a picked place, whatever its case", () => {
+        expect(trialLocationLine({
+            location_name: "kochi, Kerala, India",
+            city: "Kochi",
+            country_code: "IN",
+        })).toBe("kochi, Kerala, India")
+    })
+
+    it("leaves out what is missing", () => {
+        expect(trialLocationLine({ city: "Kochi" })).toBe("Kochi")
+        expect(trialLocationLine({ country_code: "IN" })).toBe("India")
+        expect(trialLocationLine({})).toBe("")
+    })
+
+    it("names no single ground for a trial in several cities", () => {
+        const line = trialLocationLine({
+            venue_name: "Nehru Stadium",
+            country_code: "IN",
+            sessions: tour(),
+        })
+        expect(line).not.toContain("Nehru Stadium")
+        expect(line).toBe("Kochi, India")
     })
 })
 

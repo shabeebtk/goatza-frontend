@@ -145,6 +145,12 @@ function SportCard({
 interface UserSportsSectionProps {
   username: string
   isOwn: boolean
+  /**
+   * Nothing at all, the owner's "Add Sport" included, until there is a sport
+   * to show: for an account that isn't a player's. The section then brings its
+   * own top divider, because the caller can't know whether it will draw.
+   */
+  hideWhenEmpty?: boolean
 }
 
 type ModalState =
@@ -152,7 +158,11 @@ type ModalState =
   | { mode: "edit"; sport: Sport; userSport: UserSport }
   | null
 
-export default function UserSportsSection({ username, isOwn }: UserSportsSectionProps) {
+export default function UserSportsSection({
+  username,
+  isOwn,
+  hideWhenEmpty = false,
+}: UserSportsSectionProps) {
   // On a public profile the rows arrived with the server-rendered bundle
   // (reshaped in PublicProfileContext). Both queries below are disabled in that
   // case — /sports/user/... is IsAuthenticated.
@@ -173,6 +183,10 @@ export default function UserSportsSection({ username, isOwn }: UserSportsSection
   const query = isOwn ? mySports : theirSports
   const userSports = publicSports ?? query.data
   const isLoading = isPublicView ? false : query.isLoading
+
+  // No skeleton either: most of these accounts have no sports, and a card that
+  // shimmers and then vanishes is worse than one that appears.
+  if (hideWhenEmpty && !userSports?.length) return null
 
   if (isLoading) {
     return (
@@ -210,6 +224,7 @@ export default function UserSportsSection({ username, isOwn }: UserSportsSection
 
   return (
     <>
+      {hideWhenEmpty && <div className={styles.divider} />}
       <div className={styles.section}>
 
         {/* Section header */}

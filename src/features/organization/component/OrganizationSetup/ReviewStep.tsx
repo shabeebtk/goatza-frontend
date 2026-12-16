@@ -1,6 +1,7 @@
 "use client"
 
 import type { ReactNode, RefObject } from "react"
+import { Icon } from "@iconify/react"
 import type { Sport } from "@/features/profile/services/sports.api"
 import {
   STEP_LABELS,
@@ -22,6 +23,7 @@ export default function ReviewStep({
   logoUrl,
   coverUrl,
   sports,
+  lostNote,
   onEdit,
   headingRef,
   disabled,
@@ -30,6 +32,8 @@ export default function ReviewStep({
   logoUrl?: string | null
   coverUrl?: string | null
   sports: Sport[]
+  /** The photos a reload lost: a refresh can land here, past the step that asks. */
+  lostNote: string | null
   onEdit: (step: CreateStep) => void
   headingRef: RefObject<HTMLHeadingElement | null>
   disabled?: boolean
@@ -57,6 +61,12 @@ export default function ReviewStep({
       <p className={styles.lead}>This is how your page will start out.</p>
 
       <PagePreview draft={draft} logoUrl={logoUrl} coverUrl={coverUrl} sports={sports} />
+      {lostNote && (
+        <p className={styles.note}>
+          <Icon icon="mdi:information-outline" width={14} height={14} aria-hidden="true" />
+          {lostNote}
+        </p>
+      )}
 
       <ul className={styles.sections}>
         <Section label={STEP_LABELS.type} step="type" onEdit={onEdit} disabled={disabled}>

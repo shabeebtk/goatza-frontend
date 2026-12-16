@@ -25,7 +25,7 @@ const input = {
 beforeEach(() => vi.clearAllMocks())
 
 describe("posterLines", () => {
-  it("draws the name, the facts line, the enquiry headline and the vanity link", () => {
+  it("draws the name, the facts line, the enquiry headline, the canonical QR and the short link", () => {
     const lines = posterLines(input)
 
     expect(lines.name).toBe("Thrissur Tigers Football Academy")
@@ -35,8 +35,9 @@ describe("posterLines", () => {
       { text: "SCAN TO ENQUIRE", accent: true },
     ])
     expect(lines.instruction).toBe("Point your phone camera at the code")
-    expect(lines.qrText).toBe("https://goatza.com/thrissur_tigers")
-    // Printed without the scheme.
+    // The QR carries the page's one public URL; only the printed address, which
+    // somebody has to type, is the short one that redirects to it.
+    expect(lines.qrText).toBe("https://goatza.com/organization/profile/thrissur_tigers")
     expect(lines.url).toBe("goatza.com/thrissur_tigers")
     expect(lines.wordmark).toBe("GOATZA")
   })

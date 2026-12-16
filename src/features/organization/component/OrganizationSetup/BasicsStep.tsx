@@ -39,6 +39,7 @@ export default function BasicsStep({
   siteHost,
   logo,
   cover,
+  lostNote,
   onPhoto,
   headingRef,
   disabled,
@@ -55,6 +56,8 @@ export default function BasicsStep({
   siteHost: string
   logo: PickedPhoto | null
   cover: PickedPhoto | null
+  /** The photos a reload lost, in a sentence (lostPhotosNote). */
+  lostNote: string | null
   onPhoto: (type: OrgPhotoType, photo: { blob: Blob; name: string } | null) => void
   headingRef: RefObject<HTMLHeadingElement | null>
   disabled?: boolean
@@ -100,6 +103,12 @@ export default function BasicsStep({
         disabled={disabled}
         errorId={errors.photos ? PHOTOS_ERROR_ID : undefined}
       />
+      {lostNote && (
+        <p className={styles.inlineNote}>
+          <Icon icon="mdi:information-outline" width={14} height={14} aria-hidden="true" />
+          {lostNote}
+        </p>
+      )}
       {errors.photos && (
         <p id={PHOTOS_ERROR_ID} className={styles.inlineError}>
           <Icon icon="mdi:alert-circle-outline" width={14} height={14} aria-hidden="true" />

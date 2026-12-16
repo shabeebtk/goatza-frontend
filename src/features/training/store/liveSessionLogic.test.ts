@@ -14,8 +14,10 @@ import {
   LEAD_IN_MS,
   LIMIT_MESSAGES,
   LIVE_LIMITS,
+  autoTickSet,
   buildSessionPayload,
   circuitOf,
+  editSetValues,
   exerciseFromItem,
   exerciseRoom,
   exercisesFromRoutine,
@@ -655,5 +657,96 @@ describe("buildSessionPayload", () => {
     const full = buildSessionPayload(s, Date.now(), { name: "x", durationSeconds: 1, timeZone: "UTC", feel: 4, notes: " Good " })
     expect(full.feel).toBe(4)
     expect(full.notes).toBe("Good")
+  })
+})
+
+// ── Auto-tick: typed but not ticked ──────────────────────────────
+//
+// Only ticked sets are saved, so a player who typed their reps and forgot the
+// ✓ lost them. Leaving a field with a value in it now ticks the set, quietly
+// (the store starts no rest), and clearing what was typed un-ticks it.
+
+describe("autoTickSet", () => {
+  it("ticks a set the player typed into, marking it auto-ticked", () => {
+    const row = set("", { values: { ...emptySetValues(), reps: 12 } })
+
+    const out = autoTickSet(exercise("a", [row]), row, null)
+
+    expect(out).toMatchObject({ done: true, autoTicked: true, autoFilled: [] })
+    expect(out?.values.reps).toBe(12)
+  })
+
+  it("leaves an untouched set alone", () => {
+    const row = set("", { target: { reps: 10 } })
+
+    expect(autoTickSet(exercise("a", [row]), row, null)).toBeNull()
+  })
+
+  it("leaves a set that is already done alone", () => {
+    const row = set("", { done: true, values: { ...emptySetValues(), reps: 12 } })
+
+    expect(autoTickSet(exercise("a", [row]), row, null)).toBeNull()
+  })
+
+  it("fills a missing required field from the target and remembers it filled it", () => {
+    const row = set("", { values: { ...emptySetValues(), weight_kg: 40 }, target: { reps: 8 } })
+    const ex = exercise("a", [row], { measure: "weight_reps" })
+
+    const out = autoTickSet(ex, row, null)
+
+    expect(out?.values).toMatchObject({ weight_kg: 40, reps: 8 })
+    expect(out?.autoFilled).toEqual(["reps"])
+  })
+
+  it("does not tick when a required field has nothing to fill it", () => {
+    const row = set("", { values: { ...emptySetValues(), weight_kg: 40 } })
+    const ex = exercise("a", [row], { measure: "weight_reps" })
+
+    expect(autoTickSet(ex, row, null)).toBeNull()
+  })
+})
+
+describe("editSetValues", () => {
+  it("clearing what the player typed un-ticks an auto-ticked set and takes back the fill", () => {
+    const row = set("", { values: { ...emptySetValues(), weight_kg: 40 }, target: { reps: 8 } })
+    const ticked = autoTickSet(exercise("a", [row], { measure: "weight_reps" }), row, null)!
+
+    const out = editSetValues(ticked, { weight_kg: null })
+
+    expect(out.done).toBe(false)
+    expect(out.autoTicked).toBe(false)
+    expect(out.values.weight_kg).toBeNull()
+    expect(out.values.reps).toBeNull()
+  })
+
+  it("an edit that keeps a typed value keeps the tick", () => {
+    const row = set("", { values: { ...emptySetValues(), reps: 12 } })
+    const ticked = autoTickSet(exercise("a", [row]), row, null)!
+
+    const out = editSetValues(ticked, { reps: 14 })
+
+    expect(out.done).toBe(true)
+    expect(out.values.reps).toBe(14)
+  })
+
+  it("typing over a filled field makes it the player's own", () => {
+    const row = set("", { values: { ...emptySetValues(), weight_kg: 40 }, target: { reps: 8 } })
+    const ticked = autoTickSet(exercise("a", [row], { measure: "weight_reps" }), row, null)!
+
+    const owned = editSetValues(ticked, { reps: 9 })
+    const out = editSetValues(owned, { weight_kg: null })
+
+    // reps is now typed, so clearing weight_kg leaves the set ticked.
+    expect(out.done).toBe(true)
+    expect(out.values.reps).toBe(9)
+  })
+
+  it("never un-ticks a set ticked with the ✓", () => {
+    const row = set("", { done: true, values: { ...emptySetValues(), reps: 12 } })
+
+    const out = editSetValues(row, { reps: null })
+
+    expect(out.done).toBe(true)
+    expect(out.values.reps).toBeNull()
   })
 })

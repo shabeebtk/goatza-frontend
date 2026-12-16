@@ -34,8 +34,8 @@ import {
   useInitiateEmailChange,
 } from "./hooks/useEmailChange"
 import {
-  OTP_MAX_LENGTH,
-  OTP_MIN_LENGTH,
+  OTP_LENGTH,
+  otpCodeField,
   readEmailChangeError,
   type EmailChangeErrorCode,
   type EmailChangeFailure,
@@ -53,11 +53,7 @@ const requestSchema = z.object({
 })
 
 const codeSchema = z.object({
-  otp: z
-    .string()
-    .min(OTP_MIN_LENGTH, "Enter the code")
-    .max(OTP_MAX_LENGTH, "Code too long")
-    .regex(/^\d+$/, "Code must be numeric"),
+  otp: otpCodeField(),
 })
 
 type RequestFields = z.infer<typeof requestSchema>
@@ -372,10 +368,10 @@ export default function ChangeEmailPage() {
           <Input
             label="One-time password"
             type="text"
-            placeholder="Enter OTP"
+            placeholder={`${OTP_LENGTH}-digit code`}
             inputMode="numeric"
             autoComplete="one-time-code"
-            maxLength={OTP_MAX_LENGTH}
+            maxLength={OTP_LENGTH}
             leftIcon={
               <Icon icon="mdi:shield-key-outline" width={18} height={18} />
             }

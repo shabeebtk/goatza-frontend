@@ -96,6 +96,10 @@ type GroupFilter = string
 
 const WITHDRAWN: ApplicationStatus[] = ["withdrawn"]
 
+// Already decided, so Screening leaves them out until the chip asks for them:
+// on a big trial they bury the people still waiting for an answer.
+const NOT_SHORTLISTED: ApplicationStatus[] = ["not_shortlisted"]
+
 // A stable empty list while the sport's positions load — a fresh [] each
 // render would make the filter context look new every time.
 const NO_POSITIONS: { id: string; name: string }[] = []
@@ -570,6 +574,8 @@ export default function ApplicantsList({
    */
   const [filters, setFilters] = useState<ApplicantFilters>(EMPTY_APPLICANT_FILTERS)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  // Screening's "Not shortlisted" chip. Off: the list is who still needs an answer.
+  const [showNotShortlisted, setShowNotShortlisted] = useState(false)
   const [downloadOpen, setDownloadOpen] = useState(false)
   // Which download batches this page has fetched — the sheet's ✓ marks.
   // Here, not in the sheet, so they survive it closing.
@@ -614,7 +620,11 @@ export default function ApplicantsList({
   const [messageBody, setMessageBody] = useState("")
 
   const stage = PIPELINE_STAGES.find((s) => s.key === view)
-  const viewStatuses = stage ? stage.statuses : WITHDRAWN
+  // What a stage lists, and what its tab counts: one rule, so a tab never
+  // promises rows its list does not have. Only Screening has any to leave out.
+  const shownStatuses = (statuses: ApplicationStatus[]) =>
+    showNotShortlisted ? statuses : statuses.filter((s) => !NOT_SHORTLISTED.includes(s))
+  const viewStatuses = stage ? shownStatuses(stage.statuses) : WITHDRAWN
   const viewActions = stage?.actions ?? []
 
   // Results open ON the trial day, on THE VENUE's calendar — the server
@@ -691,7 +701,7 @@ export default function ApplicantsList({
   // screen, and a selection carried across that would mark people the org can
   // no longer see.
   const viewKey =
-    `${view}|${groupFilter}|${debouncedSearch}|${JSON.stringify(filters)}`
+    `${view}|${groupFilter}|${debouncedSearch}|${showNotShortlisted}|${JSON.stringify(filters)}`
   const [selectionViewKey, setSelectionViewKey] = useState(viewKey)
   if (selectionViewKey !== viewKey) {
     setSelectionViewKey(viewKey)
@@ -767,6 +777,7 @@ export default function ApplicantsList({
     [statusCounts]
   )
   const withdrawnCount = countOf(WITHDRAWN) ?? 0
+  const notShortlistedCount = countOf(NOT_SHORTLISTED) ?? 0
 
   // Sort is a chip but narrows nothing, so it never makes a list "filtered".
   const filtersActive =
@@ -798,14 +809,18 @@ export default function ApplicantsList({
   // ── Selection ────────────────────────────────────────────────
   // A view with no valid actions (Confirmed, for now; Withdrawn, always)
   // offers no checkboxes — a bulk bar with nothing on it is a dead end.
+  // A plain boolean, not `viewActions.length`, as the memo dependency: the
+  // React Compiler cannot prove an array read inside the deps list is never
+  // mutated later, and skips optimising the whole component when it cannot.
+  const hasViewActions = viewActions.length > 0
   const selectableIds = useMemo(
     () =>
-      (viewActions.length === 0 && !feeBulkAvailable && !messageBulkAvailable)
+      (!hasViewActions && !feeBulkAvailable && !messageBulkAvailable)
       || resultsLocked
         ? []
         : items.filter((i) => i.status !== "withdrawn").map((i) => i.id),
     [
-      items, viewActions.length, feeBulkAvailable, messageBulkAvailable,
+      items, hasViewActions, feeBulkAvailable, messageBulkAvailable,
       resultsLocked,
     ]
   )
@@ -935,7 +950,14 @@ export default function ApplicantsList({
     )
   }
 
-  const emptyCopy = EMPTY_COPY[view]
+  // "No applicants yet" would be wrong when the only ones are behind the chip.
+  const emptyCopy =
+    view === "screening" && !showNotShortlisted && notShortlistedCount > 0
+      ? {
+          title: "No one left to screen",
+          body: "Tap “Not shortlisted” to see the players you've already decided on.",
+        }
+      : EMPTY_COPY[view]
 
   return (
     <div className={styles.wrapper}>
@@ -988,7 +1010,7 @@ export default function ApplicantsList({
       <div className={styles.tabRow}>
         <div className={styles.tabs} role="tablist" aria-label="Pipeline stage">
           {PIPELINE_STAGES.map((s) => {
-            const count = countOf(s.statuses)
+            const count = countOf(shownStatuses(s.statuses))
             return (
               <button
                 key={s.key}
@@ -1016,6 +1038,21 @@ export default function ApplicantsList({
           </button>
         )}
       </div>
+
+      {/* The hidden ones keep their number here, so the tab's count and this
+          add up to everybody in Screening. */}
+      {view === "screening" && (notShortlistedCount > 0 || showNotShortlisted) && (
+        <div className={styles.chipRow}>
+          <button
+            className={`${styles.chip} ${showNotShortlisted ? styles.chipActive : ""}`}
+            onClick={() => setShowNotShortlisted((on) => !on)}
+            type="button"
+            aria-pressed={showNotShortlisted}
+          >
+            Not shortlisted ({notShortlistedCount})
+          </button>
+        </div>
+      )}
 
       {/* Age-group chips — only for a recruitment that published groups.
           The backend ignores an id it doesn't own, so a stale group can never

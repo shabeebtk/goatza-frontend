@@ -156,6 +156,22 @@ describe("AuthGuard", () => {
     expect(screen.queryByText("protected")).toBeNull()
   })
 
+  it("says so, and stays put, while the server has asked us to wait", () => {
+    setLocation("/settings", "?tab=x")
+    useAuthStore.setState({ isLoading: true, isReconnecting: true })
+
+    render(
+      <AuthGuard>
+        <p>protected</p>
+      </AuthGuard>
+    )
+
+    expect(screen.getAllByText("Reconnecting…").length).toBeGreaterThan(0)
+    expect(nav.replace).not.toHaveBeenCalled()
+    expect(nav.push).not.toHaveBeenCalled()
+    expect(screen.queryByText("protected")).toBeNull()
+  })
+
   it("renders children and does not redirect when authenticated", () => {
     setLocation("/settings", "?tab=x")
     useAuthStore.setState({ isAuthenticated: true })

@@ -7,7 +7,7 @@ import { saveBlob, squadQrPng } from "@/features/squads/services/squadQr"
 import { useShareLink } from "@/features/squads/hooks/useShareLink"
 import Button from "@/shared/components/ui/Button/Button"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
-import { pageShareText, pageShareUrl } from "../../format"
+import { pageLinkText, pageShareUrl } from "../../format"
 import type { PosterInput } from "../../services/pagePoster"
 import PosterSheet from "../PosterSheet/PosterSheet"
 import styles from "./PageHub.module.css"
@@ -15,7 +15,7 @@ import styles from "./PageHub.module.css"
 export type ShareCardPoster = Omit<PosterInput, "primarySport" | "primaryCity" | "username" | "orgName">
 
 /**
- * The page's short link (goatza.com/<username>), with Copy and Share, the QR
+ * The page's public link, as Copy and Share give it out, the QR
  * poster and the plain QR. The ref is what the readiness card's "Share it"
  * scrolls to.
  */
@@ -67,7 +67,7 @@ const ShareCard = forwardRef<
         <>
           <div className={styles.shareLink}>
             <Icon icon="mdi:link-variant" width={18} height={18} aria-hidden="true" />
-            <span className={styles.shareLinkText}>{pageShareText(username)}</span>
+            <span className={styles.shareLinkText}>{pageLinkText(username)}</span>
           </div>
           <div className={styles.shareActions}>
             <Button

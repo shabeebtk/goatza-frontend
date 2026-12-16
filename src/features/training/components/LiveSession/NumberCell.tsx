@@ -7,7 +7,7 @@
  * next box on the screen.
  */
 
-import { useState } from "react"
+import { useState, type FocusEvent } from "react"
 
 import type { MeasureField, SetField, Units } from "../../types"
 import { fieldInputMode, fromInputText, toInputText } from "../../utils/fieldInput"
@@ -33,6 +33,7 @@ export default function NumberCell({
     label,
     done,
     onCommit,
+    onLeave,
 }: {
     id: string
     field: SetField
@@ -43,6 +44,8 @@ export default function NumberCell({
     label: string
     done: boolean
     onCommit: (value: number | null) => void
+    /** The field was left (blur) — where the card auto-ticks the set. */
+    onLeave?: (event: FocusEvent<HTMLInputElement>) => void
 }) {
     const [text, setText] = useState(() => toInputText(field, value, units))
     const [seen, setSeen] = useState(value)
@@ -75,7 +78,10 @@ export default function NumberCell({
                     onCommit(parsed)
                 }
             }}
-            onBlur={() => setText(toInputText(field, value, units))}
+            onBlur={(event) => {
+                setText(toInputText(field, value, units))
+                onLeave?.(event)
+            }}
             onKeyDown={(event) => {
                 if (event.key === "Enter") {
                     event.preventDefault()

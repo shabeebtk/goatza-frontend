@@ -2,10 +2,11 @@
 
 import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Controller, useForm } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { Icon } from "@iconify/react"
 import { z } from "zod"
 
+import { rateLimitMessage } from "@/core/api/rateLimit"
 import { Button, Input } from "@/shared/components/ui"
 
 import {
@@ -85,6 +86,9 @@ type DetailsFields = z.infer<typeof detailsSchema>
 
 /** Extracts the backend's message, falling back to something plain. */
 function errorMessage(err: unknown): string {
+  const limited = rateLimitMessage(err)
+  if (limited) return limited
+
   const data = (
     err as { response?: { data?: { message?: string; detail?: string } } }
   )?.response?.data
@@ -124,7 +128,6 @@ export default function ParentDetailsStep({
     control,
     register,
     handleSubmit,
-    watch,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm<DetailsFields>({
@@ -138,7 +141,7 @@ export default function ParentDetailsStep({
     },
   })
 
-  const channel = watch("channel")
+  const channel = useWatch({ control, name: "channel" })
 
   const onSubmit = handleSubmit(async (values) => {
     setApiError(null)

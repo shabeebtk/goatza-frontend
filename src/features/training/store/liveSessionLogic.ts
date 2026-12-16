@@ -33,6 +33,13 @@ export type LiveSet = {
     values: SetValues
     target: Partial<SetValues> | null
     done: boolean
+    /**
+     * Ticked by leaving a field with a value in it, not by ✓ (see
+     * `autoTickSet`). Optional so a session persisted before it still parses.
+     */
+    autoTicked?: boolean
+    /** The fields that auto-tick filled from the target / last time. */
+    autoFilled?: SetField[]
 }
 
 export type LiveExercise = {
@@ -292,6 +299,54 @@ export const fillForTick = (
         else return { missing: field }
     }
     return { values }
+}
+
+// ── Auto-tick: typed but not ticked ───────────────────────────
+//
+// Only ticked sets are saved, and a player who typed their counts and forgot
+// the ✓ lost them. So leaving a field with a value in it ticks the set. It is
+// a QUIET tick: no rest timer (only ✓ starts one — the player may still be
+// typing the next field), and clearing every value the player typed undoes it.
+
+/**
+ * The set ticked because the player left a field with a value in it, or null
+ * when it should stay as it is: already done, nothing typed, or a required
+ * field with no value, target or last time to fill it from (the finish dialog
+ * still counts that one as not ticked).
+ */
+export const autoTickSet = (
+    exercise: LiveExercise,
+    set: LiveSet,
+    previous: Partial<SetValues> | null,
+    required: SetField[] = measureSpec(exercise.measure).required
+): LiveSet | null => {
+    if (set.done) return null
+    const typed = SET_FIELDS.some((field) => set.values[field] != null)
+    if (!typed) return null
+    const filled = fillForTick(exercise, set, previous, required)
+    if ("missing" in filled) return null
+    const autoFilled = SET_FIELDS.filter((field) => set.values[field] == null && filled.values[field] != null)
+    return { ...set, values: filled.values, done: true, autoTicked: true, autoFilled }
+}
+
+/**
+ * An edit to a set's values. On an AUTO-ticked set, clearing every value the
+ * player typed un-ticks it and takes back what the tick filled in; typing into
+ * a filled field makes that field the player's own. A set ticked with ✓ is
+ * never un-ticked by an edit.
+ */
+export const editSetValues = (set: LiveSet, partial: Partial<SetValues>): LiveSet => {
+    const values = { ...set.values, ...partial }
+    if (!set.autoTicked) return { ...set, values }
+
+    const edited = Object.keys(partial) as SetField[]
+    const autoFilled = (set.autoFilled ?? []).filter((field) => !edited.includes(field))
+    const typedLeft = SET_FIELDS.some((field) => values[field] != null && !autoFilled.includes(field))
+    if (typedLeft) return { ...set, values, autoFilled }
+
+    const cleared = { ...values }
+    for (const field of autoFilled) cleared[field] = null
+    return { ...set, values: cleared, done: false, autoTicked: false, autoFilled: [] }
 }
 
 // ── Timers ────────────────────────────────────────────────────

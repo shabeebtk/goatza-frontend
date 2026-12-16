@@ -613,6 +613,56 @@ describe("the draft", () => {
     await waitFor(() => expect(JSON.parse(storedDraft()!).draft.type).toBe("team"))
   })
 
+  const seedEntry = (entry: Record<string, unknown>) =>
+    window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ v: 1, draft: FULL_DRAFT, ...entry }))
+
+  it("remembers the step it was left on", async () => {
+    seedDraft(FULL_DRAFT)
+    renderSetup("/organization/create?step=location")
+    await screen.findByRole("heading", { name: "Location & sports" })
+
+    await waitFor(() => expect(JSON.parse(storedDraft()!).step).toBe("location"))
+  })
+
+  it("resumes there when the page is opened with no step, over the entry that asks before leaving", async () => {
+    seedEntry({ step: "location" })
+    renderSetup()
+
+    expect(await screen.findByRole("heading", { name: "Location & sports" })).toBeTruthy()
+    expect(nav.entries()).toEqual(["/organization/create", "/organization/create?step=location"])
+    expect(JSON.parse(storedDraft()!).step).toBe("location")
+  })
+
+  it("resumes no further than the first step with something missing", async () => {
+    seedEntry({ step: "review", draft: draftWith({ type: "club" }) })
+    renderSetup()
+
+    expect(await screen.findByRole("heading", { name: "The basics" })).toBeTruthy()
+    expect(step()).toBe("basics")
+  })
+
+  it("a draft saved before steps were kept opens on step 1", async () => {
+    seedDraft(FULL_DRAFT)
+    renderSetup()
+    expect(await screen.findByRole("heading", { name: "What kind of page?" })).toBeTruthy()
+  })
+
+  it("says which photo a reload lost, and stops once it is chosen again", async () => {
+    seedEntry({ step: "basics", photos: { logo: true, cover: false } })
+    renderSetup("/organization/create?step=basics")
+    const note = "Add your logo again — photos aren't kept on refresh."
+    expect(await screen.findByText(note)).toBeTruthy()
+    // Still missing, so a second reload says it again.
+    await waitFor(() => expect(JSON.parse(storedDraft()!).photos).toEqual({ logo: true, cover: false }))
+
+    fireEvent.change(screen.getByTestId("org-create-logo-input"), {
+      target: { files: [new File(["x"], "logo.png", { type: "image/png" })] },
+    })
+    fireEvent.click(await screen.findByRole("button", { name: "Use logo" }))
+    await waitFor(() => expect(screen.queryByText(note)).toBeNull())
+    await waitFor(() => expect(JSON.parse(storedDraft()!).photos).toEqual({ logo: true, cover: false }))
+  })
+
   it("saved as a school before the type was retired, comes back as a team with the rest kept", async () => {
     seedDraft({
       ...draftWith({

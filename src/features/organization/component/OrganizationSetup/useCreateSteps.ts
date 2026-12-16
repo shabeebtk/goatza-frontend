@@ -11,9 +11,11 @@
  * walks somewhere unexpected.
  *
  * THE ENTRY UNDER STEP 1. Arriving at `/organization/create` with no step
- * pushes `?step=type` on top of it. A back press on step 1 then lands on that
- * bare entry instead of leaving, and `onBackToBase` decides: ask "Discard
- * this page?" when there is something to lose, or carry on out. Arriving at
+ * pushes a step on top of it: `?step=type`, or the one a saved draft was left
+ * on (`savedStep`, held to the same deep-link rule). A back press on step 1
+ * then lands on that bare entry instead of leaving, and `onBackToBase`
+ * decides: ask "Discard this page?" when there is something to lose, or carry
+ * on out. Arriving at
  * `?step=type` directly (a refresh) has no such entry; Back still asks, the
  * gesture does not, and the draft is kept either way.
  *
@@ -39,11 +41,14 @@ type TrailKey = CreateStep | ""
 
 export function useCreateSteps({
   ready,
+  savedStep,
   resolveStart,
   onBackToBase,
 }: {
   /** Nothing happens until the draft has been restored. */
   ready: boolean
+  /** The step a saved draft was left on; "type" when there is none. */
+  savedStep: CreateStep
   /** Where a fresh arrival at `step` should really be (the deep-link rule). */
   resolveStart: (step: CreateStep) => CreateStep
   /** Back was pressed on step 1; the browser is on the entry beneath it. */
@@ -58,9 +63,11 @@ export function useCreateSteps({
   const lastKeyRef = useRef<TrailKey | "invalid" | null>(null)
   const expectRef  = useRef<{ kind: "push" | "replace"; key: TrailKey } | null>(null)
 
+  const savedStepRef = useRef(savedStep)
   const resolveStartRef = useRef(resolveStart)
   const onBackToBaseRef = useRef(onBackToBase)
   useEffect(() => {
+    savedStepRef.current = savedStep
     resolveStartRef.current = resolveStart
     onBackToBaseRef.current = onBackToBase
   })
@@ -106,7 +113,7 @@ export function useCreateSteps({
     if (previous === null) {
       // The first arrival in this mount.
       if (key === "") {
-        goTo("type")
+        goTo(resolveStartRef.current(savedStepRef.current))
         return
       }
       const target = resolveStartRef.current(key)

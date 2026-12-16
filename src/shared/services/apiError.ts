@@ -15,6 +15,7 @@
 
 import { isAxiosError, isCancel } from "axios"
 
+import { rateLimitMessage } from "@/core/api/rateLimit"
 import { UPLOAD_CANCELLED, UploadError } from "@/shared/services/mediaUpload"
 import { ENCODE_CANCELLED } from "@/shared/services/videoEncode"
 
@@ -66,6 +67,9 @@ export function getApiErrorMessage(err: unknown, fallback: string): string {
         // Never reached the server — the status-code message would be wrong
         // as well as unhelpful.
         if (!err.response) return "Check your internet connection and try again."
+
+        const limited = rateLimitMessage(err)
+        if (limited) return limited
 
         const body = (err.response.data ?? {}) as ApiErrorBody
         const { message, error, data } = body

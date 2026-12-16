@@ -36,6 +36,7 @@ import RecruitmentCard from "../RecruitmentCard/RecruitmentCard"
 import RecruitmentCardSkeleton from "../RecruitmentCard/RecruitmentCardSkeleton"
 import { useRecruitmentsList } from "../../hooks/useRecruitments"
 import { isAcceptingApplications } from "../../accepting"
+import { NO_ELIGIBLE_TRIALS_SUBTITLE, allIneligible } from "../../matchContext"
 import listStyles from "../RecruitmentsList/RecruitmentsList.module.css"
 import styles from "./RecommendedRecruitments.module.css"
 
@@ -106,7 +107,12 @@ export default function RecommendedRecruitments() {
           <div className={styles.headingText}>
             <h1 className={styles.title}>Recommended for you</h1>
             <p className={styles.subtitle}>
-              Open trials you can still apply to, best matches first.
+              {/* Asked of what is LOADED: a later page could hold an eligible
+                  trial, but the ranking puts eligible ones first, so a first
+                  page with none means there are none. */}
+              {allIneligible(items)
+                ? NO_ELIGIBLE_TRIALS_SUBTITLE
+                : "Open trials you can still apply to, best matches first."}
             </p>
           </div>
         </div>

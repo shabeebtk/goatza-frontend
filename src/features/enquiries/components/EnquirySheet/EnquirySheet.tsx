@@ -7,6 +7,7 @@ import { FieldError, PageTextArea, PageTextField } from "@/features/orgPage/comp
 import PageSegmented from "@/features/orgPage/components/PageSegmented/PageSegmented"
 import { initialsOf, orgNoun } from "@/features/orgPage/format"
 import type { PageShowcase } from "@/features/orgPage/types"
+import { useMyProfile } from "@/features/profile/hooks/useProfileQueries"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import Button from "@/shared/components/ui/Button/Button"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
@@ -27,6 +28,7 @@ import {
   BEST_TIMES,
   MESSAGE_MAX,
   UNDERAGE_NOTE,
+  ageFromBirthdate,
   buildEnquiryPayload,
   emptyEnquiry,
   firstErrorField,
@@ -137,15 +139,28 @@ export default function EnquirySheet({
   const locations = org.locations ?? []
   const noun = orgNoun(org.type)
   const viewerName = useAuthStore((state) => (anonymous ? "" : (state.user?.name ?? "")))
+  // A signed-in player is asking for themselves. Everyone else, a logged-out
+  // visitor included, is far more often a parent.
+  const isPlayer = useAuthStore((state) => !anonymous && state.user?.role === "player")
+  const forWhom: ForWhom = isPlayer ? "self" : "child"
+  const myProfile = useMyProfile(isPlayer)
+  const knownAge = isPlayer ? ageFromBirthdate(myProfile.data?.birthdate) : ""
   const branchOf = (programId: string) => {
     const id = programs.find((program) => program.id === programId)?.location?.id ?? ""
     return locations.some((location) => location.id === id) ? id : ""
   }
 
   const [start] = useState<EnquiryForm>(() =>
-    emptyEnquiry({ programId: initialProgramId, locationId: branchOf(initialProgramId), viewerName })
+    emptyEnquiry({ programId: initialProgramId, locationId: branchOf(initialProgramId), viewerName, forWhom })
   )
-  const [form, setForm] = useState<EnquiryForm>(start)
+  const [typed, setForm] = useState<EnquiryForm>(start)
+  // "Your age" shows the age on their profile until they edit it. Kept beside
+  // the form, not written into it: the profile can arrive after the sheet has
+  // opened, and an age nobody typed is nothing to lose on closing.
+  const [ageEdited, setAgeEdited] = useState(false)
+  const withKnownAge = (current: EnquiryForm): EnquiryForm =>
+    ageEdited || !knownAge ? current : { ...current, selfAge: knownAge }
+  const form = withKnownAge(typed)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [banner, setBanner] = useState<string | null>(null)
   /** The server's own sentence after it asked for a guardian. */
@@ -163,7 +178,7 @@ export default function EnquirySheet({
   useFocusedFieldVisible(bodyRef)
 
   const underage = isUnderageSelf(form)
-  const dirty = phase.kind === "form" && hasTyped(form, start)
+  const dirty = phase.kind === "form" && hasTyped(typed, start)
 
   // Focus goes into the first field, the "Who is this for?" choice, which opens
   // no keyboard.
@@ -222,6 +237,7 @@ export default function EnquirySheet({
 
   const update = (patch: Partial<EnquiryForm>) => {
     setForm((current) => ({ ...current, ...patch }))
+    if ("selfAge" in patch) setAgeEdited(true)
     const touched = Object.keys(patch) as (keyof EnquiryForm)[]
     if (touched.some((key) => key in errors)) {
       setErrors((current) => {
@@ -240,7 +256,7 @@ export default function EnquirySheet({
 
   const moveToChild = () => {
     setErrors({})
-    setForm((current) => switchToChild(current))
+    setForm((current) => switchToChild(withKnownAge(current)))
     focusNext.current = "guardianName"
   }
 
@@ -278,13 +294,14 @@ export default function EnquirySheet({
         blurActiveInput()
         const snapshot = sentSnapshot(form, { programs, locations })
         // Reset in memory; nothing about it is kept anywhere else.
-        setForm(emptyEnquiry({ viewerName }))
+        setForm(emptyEnquiry({ viewerName, forWhom }))
+        setAgeEdited(false)
         setErrors({})
         setPhase({ kind: "sent", enquiry: outcome.enquiry, snapshot })
         return
       }
       case "guardian_needed":
-        setForm((current) => switchToChild(current))
+        setForm((current) => switchToChild(withKnownAge(current)))
         setErrors({})
         setGuardianNote(outcome.message || UNDERAGE_NOTE)
         focusNext.current = "guardianName"

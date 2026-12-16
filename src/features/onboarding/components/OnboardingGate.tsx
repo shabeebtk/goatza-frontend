@@ -2,7 +2,7 @@
 
 import { useEffect } from "react"
 import { useAuthStore } from "@/store/auth.store"
-import { useOnboardingStore } from "../store/onboarding.store"
+import { useOnboardingStore } from "@/features/onboarding/store/onboarding.store"
 import OnboardingModal from "./OnboardingModal"
 
 /**
@@ -41,11 +41,17 @@ export default function OnboardingGate() {
   // Open the flow the first time it's needed. Guarding on `!active` (which lives in
   // the module-level store) means navigating between route groups — which remounts
   // this gate — won't restart onboarding or reset progress.
+  //
+  // A confirmed role (email sign-up asks it on the form) skips the role step,
+  // and the saved progress for THIS user, if any, resumes where it was.
   useEffect(() => {
     if (needsOnboarding && !dismissed && !active) {
-      start(user?.role ?? null)
+      start(user?.role ?? null, {
+        userId: user?.id ?? null,
+        roleConfirmed: user?.is_role_confirmed === true,
+      })
     }
-  }, [needsOnboarding, dismissed, active, user?.role, start])
+  }, [needsOnboarding, dismissed, active, user?.role, user?.id, user?.is_role_confirmed, start])
 
   if (!active || dismissed) return null
 

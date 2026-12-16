@@ -29,6 +29,7 @@ vi.mock("@/features/career/components/CareerAddPromptSheet/CareerAddPromptSheet"
   default: () => null,
 }))
 vi.mock("../NotificationBell/NotificationBell", () => ({ default: () => null }))
+vi.mock("../OtherAccountsBanner/OtherAccountsBanner", () => ({ default: () => null }))
 vi.mock("../../hooks/useNotificationQueries", () => ({
   useNotifications: () => ({
     data: { pages: [{ results: mocks.rows }] },

@@ -16,7 +16,7 @@
  * so closing the modal reveals the application-status banner.
  */
 
-import { useEffect, useId, useMemo, useState } from "react"
+import { useId, useMemo, useState } from "react"
 import { createPortal } from "react-dom"
 import { Icon } from "@iconify/react"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
@@ -269,9 +269,14 @@ export default function ApplyRecruitmentModal({
   const [name, setName] = useState(() => user?.name ?? "")
   const [email, setEmail] = useState(() => user?.email ?? "")
   const [phone, setPhone] = useState(() => initialPhone)
+  // EVERY FIELD STARTS UNTOUCHED, the phone included. A missing profile phone
+  // used to mark it touched on mount, so the modal opened on a red "Phone
+  // number is required" before the player had typed anything. An error shows
+  // after the field is left (blur) or after Next is pressed; the empty field
+  // and its * already say it is needed.
+  const [nameTouched, setNameTouched] = useState(false)
   const [emailTouched, setEmailTouched] = useState(false)
-  // If the profile carried no phone, prompt for it right away.
-  const [phoneTouched, setPhoneTouched] = useState(() => !initialPhone)
+  const [phoneTouched, setPhoneTouched] = useState(false)
   // Deliberately starts empty — pre-selecting from the player's birthdate
   // would make Goatza an eligibility judge, which it is not.
   const [ageGroupId, setAgeGroupId] = useState("")
@@ -357,41 +362,38 @@ export default function ApplyRecruitmentModal({
   const ageGroupLocked =
     needsAgeGroup && !ageGroupUnlocked && ageGroupOptions.length === 1
 
-  useEffect(() => {
-    if (sessionLocked && !sessionId) setSessionId(sessionOptions[0].id)
-  }, [sessionLocked, sessionId, sessionOptions])
+  // These four adjustments run DURING RENDER, not in effects. Each is guarded
+  // so it fires once and settles (a filled field is no longer empty, an
+  // emptied one no longer invalid), which is React's "adjust state when an
+  // input changes" pattern. As effects they painted one frame with the stale
+  // pick first, and the React Compiler lint refuses setState in an effect.
+  if (sessionLocked && !sessionId) setSessionId(sessionOptions[0].id)
 
-  useEffect(() => {
-    if (ageGroupLocked && !ageGroupId) setAgeGroupId(ageGroupOptions[0].id)
-  }, [ageGroupLocked, ageGroupId, ageGroupOptions])
+  if (ageGroupLocked && !ageGroupId) setAgeGroupId(ageGroupOptions[0].id)
 
   // A PICK THE OTHER SIDE JUST INVALIDATED is dropped rather than carried to
   // a submit the server would refuse. `lastPicked` decides who yields — see
   // that state. The touched flag goes with it: the field is being emptied by
   // the form, not left blank by the player, so it must not read as an error
   // until they have been back to it.
-  useEffect(() => {
-    if (
-      sessionId
-      && lastPicked !== "session"
-      && !sessionOptions.some((session) => session.id === sessionId)
-    ) {
-      setSessionId("")
-      setSessionTouched(false)
-    }
-  }, [sessionId, sessionOptions, lastPicked])
+  if (
+    sessionId
+    && lastPicked !== "session"
+    && !sessionOptions.some((session) => session.id === sessionId)
+  ) {
+    setSessionId("")
+    setSessionTouched(false)
+  }
 
-  useEffect(() => {
-    if (
-      ageGroupId
-      && lastPicked !== "category"
-      && !ageGroupOptions.some((group) => group.id === ageGroupId)
-    ) {
-      setAgeGroupId("")
-      setAgeGroupTouched(false)
-      setFitAck(false)
-    }
-  }, [ageGroupId, ageGroupOptions, lastPicked])
+  if (
+    ageGroupId
+    && lastPicked !== "category"
+    && !ageGroupOptions.some((group) => group.id === ageGroupId)
+  ) {
+    setAgeGroupId("")
+    setAgeGroupTouched(false)
+    setFitAck(false)
+  }
 
   const pickSession = (id: string) => {
     setSessionId(id)
@@ -467,7 +469,9 @@ export default function ApplyRecruitmentModal({
   const ageGroupError =
     (ageGroupTouched ? ageGroupIssue : null) ?? fieldErrors.age_category ?? null
 
-  const nameError = fieldErrors.shared_name ?? null
+  const nameError =
+    (nameTouched && name.trim() === "" ? "Enter your name" : null)
+    ?? fieldErrors.shared_name ?? null
   const phoneError =
     (phoneTouched && !phoneValid
       ? phone.trim() === ""
@@ -575,6 +579,7 @@ export default function ApplyRecruitmentModal({
   // nothing advances past this step while it is invalid.
   const onDetailsPrimary = () => {
     if (!detailsValid) {
+      setNameTouched(true)
       setPhoneTouched(true)
       setEmailTouched(true)
       setAgeGroupTouched(true)
@@ -608,6 +613,7 @@ export default function ApplyRecruitmentModal({
    */
   const onReviewPrimary = () => {
     if (!detailsValid) {
+      setNameTouched(true)
       setPhoneTouched(true)
       setEmailTouched(true)
       setAgeGroupTouched(true)
@@ -871,6 +877,7 @@ export default function ApplyRecruitmentModal({
                   className={`${styles.fieldInput} ${nameError ? styles.fieldInputError : ""}`}
                   value={name}
                   onChange={(e) => { setName(e.target.value); clearFieldError("shared_name") }}
+                  onBlur={() => setNameTouched(true)}
                   placeholder="Your full name"
                   maxLength={255}
                   disabled={isPending}
