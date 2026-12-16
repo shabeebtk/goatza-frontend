@@ -11,7 +11,7 @@ import { useMyProfile, useUpdateProfileData, useCheckUsername } from "@/features
 import type { UserProfile, LocationPayload, UpdateProfileDataPayload } from "@/features/profile/services/profile.api"
 import type { PlaceResult } from "@/shared/services/places.service"
 import { useAuthStore } from "@/store/auth.store"
-import { useOnboardingStore } from "../store/onboarding.store"
+import { useOnboardingStore } from "@/features/onboarding/store/onboarding.store"
 import { useCompleteOnboarding } from "../hooks/useCompleteOnboarding"
 import { validateUsernameFormat } from "@/shared/constants/username"
 import StepScaffold from "./StepScaffold"

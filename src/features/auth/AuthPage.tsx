@@ -11,7 +11,7 @@ import { useGuardianStore } from "@/features/guardian/store/guardian.store"
 import { useAuthStore } from "@/store/auth.store"
 
 export default function AuthPageLayout() {
-  const { isAuthenticated, isLoading } = useAuthStore()
+  const { isAuthenticated, isLoading, isReconnecting } = useAuthStore()
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -37,7 +37,10 @@ export default function AuthPageLayout() {
     }
   }, [isAuthenticated, isLoading, guardianRequired, router, searchParams])
 
-  if (isLoading) return null        // brief blank beats a login-form flash
+  // A brief blank beats a login-form flash. Waiting out a rate limit is not
+  // brief, and somebody who came here to log in can: the redirect above still
+  // fires if the session comes back meanwhile.
+  if (isLoading && !isReconnecting) return null
   // Redirecting — unless the guardian step is why they are here.
   if (isAuthenticated && !guardianRequired) return null
 

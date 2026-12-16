@@ -1,5 +1,7 @@
 import { isAxiosError } from "axios"
 
+import { rateLimitMessage } from "./rateLimit"
+
 /**
  * Backend error envelope (see utils/response.py + utils/errors.py):
  *   { success:false, message:"<human>", error:"<human>", data:{ errors:{ field:"msg" } } }
@@ -16,6 +18,9 @@ type ApiErrorData = {
  *   response.data.message → response.data.error → first response.data.data.errors value
  *   → offline message (no response) → provided fallback.
  *
+ * A 429 is always a sentence for a person: the server's `message`, or ours,
+ * never DRF's "Request was throttled. Expected available in 42 seconds."
+ *
  * Never returns axios's raw "Request failed with status code NNN".
  */
 export function getApiErrorMessage(
@@ -27,6 +32,9 @@ export function getApiErrorMessage(
     if (!err.response) {
       return "Check your internet connection and try again"
     }
+
+    const limited = rateLimitMessage(err)
+    if (limited) return limited
 
     const data = err.response.data as ApiErrorData | undefined
     if (data?.message) return data.message

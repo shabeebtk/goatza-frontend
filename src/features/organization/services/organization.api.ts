@@ -1,5 +1,6 @@
 import { isAxiosError } from "axios"
 import api from "@/core/api/axios"
+import { rateLimitMessage } from "@/core/api/rateLimit"
 import {
   CreateEligibility,
   CreatedOrganization,
@@ -105,7 +106,7 @@ export function toCreateOrgError(err: unknown): CreateOrgError {
     const body = err.response.data as
       | {
           message?: string
-          // DRF's own refusals (the terms gate, throttling, auth) carry only this.
+          // DRF's own refusals (the terms gate, auth) carry only this.
           detail?: string
           data?: {
             code?: string
@@ -127,7 +128,12 @@ export function toCreateOrgError(err: unknown): CreateOrgError {
     const code = KNOWN_CODES.find((known) => known === data.code) ?? "unknown"
     return new CreateOrgError({
       code,
-      message: data.message || body?.message || body?.detail || CREATE_ORG_REFUSED_MESSAGE,
+      message:
+        rateLimitMessage(err) ||
+        data.message ||
+        body?.message ||
+        body?.detail ||
+        CREATE_ORG_REFUSED_MESSAGE,
       field: data.field || undefined,
       fields,
     })

@@ -204,7 +204,7 @@ function EditorForm({ mode, session }: { mode: "edit" | "log"; session: SessionD
         if (saving) return true
         setAskDiscard(true)
         return true
-    })
+    }, { settleFirst: true })
 
     const change = (patch: Partial<SessionDraft>, clear: string[] = []) => {
         setEdited({ ...draft, ...patch })

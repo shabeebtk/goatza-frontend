@@ -7,16 +7,19 @@
  *     else identity → success. Google sign-in (role unconfirmed) still asks.
  *   * The step, branch and role survive a reload — for THAT user only — and
  *     are forgotten on finish and on "Skip for now".
+ *   * A REAL reload loads the module again with the progress already stored.
+ *     Resetting the store's fields is not that: every reload restarted at step
+ *     1 while the tests that only did so passed.
  */
 
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   ONBOARDING_PROGRESS_KEY,
   flowForBranch,
   resumeIndex,
   useOnboardingStore,
-} from "./onboarding.store"
+} from "@/features/onboarding/store/onboarding.store"
 
 const store = () => useOnboardingStore.getState()
 
@@ -168,5 +171,73 @@ describe("saved progress", () => {
     await useOnboardingStore.persist.rehydrate()
 
     expect(store().saved).toBeNull()
+  })
+})
+
+describe("a real reload", () => {
+  const STORED = { userId: "u1", stepIndex: 1, branch: "player", role: "player", includeRole: false }
+
+  const keep = (progress: unknown) =>
+    localStorage.setItem(ONBOARDING_PROGRESS_KEY, JSON.stringify({ state: { saved: progress }, version: 1 }))
+
+  /** The module as the next page load gets it: evaluated afresh. */
+  const reload = async () => {
+    vi.resetModules()
+    return (await import("@/features/onboarding/store/onboarding.store")).useOnboardingStore
+  }
+
+  it("reads the stored progress while the store is being created", async () => {
+    keep(STORED)
+
+    const reloaded = await reload()
+
+    expect(reloaded.persist.hasHydrated()).toBe(true)
+    expect(reloaded.getState().saved).toEqual(STORED)
+  })
+
+  it("what the gate does on load keeps the progress and resumes on the step", async () => {
+    keep(STORED)
+    const reloaded = await reload()
+
+    reloaded.getState().hydrateDismissed()
+    expect(saved()).toEqual(STORED)
+
+    reloaded.getState().start("player", { userId: "u1", roleConfirmed: true })
+    expect(reloaded.getState().currentStep()).toBe("sports")
+    expect(saved()).toEqual(STORED)
+  })
+
+  it("resumes from storage when this copy of the store never read it", () => {
+    keep(STORED)
+    useOnboardingStore.setState({ saved: null })
+    // A change to anything else must not write "no progress" over it.
+    store().setNestedOpen(false)
+    expect(saved()).toEqual(STORED)
+
+    store().start("player", { userId: "u1", roleConfirmed: true })
+
+    expect(store().currentStep()).toBe("sports")
+  })
+
+  it("never resumes another account's progress from storage", () => {
+    keep(STORED)
+    useOnboardingStore.setState({ saved: null })
+
+    store().start("player", { userId: "u2", roleConfirmed: true })
+
+    expect(store().stepIndex).toBe(0)
+    expect(saved()).toMatchObject({ userId: "u2", stepIndex: 0 })
+  })
+
+  it.each(["finish", "dismiss"] as const)("%s leaves nothing to resume", async (end) => {
+    keep(STORED)
+    const before = await reload()
+    before.getState().start("player", { userId: "u1", roleConfirmed: true })
+    before.getState()[end]()
+
+    const after = await reload()
+    after.getState().start("player", { userId: "u1", roleConfirmed: true })
+
+    expect(after.getState().stepIndex).toBe(0)
   })
 })

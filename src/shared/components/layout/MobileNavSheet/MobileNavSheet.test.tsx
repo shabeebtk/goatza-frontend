@@ -702,3 +702,30 @@ describe("the one-time hint", () => {
     expect(window.localStorage.getItem(HINT_KEY)).toBeNull()
   })
 })
+
+describe("unread on the other accounts", () => {
+  const openAccounts = () => fireEvent.click(screen.getByText("Player · Switch account"))
+
+  it("is on the club's row, and only where something is waiting", () => {
+    renderDock({ organizations: ORGS, unread: { personal: 0, organizations: { "org-1": 4, "org-2": 0 } } })
+    openAccounts()
+
+    const row = screen.getByText("4 unread notifications").closest("button")
+    expect(row?.textContent).toContain("Dream FC Calicut")
+    expect(screen.getAllByText(/unread notification/)).toHaveLength(1)
+  })
+
+  it("as a club, is on the personal row", () => {
+    renderDock({
+      mode: "organization",
+      actorType: "organization",
+      actorId: "org-1",
+      organizations: ORGS,
+      unread: { personal: 2, organizations: {} },
+    })
+    openAccounts()
+
+    const row = screen.getByText("2 unread notifications").closest("button")
+    expect(row?.textContent).toContain("Switch to personal")
+  })
+})

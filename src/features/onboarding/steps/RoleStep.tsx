@@ -21,7 +21,7 @@ import {
 } from "@/features/auth/services/ageGate"
 import { useSetRole } from "@/features/auth/hooks/useAuthMutations"
 import { useAuthStore } from "@/store/auth.store"
-import { useOnboardingStore } from "../store/onboarding.store"
+import { useOnboardingStore } from "@/features/onboarding/store/onboarding.store"
 import type { UserRole } from "@/shared/constants/roles"
 import StepScaffold from "./StepScaffold"
 import styles from "../components/OnboardingModal.module.css"

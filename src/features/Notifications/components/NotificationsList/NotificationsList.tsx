@@ -338,6 +338,7 @@ function NotificationItem({
         <div className={styles.mediaThumbnail} aria-hidden="true">
           {notif.post.media ? (
             <div className={styles.imageWrapper}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={notif.post.media.type === "video" ? (notif.post.media.thumbnail || notif.post.media.url) : notif.post.media.url}
                 alt="post preview"
@@ -494,29 +495,30 @@ export default function NotificationsList() {
       {/* ── Sticky header ── */}
       <div className={styles.header}>
 
-        {/* Left group: title + mark-all */}
-        <div className={styles.headerLeft}>
-          <h1 className={styles.title}>Notifications</h1>
+        <h1 className={styles.title}>Notifications</h1>
+
+        {/* One group, so the two controls wrap under the title together on a
+            phone instead of being squeezed beside it. */}
+        <div className={styles.headerActions}>
+          {hasUnread && (
+            <button
+              className={styles.markAllBtn}
+              onClick={() => markAllRead()}
+              disabled={markingAll}
+              type="button"
+              aria-label="Mark all notifications as read"
+            >
+              {markingAll
+                ? <Icon icon="mdi:loading" width={13} height={13} className={styles.spinIcon} />
+                : <Icon icon="mdi:check-all" width={13} height={13} />
+              }
+              <span>Mark all read</span>
+            </button>
+          )}
+
+          {/* Push notification toggle */}
+          <NotificationBell showLabel />
         </div>
-
-        {hasUnread && (
-          <button
-            className={styles.markAllBtn}
-            onClick={() => markAllRead()}
-            disabled={markingAll}
-            type="button"
-            aria-label="Mark all notifications as read"
-          >
-            {markingAll
-              ? <Icon icon="mdi:loading" width={13} height={13} className={styles.spinIcon} />
-              : <Icon icon="mdi:check-all" width={13} height={13} />
-            }
-            <span className={styles.markAllLabel}>Mark all read</span>
-          </button>
-        )}
-
-        {/* Right: push notification toggle */}
-        <NotificationBell showLabel />
       </div>
 
       {/* What is waiting on the accounts this inbox is not about. */}

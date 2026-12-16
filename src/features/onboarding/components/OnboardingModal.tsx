@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Icon } from "@iconify/react"
 import { useAuthStore } from "@/store/auth.store"
-import { useOnboardingStore } from "../store/onboarding.store"
+import { useOnboardingStore } from "@/features/onboarding/store/onboarding.store"
 import { useFocusTrap } from "../hooks/useFocusTrap"
 import RoleStep from "../steps/RoleStep"
 import IdentityStep from "../steps/IdentityStep"

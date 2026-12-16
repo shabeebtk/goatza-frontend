@@ -21,7 +21,7 @@ import { useMyProfile, useUpdateProfileData } from "@/features/profile/hooks/use
 import type { UserProfile, UpdateProfileDataPayload } from "@/features/profile/services/profile.api"
 import { useSportsList } from "@/features/profile/hooks/useSportsQueries"
 import { useAuthStore } from "@/store/auth.store"
-import { useOnboardingStore } from "../store/onboarding.store"
+import { useOnboardingStore } from "@/features/onboarding/store/onboarding.store"
 import { generateHeadlineSuggestions } from "../constants/headlineSuggestions"
 import StepScaffold from "./StepScaffold"
 import modal from "../components/OnboardingModal.module.css"

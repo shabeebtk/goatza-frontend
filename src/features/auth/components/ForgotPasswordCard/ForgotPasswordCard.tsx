@@ -10,6 +10,7 @@ import { Icon } from "@iconify/react"
 import { Button, Input } from "@/shared/components/ui"
 import { OTP_INPUT_PROPS, OTP_LENGTH, otpCodeField } from "../../otp"
 import { useForgotPassword, useResetPassword } from "@/features/auth/hooks/useAuthMutations"
+import { rateLimitMessage } from "@/core/api/rateLimit"
 import styles from "../AuthCard/AuthCard.module.css"
 
 // ── Zod schemas ──────────────────────────────────────────────
@@ -42,6 +43,9 @@ type Step = "request" | "reset" | "done"
 
 /** Extract a human-readable message from an Axios error or unknown throw */
 function extractErrorMessage(err: unknown): string {
+    const limited = rateLimitMessage(err)
+    if (limited) return limited
+
     if (err && typeof err === "object") {
         const axiosErr = err as {
             response?: { data?: { message?: string; detail?: string; error?: string } }

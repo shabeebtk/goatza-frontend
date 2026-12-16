@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import type { AccountUnread } from "@/features/Notifications/otherAccounts"
 import { AccountSwitcherContent } from "./AccountSwitcher"
 
 const mocks = vi.hoisted(() => ({ invites: [] as unknown[] | undefined, close: vi.fn() }))
@@ -34,7 +35,7 @@ vi.mock("@/features/orgMembers/hooks/useOrgMembers", () => ({
   useMyInvites: () => ({ data: mocks.invites }),
 }))
 
-const renderSwitcher = (mode: "user" | "organization" = "user") =>
+const renderSwitcher = (mode: "user" | "organization" = "user", unread?: AccountUnread) =>
   render(
     <AccountSwitcherContent
       mode={mode}
@@ -43,6 +44,7 @@ const renderSwitcher = (mode: "user" | "organization" = "user") =>
       actorId={mode === "organization" ? "org-1" : null}
       organizations={[{ id: "org-1", name: "Dream FC" }] as never}
       user={{ id: "u1", username: "me", name: "Me" } as never}
+      unread={unread}
       currentOrgId={mode === "organization" ? "org-1" : undefined}
       onClose={mocks.close}
       onSwitchToUser={vi.fn()}
@@ -85,5 +87,26 @@ describe("The Invitations row", () => {
     renderSwitcher("organization")
 
     expect(screen.getByText("Invitations (1)")).toBeTruthy()
+  })
+})
+
+describe("Unread on the other accounts", () => {
+  it("as the person: a count beside the club that has something waiting", () => {
+    renderSwitcher("user", { personal: 0, organizations: { "org-1": 3 } })
+    expect(screen.getByText("3 unread notifications")).toBeTruthy()
+  })
+
+  it("as the club: a count beside the personal account", () => {
+    renderSwitcher("organization", { personal: 1, organizations: {} })
+    expect(screen.getByText("1 unread notification")).toBeTruthy()
+  })
+
+  it("draws nothing at zero, or before the counts are in", () => {
+    renderSwitcher("user", { personal: 0, organizations: { "org-1": 0 } })
+    expect(screen.queryByText(/unread/)).toBeNull()
+    cleanup()
+
+    renderSwitcher("user")
+    expect(screen.queryByText(/unread/)).toBeNull()
   })
 })

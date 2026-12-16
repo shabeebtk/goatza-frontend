@@ -80,6 +80,11 @@ const safeLocalStorage: StateStorage = {
     }
   },
   setItem: (name, value) => {
+    // "No progress" is never WRITTEN. Any set() persists, so a store that has
+    // not read its saved progress yet (or failed to) would otherwise wipe it
+    // with the first unrelated change. Ending the flow removes the key instead
+    // (clearSavedProgress), which nothing does by accident.
+    if (!holdsProgress(value)) return
     try {
       if (typeof window !== "undefined") window.localStorage.setItem(name, value)
     } catch {
@@ -93,6 +98,57 @@ const safeLocalStorage: StateStorage = {
       // As above.
     }
   },
+}
+
+const BRANCHES: OnboardingBranch[] = ["player", "other"]
+
+/**
+ * A stored blob, checked field by field: anything malformed is no progress.
+ *
+ * ABOVE THE STORE, with BRANCHES, and it has to stay there: `persist` reads
+ * localStorage while `create()` is still running. They used to sit at the
+ * bottom of the file, so that read hit BRANCHES before it existed, zustand
+ * swallowed the ReferenceError, and every reload started at step 1.
+ */
+function readSaved(value: unknown): SavedOnboardingProgress | null {
+  if (!value || typeof value !== "object") return null
+  const v = value as Record<string, unknown>
+  if (typeof v.userId !== "string" || !v.userId) return null
+  if (typeof v.stepIndex !== "number" || !Number.isInteger(v.stepIndex) || v.stepIndex < 0) return null
+  if (!BRANCHES.includes(v.branch as OnboardingBranch)) return null
+  if (typeof v.includeRole !== "boolean") return null
+  return {
+    userId: v.userId,
+    stepIndex: v.stepIndex,
+    branch: v.branch as OnboardingBranch,
+    role: typeof v.role === "string" ? (v.role as UserRole) : null,
+    includeRole: v.includeRole,
+  }
+}
+
+/** The progress inside a persisted `{state: {saved}}` string, checked. */
+function parseProgress(raw: string | null): SavedOnboardingProgress | null {
+  if (!raw) return null
+  try {
+    return readSaved((JSON.parse(raw) as { state?: { saved?: unknown } } | null)?.state?.saved)
+  } catch {
+    return null
+  }
+}
+
+function holdsProgress(raw: string): boolean {
+  return parseProgress(raw) !== null
+}
+
+/** Straight from localStorage, for when this copy of the store has none. */
+function readStoredProgress(): SavedOnboardingProgress | null {
+  const raw = safeLocalStorage.getItem(ONBOARDING_PROGRESS_KEY)
+  return typeof raw === "string" ? parseProgress(raw) : null
+}
+
+/** The flow ended (finished, or "Skip for now"): nothing left to resume. */
+function clearSavedProgress() {
+  safeLocalStorage.removeItem(ONBOARDING_PROGRESS_KEY)
 }
 
 /**
@@ -207,7 +263,7 @@ export const useOnboardingStore = create<OnboardingState>()(
       start: (initialRole, options = {}) => {
         const userId = options.userId ?? null
         const includeRole = !options.roleConfirmed
-        const saved = get().saved
+        const saved = get().saved ?? readStoredProgress()
         const mine = saved && userId && saved.userId === userId ? saved : null
 
         // A confirmed role is the SERVER's answer and picks the branch; an
@@ -262,7 +318,10 @@ export const useOnboardingStore = create<OnboardingState>()(
 
       // Explicit end of the flow (Success "Go to your feed"). Tears the modal down
       // without touching the sessionStorage dismiss flag. Done: nothing to resume.
-      finish: () => set({ active: false, nestedOpen: false, saved: null }),
+      finish: () => {
+        clearSavedProgress()
+        set({ active: false, nestedOpen: false, saved: null })
+      },
 
       hydrateDismissed: () => {
         if (typeof window === "undefined") return
@@ -285,6 +344,7 @@ export const useOnboardingStore = create<OnboardingState>()(
         } catch {
           // The skip still holds for this page; it just won't survive a reload.
         }
+        clearSavedProgress()
         set({ active: false, dismissed: true, saved: null })
       },
 
@@ -333,22 +393,3 @@ export const useOnboardingStore = create<OnboardingState>()(
     },
   ),
 )
-
-const BRANCHES: OnboardingBranch[] = ["player", "other"]
-
-/** A stored blob, checked field by field: anything malformed is no progress. */
-function readSaved(value: unknown): SavedOnboardingProgress | null {
-  if (!value || typeof value !== "object") return null
-  const v = value as Record<string, unknown>
-  if (typeof v.userId !== "string" || !v.userId) return null
-  if (typeof v.stepIndex !== "number" || !Number.isInteger(v.stepIndex) || v.stepIndex < 0) return null
-  if (!BRANCHES.includes(v.branch as OnboardingBranch)) return null
-  if (typeof v.includeRole !== "boolean") return null
-  return {
-    userId: v.userId,
-    stepIndex: v.stepIndex,
-    branch: v.branch as OnboardingBranch,
-    role: typeof v.role === "string" ? (v.role as UserRole) : null,
-    includeRole: v.includeRole,
-  }
-}
