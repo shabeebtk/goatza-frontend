@@ -2,12 +2,6 @@
    GOATZA — PostActions
    ============================================================ */
 
-@keyframes likePop {
-  0%   { transform: scale(1); }
-  40%  { transform: scale(1.4); }
-  100% { transform: scale(1); }
-}
-
 /* ── Action bar ──────────────────────────────────────────────── */
 
 .actionsBar {
@@ -101,10 +95,7 @@
   flex-shrink: 0;
 }
 
-/* Animate icon on active state */
-.actionBtnActive .actionIcon svg {
-  animation: likePop 0.4s var(--ease-spring);
-}
+/* The reacted emoji's pop is ReactionButton's (motion), on a tap only. */
 
 /* ── Label ───────────────────────────────────────────────────── */
 

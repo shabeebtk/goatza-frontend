@@ -5,20 +5,8 @@
    follow ReportSheet, the other sheet here with a text field.
    ============================================================ */
 
-@keyframes backdropIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes sheetUp {
-  from { transform: translateY(100%); }
-  to   { transform: translateY(0); }
-}
-
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to   { opacity: 1; transform: scale(1); }
-}
+/* Open and close are motion's (shared/components/ui/Overlay): no entrance
+   keyframes here, and no transform on .sheet, which motion owns. */
 
 @keyframes spin {
   to { transform: rotate(360deg); }
@@ -39,7 +27,6 @@
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  animation: backdropIn 0.18s var(--ease-out) both;
 }
 
 @media (min-width: 768px) {
@@ -56,7 +43,6 @@
   flex-direction: column;
   background: var(--color-surface);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  animation: sheetUp 0.26s var(--ease-spring) both;
 }
 
 @media (min-width: 768px) {
@@ -64,7 +50,6 @@
     max-width: 440px;
     max-height: 80vh;
     border-radius: var(--radius-xl);
-    animation: popIn 0.22s var(--ease-spring) both;
   }
 }
 
@@ -302,7 +287,3 @@
   animation: spin 0.7s linear infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .backdrop,
-  .sheet { animation: none; }
-}

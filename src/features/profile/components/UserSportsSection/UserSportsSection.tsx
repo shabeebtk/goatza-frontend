@@ -12,6 +12,7 @@
  */
 
 import { useState } from "react"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { Icon } from "@iconify/react"
 import { usePublicSection } from "@/features/profile/context/PublicProfileContext"
 import {
@@ -330,18 +331,20 @@ export default function UserSportsSection({
       </div>
 
       {/* Edit / Add modal */}
-      {modal && (
-        <SportEditModal
-          sport={modal.sport}
-          existing={modal.mode === "edit" ? modal.userSport : undefined}
-          isPrimaryDisabled={
-            modal.mode === "edit" &&
-            modal.userSport.is_primary &&
-            (userSports?.length ?? 0) === 1
-          }
-          onClose={() => setModal(null)}
-        />
-      )}
+      <OverlayPresence>
+        {modal && (
+          <SportEditModal
+            sport={modal.sport}
+            existing={modal.mode === "edit" ? modal.userSport : undefined}
+            isPrimaryDisabled={
+              modal.mode === "edit" &&
+              modal.userSport.is_primary &&
+              (userSports?.length ?? 0) === 1
+            }
+            onClose={() => setModal(null)}
+          />
+        )}
+      </OverlayPresence>
     </>
   )
 }

@@ -21,11 +21,12 @@ import PostViewer from "@/features/posts/components/PostViewer/PostViewer"
 import { usePostViewer } from "@/features/posts/components/PostViewer/PostViewerProvider"
 import { usePostPermissions } from "@/features/posts/hooks/usePostPermissions"
 import { fmtCount } from "@/features/posts/utils/format"
-import { getTopReactions } from "@/features/posts/utils/reactions"
+import { DEFAULT_REACTION, getTopReactions } from "@/features/posts/utils/reactions"
 import { usePublicProfile } from "@/features/profile/context/PublicProfileContext"
 import type { Post, PostMention } from "@/features/posts/services/posts.api"
 import type { FetchPostsParams } from "@/features/posts/services/posts.api"
 import styles from "./PostCard.module.css"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useNavigation } from "@/shared/services/navigation.service"
 
 dayjs.extend(relativeTime)
@@ -364,7 +365,7 @@ function PostCard({ post, queryParams, isPreview = false, promoted = false }: Po
                   ))
                   : (
                     <span className={styles.reactionIconBubble}>
-                      <Icon icon="mdi:lightning-bolt" width={11} height={11} color="var(--color-brand)" />
+                      <Icon icon={DEFAULT_REACTION.icon} width={13} height={13} />
                     </span>
                   )}
               </span>
@@ -389,60 +390,70 @@ function PostCard({ post, queryParams, isPreview = false, promoted = false }: Po
         onCommentClick={() => setShowComments(!showComments)}
       />
 
-      {/* ── Comments (bottom sheet / desktop modal) ── */}
-      {showComments && (
-        <PostComments
-          postId={post.id}
-          commentsCount={post.comments_count}
-          isPostOwner={isOwn}
-          onClose={() => setShowComments(false)}
-        />
-      )}
+      {/* ── Overlays ──
+          ONE presence for the card's overlays (a feed renders many cards), a
+          stable key each, so every one plays its exit before it unmounts and
+          options → edit can cross. */}
+      <OverlayPresence>
+        {/* Comments (bottom sheet / desktop modal) */}
+        {showComments && (
+          <PostComments
+            key="comments"
+            postId={post.id}
+            commentsCount={post.comments_count}
+            isPostOwner={isOwn}
+            onClose={() => setShowComments(false)}
+          />
+        )}
 
-      {/* ── Options sheet ── */}
-      {showOptions && (
-        <PostOptionsSheet
-          postId={post.id}
-          isOwn={isOwn}
-          isPreview={isPreview}
-          isSaved={post.is_saved ?? false}
-          promotableVideos={promotableVideos}
-          onClose={() => setShowOptions(false)}
-          onEdit={() => setShowEdit(true)}
-          author={author}
-          boost={boostOption}
-        />
-      )}
+        {/* Options sheet */}
+        {showOptions && (
+          <PostOptionsSheet
+            key="options"
+            postId={post.id}
+            isOwn={isOwn}
+            isPreview={isPreview}
+            isSaved={post.is_saved ?? false}
+            promotableVideos={promotableVideos}
+            onClose={() => setShowOptions(false)}
+            onEdit={() => setShowEdit(true)}
+            author={author}
+            boost={boostOption}
+          />
+        )}
 
-      {/* ── Edit modal ── */}
-      {showEdit && (
-        <EditPostModal post={post} onClose={() => setShowEdit(false)} />
-      )}
+        {/* Edit modal */}
+        {showEdit && (
+          <EditPostModal key="edit" post={post} onClose={() => setShowEdit(false)} />
+        )}
 
-      {/* ── Reactions list modal ── */}
-      {showLikes && (
-        <PostLikesModal
-          postId={post.id}
-          totalCount={post.likes_count}
-          onClose={() => setShowLikes(false)}
-        />
-      )}
+        {/* Reactions list modal */}
+        {showLikes && (
+          <PostLikesModal
+            key="likes"
+            postId={post.id}
+            totalCount={post.likes_count}
+            onClose={() => setShowLikes(false)}
+          />
+        )}
 
-      {/* ── Full-screen viewer (single-post fallback) ──
-          Lists that swipe between posts wrap their cards in a
-          PostViewerProvider and open THAT viewer instead (see openViewer).
-          Portalled, but rendered from INSIDE the card so the public-profile
-          context (login wall) reaches it. */}
-      {viewerSlide !== null && (
-        <PostViewer
-          posts={[post]}
-          initialPostId={post.id}
-          initialSlide={viewerSlide}
-          onClose={() => setViewerSlide(null)}
-          queryParams={queryParams}
-          isPreview={isPreview}
-        />
-      )}
+        {/* Full-screen viewer (single-post fallback)
+            Lists that swipe between posts wrap their cards in a
+            PostViewerProvider and open THAT viewer instead (see openViewer).
+            Portalled, but rendered from INSIDE the card so the public-profile
+            context (login wall) reaches it. */}
+        {viewerSlide !== null && (
+          <PostViewer
+            key="viewer"
+            posts={[post]}
+            initialPostId={post.id}
+            initialSlide={viewerSlide}
+            onClose={() => setViewerSlide(null)}
+            queryParams={queryParams}
+            isPreview={isPreview}
+          />
+        )}
+      </OverlayPresence>
 
     </article>
   )

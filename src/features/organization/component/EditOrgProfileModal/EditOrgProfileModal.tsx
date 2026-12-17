@@ -23,6 +23,7 @@ import { ORG_DESCRIPTION_MAX } from "../../orgLimits"
 
 import styles from "./EditOrgProfileModal.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import { settleViewport } from "@/shared/utils/settleViewport"
 
 // ── Zod schema ────────────────────────────────────────────────
@@ -322,14 +323,14 @@ export default function EditOrgProfileModal({ org, onClose }: EditOrgProfileModa
   const descriptionLen = watch("description")?.length ?? 0
 
   return (
-    <div
+    <BackdropTransition
       className={styles.backdrop}
       onClick={handleBackdrop}
       role="dialog"
       aria-modal="true"
       aria-label="Edit organization"
     >
-      <div className={styles.modal}>
+      <SheetTransition modalFrom={640} className={styles.modal}>
 
         {/* ── Header ── */}
         <div className={styles.header}>
@@ -552,7 +553,7 @@ export default function EditOrgProfileModal({ org, onClose }: EditOrgProfileModa
           </div>
         </div>
 
-      </div>
+      </SheetTransition>
 
       <ConfirmDialog
         open={locationToDelete !== null}
@@ -566,6 +567,6 @@ export default function EditOrgProfileModal({ org, onClose }: EditOrgProfileModa
         }}
         onCancel={() => setLocationToDelete(null)}
       />
-    </div>
+    </BackdropTransition>
   )
 }

@@ -28,6 +28,7 @@ import type {
 } from "../../services/dashboard.api"
 import TrendChart from "../TrendChart/TrendChart"
 import styles from "./DashboardView.module.css"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 dayjs.extend(relativeTime)
 
@@ -234,18 +235,20 @@ export default function DashboardView({
         </div>
       )}
 
-      {postModalOpen && organization.username && (
-        <CreatePostModal
-          username={organization.username}
-          userAvatarUrl={organization.logo || undefined}
-          userInitials={organization.name?.slice(0, 2).toUpperCase() || "OR"}
-          displayName={organization.name}
-          onClose={() => {
-            setPostModalOpen(false)
-            refetch()
-          }}
-        />
-      )}
+      <OverlayPresence>
+        {postModalOpen && organization.username && (
+          <CreatePostModal
+            username={organization.username}
+            userAvatarUrl={organization.logo || undefined}
+            userInitials={organization.name?.slice(0, 2).toUpperCase() || "OR"}
+            displayName={organization.name}
+            onClose={() => {
+              setPostModalOpen(false)
+              refetch()
+            }}
+          />
+        )}
+      </OverlayPresence>
     </div>
   )
 }

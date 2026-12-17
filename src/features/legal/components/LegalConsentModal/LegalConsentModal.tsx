@@ -14,6 +14,7 @@ import { acceptLegalApi } from "../../services/legal.api"
 import { useLegalConsentStore } from "../../store/legalConsent.store"
 import styles from "./LegalConsentModal.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 
 /**
  * "We've updated our terms" — the one modal in the app that cannot be closed.
@@ -100,7 +101,7 @@ export default function LegalConsentModal() {
   const busy = submitting || loggingOut
 
   return (
-    <div
+    <BackdropTransition
       className={styles.backdrop}
       // No onClick. A backdrop that dismissed this would drop the user back
       // into an app the server is already refusing.
@@ -116,7 +117,7 @@ export default function LegalConsentModal() {
         * nothing, and focus stays behind on the page underneath, which is the
         * one thing a blocking dialog must never allow.
         */}
-      <div className={styles.modal} ref={containerRef} tabIndex={-1}>
+      <SheetTransition modalFrom={640} className={styles.modal} ref={containerRef} tabIndex={-1}>
         {/*
           * Announced on mount. The modal steals focus, so a screen reader
           * user's first signal is the heading — but the reason they are seeing
@@ -194,7 +195,7 @@ export default function LegalConsentModal() {
             Log out
           </button>
         </div>
-      </div>
-    </div>
+      </SheetTransition>
+    </BackdropTransition>
   )
 }

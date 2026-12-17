@@ -18,6 +18,7 @@
 import { useState } from "react"
 import { Icon } from "@iconify/react"
 
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import DeleteAccountModal from "../DeleteAccountModal/DeleteAccountModal"
 import styles from "./DeleteAccountSection.module.css"
 
@@ -49,7 +50,9 @@ export default function DeleteAccountSection() {
         </p>
       </div>
 
-      {open && <DeleteAccountModal onClose={() => setOpen(false)} />}
+      <OverlayPresence>
+        {open && <DeleteAccountModal onClose={() => setOpen(false)} />}
+      </OverlayPresence>
     </section>
   )
 }

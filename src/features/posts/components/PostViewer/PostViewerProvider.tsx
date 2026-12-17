@@ -28,6 +28,7 @@ import type { FetchPostsParams, Post } from "@/features/posts/services/posts.api
 import { landOnPost } from "@/features/posts/utils/landOnPost"
 import { clearRestoreState, readRestoreState } from "@/shared/hooks/useBackToClose"
 import { usePostViewerStore } from "@/store/postViewer.store"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import PostViewer, { type PostViewerCloseReason } from "./PostViewer"
 import { viewablePosts, nextActiveId } from "./viewerList"
 
@@ -156,14 +157,17 @@ export default function PostViewerProvider({
    * so the post is there to reopen on.
    */
   const [open, setOpen] = useState<OpenState>(() => restoreFrom(posts))
-  // Set by the close callback, consumed by the effect once the viewer has
-  // actually unmounted — landing must not race the scroll lock's release.
-  const pendingLandRef = useRef<{ postId: string; slide: number } | null>(null)
+  // Set by the close callback, consumed once the viewer's fade has finished
+  // and it has actually unmounted (OverlayPresence onExitComplete) — landing
+  // must not race the scroll lock's release. `ids` is the viewer's ordering
+  // as of the close, for a post that is gone by the time it lands.
+  const pendingLandRef = useRef<{ postId: string; slide: number; ids: string[] } | null>(null)
   const land = usePostViewerStore((s) => s.land)
 
-  // The viewer's ordering as of the PREVIOUS render, for a close that lands
-  // on a post that is no longer there. Updated by an effect declared after
-  // the landing effect below, so that one still sees the old ordering.
+  // The viewer's ordering as of the last committed render, for a close that
+  // lands on a post that is no longer there. The close callback copies it
+  // into the pending landing, so the landing still sees the ordering the
+  // reader closed on.
   const idsRef = useRef<string[]>([])
 
   // The live list, for the popstate listener — which is registered once and
@@ -188,19 +192,29 @@ export default function PostViewerProvider({
   }, [])
 
   const actions = useMemo<PostViewerActions>(
-    () => ({ open: (postId, slide) => setOpen({ postId, slide }) }),
+    () => ({
+      open: (postId, slide) => {
+        // Re-opened while the last close was still fading out: there is no
+        // landing for that close, the reader is going straight back in.
+        pendingLandRef.current = null
+        setOpen({ postId, slide })
+      },
+    }),
     []
   )
 
   const handleClose = useCallback(
     (lastPostId: string, lastSlide: number, reason: PostViewerCloseReason) => {
       setOpen(null)
+      // Whatever an earlier close left waiting (one re-opened mid-fade) is
+      // not this close's landing.
+      pendingLandRef.current = null
       // A link was tapped: the page is changing, nothing to land on. (The
       // viewer SUSPENDS on a link now rather than closing, so this is the
       // belt to that braces — nothing should reach it.)
       if (reason === "navigate") return
       land(lastPostId, lastSlide)
-      pendingLandRef.current = { postId: lastPostId, slide: lastSlide }
+      pendingLandRef.current = { postId: lastPostId, slide: lastSlide, ids: idsRef.current }
     },
     [land]
   )
@@ -221,6 +235,9 @@ export default function PostViewerProvider({
   useEffect(() => {
     const onPopState = () => {
       const restored = restoreFrom(postsRef.current)
+      // Reopening (possibly mid-fade): the reader is going back in, so the
+      // last close has nothing to land.
+      if (restored) pendingLandRef.current = null
       setOpen((current) => {
         if (!restored) return current ? null : current
         // Already showing exactly that: keep the SAME object. A new one
@@ -236,17 +253,20 @@ export default function PostViewerProvider({
     return () => window.removeEventListener("popstate", onPopState)
   }, [])
 
-  // After the viewer has unmounted (and released the body scroll lock): put
-  // the list on the post the reader was looking at — however deep, including
-  // pages that loaded inside the viewer, since they share this list's cache.
-  useEffect(() => {
+  // After the viewer has faded out AND unmounted (and released the body
+  // scroll lock): put the list on the post the reader was looking at —
+  // however deep, including pages that loaded inside the viewer, since they
+  // share this list's cache. OverlayPresence calls this in the commit that
+  // removes the viewer, after the viewer's own effect cleanups; a viewer
+  // re-opened mid-fade never finishes its exit, so nothing lands for it.
+  const landAfterExit = useCallback(() => {
     const pending = pendingLandRef.current
-    if (open || !pending) return
+    if (!pending) return
     pendingLandRef.current = null
-    const currentIds = viewablePosts(posts).map((p) => p.id)
+    const currentIds = viewablePosts(postsRef.current).map((p) => p.id)
     const target = currentIds.includes(pending.postId)
       ? pending.postId
-      : nextActiveId(idsRef.current, currentIds, pending.postId)
+      : nextActiveId(pending.ids, currentIds, pending.postId)
     if (!target) return
     // The slide only means something on the post it was read on; a stand-in
     // post starts at its first.
@@ -254,7 +274,7 @@ export default function PostViewerProvider({
     // No highlight flash: the landing itself says where the reader is, and
     // the brand outline read as a broken border on the card.
     landOnPost(target, { slide })
-  }, [open, posts])
+  }, [])
 
   useEffect(() => {
     idsRef.current = viewablePosts(posts).map((p) => p.id)
@@ -265,19 +285,24 @@ export default function PostViewerProvider({
   return (
     <PostViewerActionsContext.Provider value={actions}>
       {children}
-      {open && (
-        <PostViewer
-          posts={posts}
-          initialPostId={open.postId}
-          initialSlide={open.slide}
-          restored={open.restored}
-          onClose={handleClose}
-          pagination={{ hasNextPage, isFetchingNextPage, fetchNextPage, isError }}
-          onPostSeen={onPostSeen}
-          endLabel={endLabel}
-          queryParams={queryParams}
-        />
-      )}
+      {/* initial={false}: a viewer restored on the first render (back from a
+          profile) is up at once, as before — fading it in would show the list
+          underneath for a moment, the flash the restore exists to avoid. */}
+      <OverlayPresence initial={false} onExitComplete={landAfterExit}>
+        {open && (
+          <PostViewer
+            posts={posts}
+            initialPostId={open.postId}
+            initialSlide={open.slide}
+            restored={open.restored}
+            onClose={handleClose}
+            pagination={{ hasNextPage, isFetchingNextPage, fetchNextPage, isError }}
+            onPostSeen={onPostSeen}
+            endLabel={endLabel}
+            queryParams={queryParams}
+          />
+        )}
+      </OverlayPresence>
     </PostViewerActionsContext.Provider>
   )
 }

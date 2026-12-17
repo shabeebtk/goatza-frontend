@@ -13,6 +13,9 @@
  * - The preview is fetched 400 ms after the last change, with the person's
  *   bearer token (sessionCardImage.ts), and shown as an object URL. Each new
  *   one revokes the one before; closing revokes them all.
+ * - While it is made, CardLoader (shared) holds the card's shape with a sketch
+ *   and a moving caption; Share and Save image stay disabled until the image
+ *   for the CURRENT design and format is here.
  * - A cancelled share (AbortError) says nothing.
  */
 
@@ -21,6 +24,7 @@ import { Icon } from "@iconify/react"
 
 import ProBadge from "@/features/plans/components/ProBadge/ProBadge"
 import { Button } from "@/shared/components/ui"
+import CardLoader from "@/shared/components/ui/CardLoader/CardLoader"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 
 import { useTrainingCatalog } from "../../hooks/useTraining"
@@ -59,7 +63,9 @@ export function detectFileShare(): boolean {
 
 const isAbort = (error: unknown) => (error as { name?: string } | null)?.name === "AbortError"
 
-type Preview = { key: string; url: string; blob: Blob } | { key: string; failed: true }
+type Preview =
+    | { key: string; format: SessionCardFormat; url: string; blob: Blob }
+    | { key: string; format: SessionCardFormat; failed: true }
 
 export default function TrainingShareSheet({
     sessionId,
@@ -103,7 +109,7 @@ export default function TrainingShareSheet({
                     allUrls.current.add(url)
                     const previous = shownUrl.current
                     shownUrl.current = url
-                    setPreview({ key, url, blob })
+                    setPreview({ key, format, url, blob })
                     if (previous) {
                         URL.revokeObjectURL(previous)
                         allUrls.current.delete(previous)
@@ -111,7 +117,7 @@ export default function TrainingShareSheet({
                 })
                 .catch((error) => {
                     if (controller.signal.aborted || isAbort(error)) return
-                    setPreview({ key, failed: true })
+                    setPreview({ key, format, failed: true })
                 })
         }, PREVIEW_DEBOUNCE_MS)
         return () => {
@@ -132,8 +138,9 @@ export default function TrainingShareSheet({
     const current = preview && preview.key === key ? preview : null
     const failed = Boolean(current && "failed" in current)
     const ready = current && "blob" in current ? current : null
-    // The last image stays on screen (dimmed) while the next one loads.
-    const shown = preview && "url" in preview ? preview : null
+    // The last image stays on screen (dimmed) while the next one loads, but only
+    // in the same shape: a post kept inside a story's box would be the wrong card.
+    const shown = preview && "url" in preview && preview.format === format ? preview : null
 
     const pickDesign = (row: { key: CardDesign; pro: boolean }) => {
         if (row.pro && !hasProDesigns) {
@@ -187,7 +194,7 @@ export default function TrainingShareSheet({
                         <Button
                             fullWidth
                             loading={busy === "share"}
-                            disabled={busy !== null || failed}
+                            disabled={busy !== null || !ready}
                             leftIcon={<Icon icon="mdi:share-variant" width={20} height={20} />}
                             onClick={() => void share()}
                         >
@@ -198,7 +205,7 @@ export default function TrainingShareSheet({
                         fullWidth
                         variant={canShareFiles ? "outline" : "primary"}
                         loading={busy === "save"}
-                        disabled={busy !== null || failed}
+                        disabled={busy !== null || !ready}
                         leftIcon={<Icon icon="mdi:download" width={20} height={20} />}
                         onClick={() => void save()}
                     >
@@ -245,27 +252,16 @@ export default function TrainingShareSheet({
                     </div>
 
                     <div className={styles.previewWrap}>
-                        <div className={styles.preview} data-format={format} aria-busy={!current}>
-                            {failed ? (
-                                <div className={styles.previewError} role="alert">
-                                    <Icon icon="mdi:image-broken-variant" width={32} height={32} aria-hidden="true" />
-                                    <p>Couldn&apos;t make the image.</p>
-                                    <Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
-                                        Try again
-                                    </Button>
-                                </div>
-                            ) : shown ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                    src={shown.url}
-                                    alt="Your session card"
-                                    className={styles.image}
-                                    data-stale={current ? undefined : ""}
-                                />
-                            ) : (
-                                <div className={styles.skeleton} aria-label="Making your card" />
-                            )}
-                        </div>
+                        <CardLoader
+                            className={styles.preview}
+                            format={format}
+                            src={shown?.url ?? null}
+                            alt="Your session card"
+                            failed={failed}
+                            stale={Boolean(shown) && !current}
+                            roundKey={key}
+                            onRetry={() => setAttempt((n) => n + 1)}
+                        />
                     </div>
                 </div>
             )}

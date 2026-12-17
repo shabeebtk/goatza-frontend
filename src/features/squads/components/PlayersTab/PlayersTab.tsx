@@ -9,6 +9,7 @@ import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { whenHistorySettled } from "@/shared/hooks/useBackToClose"
 import { useNavigation } from "@/shared/services/navigation.service"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useRemoveSquadStaff, useSquadRoster } from "../../hooks/useSquads"
 import { squadErrorSentence } from "../../squadErrors"
 import { initialsOf, playerLine, rosterMembers } from "../../squadUtils"
@@ -325,54 +326,66 @@ export default function PlayersTab({
         ))
       )}
 
-      {actionsFor && (
-        <PlayerActionsSheet
-          orgId={orgId}
-          squad={squad}
-          member={live(actionsFor)}
-          onClose={() => setActionsFor(null)}
-          onAction={(action) => {
-            const member = live(actionsFor)
-            cancelPending.current?.()
-            cancelPending.current = whenHistorySettled(() => {
-              cancelPending.current = null
-              setNext({ action, member })
-            })
-          }}
-        />
-      )}
+      <OverlayPresence>
+        {actionsFor && (
+          <PlayerActionsSheet
+            orgId={orgId}
+            squad={squad}
+            member={live(actionsFor)}
+            onClose={() => setActionsFor(null)}
+            onAction={(action) => {
+              const member = live(actionsFor)
+              cancelPending.current?.()
+              cancelPending.current = whenHistorySettled(() => {
+                cancelPending.current = null
+                setNext({ action, member })
+              })
+            }}
+          />
+        )}
+      </OverlayPresence>
 
-      {next?.action === "edit" && (
-        <EditPlayerSheet
-          orgId={orgId}
-          squad={squad}
-          member={live(next.member)}
-          onClose={() => setNext(null)}
-        />
-      )}
-      {next?.action === "move" && (
-        <MoveSheet orgId={orgId} squad={squad} member={next.member} onClose={() => setNext(null)} />
-      )}
-      {next?.action === "remove" && (
-        <RemoveSheet
-          orgId={orgId}
-          squad={squad}
-          member={next.member}
-          onClose={() => setNext(null)}
-        />
-      )}
+      <OverlayPresence>
+        {next?.action === "edit" && (
+          <EditPlayerSheet
+            orgId={orgId}
+            squad={squad}
+            member={live(next.member)}
+            onClose={() => setNext(null)}
+          />
+        )}
+      </OverlayPresence>
+      <OverlayPresence>
+        {next?.action === "move" && (
+          <MoveSheet orgId={orgId} squad={squad} member={next.member} onClose={() => setNext(null)} />
+        )}
+      </OverlayPresence>
+      <OverlayPresence>
+        {next?.action === "remove" && (
+          <RemoveSheet
+            orgId={orgId}
+            squad={squad}
+            member={next.member}
+            onClose={() => setNext(null)}
+          />
+        )}
+      </OverlayPresence>
 
-      {addingStaff && (
-        <AddStaffSheet orgId={orgId} squad={squad} onClose={() => setAddingStaff(false)} />
-      )}
-      {staffFor && (
-        <StaffOptionsSheet
-          orgId={orgId}
-          squad={squad}
-          staff={staffFor}
-          onClose={() => setStaffFor(null)}
-        />
-      )}
+      <OverlayPresence>
+        {addingStaff && (
+          <AddStaffSheet orgId={orgId} squad={squad} onClose={() => setAddingStaff(false)} />
+        )}
+      </OverlayPresence>
+      <OverlayPresence>
+        {staffFor && (
+          <StaffOptionsSheet
+            orgId={orgId}
+            squad={squad}
+            staff={staffFor}
+            onClose={() => setStaffFor(null)}
+          />
+        )}
+      </OverlayPresence>
     </div>
   )
 }

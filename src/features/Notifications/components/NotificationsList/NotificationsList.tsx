@@ -6,6 +6,7 @@ import { Icon } from "@iconify/react"
 import dayjs from "dayjs"
 import relativeTime from "dayjs/plugin/relativeTime"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import CareerAddPromptSheet from "@/features/career/components/CareerAddPromptSheet/CareerAddPromptSheet"
 import OrgInviteActions from "@/features/orgMembers/components/OrgInviteActions/OrgInviteActions"
 import SquadInviteActions from "@/features/squads/components/SquadInviteActions/SquadInviteActions"
@@ -551,18 +552,20 @@ export default function NotificationsList() {
         )}
       </div>
 
-      {careerPrompt?.data?.application_id && (
-        <CareerAddPromptSheet
-          applicationId={careerPrompt.data.application_id}
-          recruitmentId={
-            careerPrompt.recruitment?.id ??
-            (careerPrompt.data.recruitment_id as string | undefined)
-          }
-          organizationName={careerPrompt.actors[0]?.name}
-          organizationLogo={careerPrompt.actors[0]?.avatar}
-          onClose={() => setCareerPrompt(null)}
-        />
-      )}
+      <OverlayPresence>
+        {careerPrompt?.data?.application_id && (
+          <CareerAddPromptSheet
+            applicationId={careerPrompt.data.application_id}
+            recruitmentId={
+              careerPrompt.recruitment?.id ??
+              (careerPrompt.data.recruitment_id as string | undefined)
+            }
+            organizationName={careerPrompt.actors[0]?.name}
+            organizationLogo={careerPrompt.actors[0]?.avatar}
+            onClose={() => setCareerPrompt(null)}
+          />
+        )}
+      </OverlayPresence>
     </div>
   )
 }

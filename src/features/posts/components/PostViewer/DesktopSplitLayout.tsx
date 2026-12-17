@@ -27,10 +27,11 @@ import CommentsThread, {
   type CommentsThreadHandle,
 } from "@/features/posts/components/PostComments/CommentsThread"
 import { fmtCount } from "@/features/posts/utils/format"
-import { getTopReactions } from "@/features/posts/utils/reactions"
+import { DEFAULT_REACTION, getTopReactions } from "@/features/posts/utils/reactions"
 import { usePublicProfile } from "@/features/profile/context/PublicProfileContext"
 import { prefersReducedData } from "@/shared/media/playback"
 import { useNavigation } from "@/shared/services/navigation.service"
+import { ModalTransition } from "@/shared/components/ui/Overlay"
 import { burstKeyFor, type ViewerLayoutProps } from "./PostViewer"
 import TailSlide from "./TailSlide"
 import ViewerActions from "./ViewerActions"
@@ -123,7 +124,9 @@ export default function DesktopSplitLayout({
 
   return (
     <div className={styles.desktop}>
-      <div className={styles.modal}>
+      {/* Scales in and out with the viewer's fade (PostViewer mounts in an
+          OverlayPresence). */}
+      <ModalTransition className={styles.modal}>
         {/* ── Media stage ── */}
         <div className={styles.stage} onWheel={onWheel}>
           {stageItems.map((item) => {
@@ -311,7 +314,7 @@ export default function DesktopSplitLayout({
                       ))
                     ) : (
                       <span className={styles.reactionBubble}>
-                        <Icon icon="mdi:lightning-bolt" width={11} height={11} color="var(--color-brand)" />
+                        <Icon icon={DEFAULT_REACTION.icon} width={13} height={13} />
                       </span>
                     )}
                   </span>
@@ -344,7 +347,7 @@ export default function DesktopSplitLayout({
             />
           </div>
         </aside>
-      </div>
+      </ModalTransition>
 
       {/* ── Outside the modal ── */}
       <button

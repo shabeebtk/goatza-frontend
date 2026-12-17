@@ -416,6 +416,10 @@ describe("deleting", () => {
                 .disabled
         ).toBe(true)
 
+        // The confirm plays its exit before it unmounts; let it go, so the
+        // check below is about a NEW confirm opening, not the old one leaving.
+        await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull())
+
         // The trash button only says it is unavailable, and ignores a press.
         const trash = screen.getByRole("button", {
             name: "Delete match",
@@ -480,6 +484,9 @@ describe("deleting", () => {
 
         await confirmDelete()
         await screen.findByRole("alert")
+        // The confirm hands focus back as it UNMOUNTS, which is after its exit
+        // has played — until then focus is still on its own Delete button.
+        await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull())
 
         // Not <body>, which is where it lands if this button was disabled when
         // the confirm handed focus back.

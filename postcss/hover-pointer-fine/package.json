@@ -1,0 +1,10 @@
+{
+  "name": "postcss-hover-pointer-fine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Narrows @media (hover: hover) to (hover: hover) and (pointer: fine). Goatza-local; see postcss.config.mjs.",
+  "main": "index.cjs",
+  "peerDependencies": {
+    "postcss": "^8"
+  }
+}

@@ -20,7 +20,7 @@
  * features/join/components/JoinPage.test.tsx).
  */
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { act } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -577,7 +577,7 @@ describe("the ways out", () => {
     expect(onLogout).toHaveBeenCalledTimes(1)
   })
 
-  it("lets the reader back out of logging out", () => {
+  it("lets the reader back out of logging out", async () => {
     const { onClose, onLogout, rerender } = renderDock()
 
     fireEvent.click(screen.getByRole("button", { name: "Log out" }))
@@ -586,7 +586,8 @@ describe("the ways out", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
 
     expect(onLogout).not.toHaveBeenCalled()
-    expect(screen.queryByRole("alertdialog")).toBeNull()
+    // The confirm plays its exit before it unmounts.
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull())
   })
 })
 

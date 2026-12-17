@@ -28,6 +28,7 @@ import HighlightViewer, {
     type HighlightViewerOwner,
 } from "../HighlightViewer/HighlightViewer"
 import styles from "./HighlightsRail.module.css"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 type HighlightsRailProps = {
     /** Profile being viewed. */
@@ -187,22 +188,26 @@ export default function HighlightsRail({
                 </p>
             )}
 
-            {addOpen && (
-                <AddHighlightModal
-                    existingCount={clips.length}
-                    onClose={() => setAddOpen(false)}
-                />
-            )}
+            <OverlayPresence>
+                {addOpen && (
+                    <AddHighlightModal
+                        existingCount={clips.length}
+                        onClose={() => setAddOpen(false)}
+                    />
+                )}
+            </OverlayPresence>
 
-            {viewerIndex !== null && clips.length > 0 && (
-                <HighlightViewer
-                    clips={clips}
-                    startIndex={viewerIndex}
-                    owner={owner}
-                    isOwner={canManage}
-                    onClose={() => setViewerIndex(null)}
-                />
-            )}
+            <OverlayPresence>
+                {viewerIndex !== null && clips.length > 0 && (
+                    <HighlightViewer
+                        clips={clips}
+                        startIndex={viewerIndex}
+                        owner={owner}
+                        isOwner={canManage}
+                        onClose={() => setViewerIndex(null)}
+                    />
+                )}
+            </OverlayPresence>
         </section>
     )
 }

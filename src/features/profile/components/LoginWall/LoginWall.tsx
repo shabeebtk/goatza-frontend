@@ -17,6 +17,11 @@ import { Icon } from "@iconify/react"
 import { authUrlWithNext } from "@/shared/services/authRedirect"
 import styles from "./LoginWall.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 /** Module-level so useSyncExternalStore doesn't resubscribe every render. */
 const subscribeToNothing = () => () => {}
@@ -40,17 +45,19 @@ function LoginWallInner({
   const titleId = useId()
   const backdropRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
+  // True while the close animation plays: Esc must not call onClose twice.
+  const exiting = useOverlayExiting()
 
   // Esc closes. Deliberately no focus trap: this is a two-button prompt over a
   // page the visitor is allowed to keep reading, and trapping them in it would
   // be worse than the alternative.
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
+      if (e.key === "Escape" && !exiting) onClose()
     }
     document.addEventListener("keydown", handler)
     return () => document.removeEventListener("keydown", handler)
-  }, [onClose])
+  }, [onClose, exiting])
 
   useEffect(() => {
     dialogRef.current?.focus()
@@ -61,14 +68,15 @@ function LoginWallInner({
   const headline = `Join Goatza to ${action} ${displayName}`
 
   return createPortal(
-    <div
+    <BackdropTransition
       ref={backdropRef}
       className={styles.backdrop}
       onClick={(e) => {
         if (e.target === backdropRef.current) onClose()
       }}
     >
-      <div
+      <SheetTransition
+        modalFrom={640}
         ref={dialogRef}
         className={styles.dialog}
         role="dialog"
@@ -111,8 +119,8 @@ function LoginWallInner({
             Log in
           </Link>
         </div>
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body
   )
 }
@@ -129,5 +137,7 @@ export default function LoginWall(props: LoginWallProps) {
 
   if (!mounted) return null
 
+  // Mounted inside the caller's OverlayPresence (PublicProfileContext), so the
+  // inner wall stays up while it slides away.
   return <LoginWallInner {...props} />
 }

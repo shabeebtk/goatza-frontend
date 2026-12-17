@@ -43,6 +43,11 @@ import {
 } from "../../hooks/useAccountDeletion"
 import styles from "./DeleteAccountModal.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 /** Shown for both endpoints' 429 — the wait is an hour, not something to retry into. */
 const THROTTLED_MESSAGE = "Too many attempts. Please try again later."
@@ -77,15 +82,19 @@ export default function DeleteAccountModal({ onClose }: { onClose: () => void })
   // Lock body scroll while open — same as every other sheet here.
   useBodyScrollLock()
 
+  // True while it slides away (DeleteAccountSection's presence): Esc must not
+  // call onClose a second time.
+  const exiting = useOverlayExiting()
+
   const dismissable = !leaving && initiate.phase !== "loading"
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && dismissable) onClose()
+      if (e.key === "Escape" && dismissable && !exiting) onClose()
     }
     document.addEventListener("keydown", onKeyDown)
     return () => document.removeEventListener("keydown", onKeyDown)
-  }, [dismissable, onClose])
+  }, [dismissable, onClose, exiting])
 
   const farewellTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(
@@ -132,7 +141,7 @@ export default function DeleteAccountModal({ onClose }: { onClose: () => void })
   }
 
   return createPortal(
-    <div
+    <BackdropTransition
       ref={backdropRef}
       className={styles.backdrop}
       onClick={handleBackdrop}
@@ -140,7 +149,7 @@ export default function DeleteAccountModal({ onClose }: { onClose: () => void })
       aria-modal="true"
       aria-labelledby="delete-account-title"
     >
-      <div className={styles.modal} ref={containerRef} tabIndex={-1}>
+      <SheetTransition modalFrom={640} className={styles.modal} ref={containerRef} tabIndex={-1}>
         <span className={styles.mark} aria-hidden="true">
           <Icon icon="mdi:delete-forever-outline" width={26} height={26} />
         </span>
@@ -208,8 +217,8 @@ export default function DeleteAccountModal({ onClose }: { onClose: () => void })
             onClose={onClose}
           />
         )}
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body
   )
 }

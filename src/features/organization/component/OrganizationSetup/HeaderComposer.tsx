@@ -14,6 +14,7 @@ import { Icon } from "@iconify/react"
 
 import { ensureDecodableImage } from "@/shared/services/imageVariants"
 import { checkRawImageSize, isImageFile } from "@/shared/constants/media"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import OrgPhotoCropSheet from "../OrgPhotoCropSheet/OrgPhotoCropSheet"
 import type { OrgPhotoType } from "../../services/uploadOrgPhoto"
 import { fieldId } from "./CreateField"
@@ -198,18 +199,20 @@ export default function HeaderComposer({
         data-testid="org-create-cover-input"
       />
 
-      {cropping && (
-        <OrgPhotoCropSheet
-          type={cropping.type}
-          file={cropping.file}
-          confirmLabel={cropping.type === "logo" ? "Use logo" : "Use cover"}
-          onCancel={() => setCropping(null)}
-          onDone={(blob) => {
-            onChange(cropping.type, { blob, name: cropping.file.name })
-            setCropping(null)
-          }}
-        />
-      )}
+      <OverlayPresence>
+        {cropping && (
+          <OrgPhotoCropSheet
+            type={cropping.type}
+            file={cropping.file}
+            confirmLabel={cropping.type === "logo" ? "Use logo" : "Use cover"}
+            onCancel={() => setCropping(null)}
+            onDone={(blob) => {
+              onChange(cropping.type, { blob, name: cropping.file.name })
+              setCropping(null)
+            }}
+          />
+        )}
+      </OverlayPresence>
     </div>
   )
 }

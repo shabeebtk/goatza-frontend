@@ -7,10 +7,19 @@ import { useMyInvites } from "@/features/orgMembers/hooks/useOrgMembers"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import UnreadPill from "@/shared/components/ui/UnreadPill/UnreadPill"
 import type { AccountUnread } from "@/features/Notifications/otherAccounts"
+import {
+  BackdropTransition,
+  FadeTransition,
+  OverlayPresence,
+  SheetTransition,
+} from "@/shared/components/ui/Overlay"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { useCloseOnScroll } from "@/shared/hooks/useCloseOnScroll"
 import type { ActorType, OrganizationActor, User } from "@/store/auth.store"
 
+// The class names come from AppNav / OrgNav's CSS. Their .dropdown,
+// .sheetBackdrop and .sheetModal carry no entrance keyframes: open and close
+// are motion's (shared/components/ui/Overlay).
 type ClassMap = Record<string, string>
 
 type AccountSwitcherMode = "user" | "organization"
@@ -263,20 +272,36 @@ function AccountDropdownMenu({
         onClose()
       }
     }
+    // A menu closes on Escape, like the More menu beside it; it never did.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose()
+    }
     document.addEventListener("mousedown", handler)
-    return () => document.removeEventListener("mousedown", handler)
+    document.addEventListener("keydown", onKey)
+    return () => {
+      document.removeEventListener("mousedown", handler)
+      document.removeEventListener("keydown", onKey)
+    }
   }, [open, onClose])
 
   // Anchored to the avatar: once that scrolls away the menu floats next to
   // nothing, so it closes rather than locking the page.
   useCloseOnScroll(open, onClose)
 
-  if (!open) return null
-
   return (
-    <div ref={ref} className={styles.dropdown} role="menu" aria-label="Account menu">
-      {children}
-    </div>
+    <OverlayPresence>
+      {open && (
+        <FadeTransition
+          ref={ref}
+          className={styles.dropdown}
+         
+          role="menu"
+          aria-label="Account menu"
+        >
+          {children}
+        </FadeTransition>
+      )}
+    </OverlayPresence>
   )
 }
 
@@ -291,14 +316,35 @@ function AccountBottomSheet({
   children: React.ReactNode
   styles: ClassMap
 }) {
-  // A bottom sheet over the page: the page must not move behind it.
-  useBodyScrollLock(open)
+  // The body holds the scroll lock, so it is released after the slide-out,
+  // not while the sheet is still on screen.
+  return (
+    <OverlayPresence>
+      {open && (
+        <AccountBottomSheetBody onClose={onClose} styles={styles}>
+          {children}
+        </AccountBottomSheetBody>
+      )}
+    </OverlayPresence>
+  )
+}
 
-  if (!open) return null
+function AccountBottomSheetBody({
+  onClose,
+  children,
+  styles,
+}: {
+  onClose: () => void
+  children: React.ReactNode
+  styles: ClassMap
+}) {
+  // A bottom sheet over the page: the page must not move behind it.
+  useBodyScrollLock()
 
   return (
-    <div
+    <BackdropTransition
       className={styles.sheetBackdrop}
+     
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
@@ -306,7 +352,7 @@ function AccountBottomSheet({
       aria-modal="true"
       aria-label="Account switcher"
     >
-      <div className={styles.sheetModal}>
+      <SheetTransition className={styles.sheetModal}>
         <div className={styles.sheetHandle} aria-hidden="true" />
         <div className={styles.sheetHeader}>
           <div className={styles.sheetSpacer} />
@@ -316,8 +362,8 @@ function AccountBottomSheet({
           </button>
         </div>
         <div className={styles.sheetContent}>{children}</div>
-      </div>
-    </div>
+      </SheetTransition>
+    </BackdropTransition>
   )
 }
 

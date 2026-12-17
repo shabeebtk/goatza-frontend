@@ -16,6 +16,14 @@ import dayjs from "dayjs"
 import relativeTime from "dayjs/plugin/relativeTime"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
+import {
+  BackdropTransition,
+  FadeTransition,
+  OverlayPresence,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
 import { getApiErrorMessage } from "@/core/api/getApiErrorMessage"
 import { waLink } from "../../whatsapp/waLink"
 import { applicantMessage } from "../../whatsapp/whatsappTemplates"
@@ -154,72 +162,74 @@ function SetStatusSection({
           </span>
         </button>
 
-        {open && (
-          <div className={styles.statusMenu} role="listbox">
-            {confirmTarget ? (
-              <div className={styles.rejectConfirm} role="alertdialog" aria-label="Confirm status change">
-                <p className={styles.rejectConfirmText}>
-                  Mark this application &ldquo;{statusLabel(confirmTarget, recruitmentType)}&rdquo;?{" "}
-                  {STATUS_ACTION_DESCRIPTION[confirmTarget]}
-                </p>
-                <div className={styles.rejectConfirmActions}>
-                  <button
-                    className={styles.rejectCancel}
-                    onClick={() => setConfirmTarget(null)}
-                    disabled={isPending}
-                    type="button"
-                  >
-                    Back
-                  </button>
-                  <button
-                    className={styles.rejectConfirmBtn}
-                    onClick={() => run(confirmTarget)}
-                    disabled={isPending}
-                    type="button"
-                  >
-                    {isPending
-                      ? <span className={styles.miniSpinner} aria-hidden="true" />
-                      : <Icon icon="mdi:close-circle-outline" width={15} height={15} />}
-                    {statusActionLabel(confirmTarget, recruitmentType)}
-                  </button>
+        <OverlayPresence>
+          {open && (
+            <FadeTransition className={styles.statusMenu} role="listbox">
+              {confirmTarget ? (
+                <div className={styles.rejectConfirm} role="alertdialog" aria-label="Confirm status change">
+                  <p className={styles.rejectConfirmText}>
+                    Mark this application &ldquo;{statusLabel(confirmTarget, recruitmentType)}&rdquo;?{" "}
+                    {STATUS_ACTION_DESCRIPTION[confirmTarget]}
+                  </p>
+                  <div className={styles.rejectConfirmActions}>
+                    <button
+                      className={styles.rejectCancel}
+                      onClick={() => setConfirmTarget(null)}
+                      disabled={isPending}
+                      type="button"
+                    >
+                      Back
+                    </button>
+                    <button
+                      className={styles.rejectConfirmBtn}
+                      onClick={() => run(confirmTarget)}
+                      disabled={isPending}
+                      type="button"
+                    >
+                      {isPending
+                        ? <span className={styles.miniSpinner} aria-hidden="true" />
+                        : <Icon icon="mdi:close-circle-outline" width={15} height={15} />}
+                      {statusActionLabel(confirmTarget, recruitmentType)}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ) : (
-              options.map((target) => {
-                const meta = statusMeta(target, recruitmentType)
-                const isCurrent = currentStatus === target
-                return (
-                  <button
-                    key={target}
-                    className={`${styles.statusOption} ${isCurrent ? styles.statusOptionCurrent : ""}`}
-                    onClick={() => {
-                      if (isCurrent) return
-                      if (CONFIRM_FIRST.includes(target)) setConfirmTarget(target)
-                      else run(target)
-                    }}
-                    disabled={isCurrent || isPending}
-                    role="option"
-                    aria-selected={isCurrent}
-                    type="button"
-                  >
-                    <span className={`${styles.optionIcon} ${styles[meta.colorClass]}`}>
-                      <Icon icon={meta.icon} width={18} height={18} />
-                    </span>
-                    <span className={styles.optionText}>
-                      <span className={styles.optionLabel}>
-                        {statusActionLabel(target, recruitmentType)}
+              ) : (
+                options.map((target) => {
+                  const meta = statusMeta(target, recruitmentType)
+                  const isCurrent = currentStatus === target
+                  return (
+                    <button
+                      key={target}
+                      className={`${styles.statusOption} ${isCurrent ? styles.statusOptionCurrent : ""}`}
+                      onClick={() => {
+                        if (isCurrent) return
+                        if (CONFIRM_FIRST.includes(target)) setConfirmTarget(target)
+                        else run(target)
+                      }}
+                      disabled={isCurrent || isPending}
+                      role="option"
+                      aria-selected={isCurrent}
+                      type="button"
+                    >
+                      <span className={`${styles.optionIcon} ${styles[meta.colorClass]}`}>
+                        <Icon icon={meta.icon} width={18} height={18} />
                       </span>
-                      <span className={styles.optionDesc}>{STATUS_ACTION_DESCRIPTION[target]}</span>
-                    </span>
-                    {isCurrent && (
-                      <Icon icon="mdi:check" width={16} height={16} className={styles.optionCheck} />
-                    )}
-                  </button>
-                )
-              })
-            )}
-          </div>
-        )}
+                      <span className={styles.optionText}>
+                        <span className={styles.optionLabel}>
+                          {statusActionLabel(target, recruitmentType)}
+                        </span>
+                        <span className={styles.optionDesc}>{STATUS_ACTION_DESCRIPTION[target]}</span>
+                      </span>
+                      {isCurrent && (
+                        <Icon icon="mdi:check" width={16} height={16} className={styles.optionCheck} />
+                      )}
+                    </button>
+                  )
+                })
+              )}
+            </FadeTransition>
+          )}
+        </OverlayPresence>
       </div>
 
       {/* Prominent, never required. Internal in v1: no player surface — My
@@ -439,16 +449,24 @@ export default function ApplicantDetailDrawer({
   const squadOrgId = orgId ?? actingOrgId
   const [addingToSquad, setAddingToSquad] = useState(false)
 
-  // Scroll lock + Escape to close.
+  // Scroll lock + Escape to close. The caller mounts the drawer inside an
+  // OverlayPresence: the lock goes after the slide-away, and Esc does nothing
+  // while it plays.
   useBodyScrollLock()
+  const exiting = useOverlayExiting()
 
   useEffect(() => {
+    if (exiting) return
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose() }
     window.addEventListener("keydown", onKey)
     return () => {
       window.removeEventListener("keydown", onKey)
     }
-  }, [onClose])
+  }, [onClose, exiting])
+
+  // A bottom sheet below 640px, a right-hand drawer from 640px (the CSS
+  // switches there too), so it slides from the edge it is docked to.
+  const isDrawer = useMediaQuery("(min-width: 640px)")
 
   const applicant = data?.applicant
   const history = data?.status_history ?? []
@@ -458,14 +476,14 @@ export default function ApplicantDetailDrawer({
   if (typeof document === "undefined") return null
 
   return createPortal(
-    <div
+    <BackdropTransition
       className={styles.backdrop}
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
       role="dialog"
       aria-modal="true"
       aria-label="Applicant details"
     >
-      <div className={styles.panel}>
+      <SheetTransition className={styles.panel} edge={isDrawer ? "right" : "bottom"}>
         {/* Header */}
         <div className={styles.header}>
           <div className={styles.headerLeft}>
@@ -689,18 +707,20 @@ export default function ApplicantDetailDrawer({
             </>
           )}
         </div>
-      </div>
+      </SheetTransition>
 
-      {addingToSquad && squadOrgId && applicant?.id && (
-        <AddToSquadSheet
-          orgId={squadOrgId}
-          applicationId={applicationId}
-          applicant={{ id: applicant.id, name: data?.shared_name || applicant.name }}
-          sportId={sportId}
-          onClose={() => setAddingToSquad(false)}
-        />
-      )}
-    </div>,
+      <OverlayPresence>
+        {addingToSquad && squadOrgId && applicant?.id && (
+          <AddToSquadSheet
+            orgId={squadOrgId}
+            applicationId={applicationId}
+            applicant={{ id: applicant.id, name: data?.shared_name || applicant.name }}
+            sportId={sportId}
+            onClose={() => setAddingToSquad(false)}
+          />
+        )}
+      </OverlayPresence>
+    </BackdropTransition>,
     document.body
   )
 }

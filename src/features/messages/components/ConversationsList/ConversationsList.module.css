@@ -389,30 +389,9 @@
   }
 }
 
-/* Small "Org" pill next to an organization result's name */
-.orgTag {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 7px;
-  border-radius: var(--radius-full);
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
-  font-family: var(--font-ui);
-  font-size: 0.58rem;
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-  line-height: 1.6;
-}
-
-/* ── Skeleton ─────────────────────────────────────────────────── */
-
-@keyframes shimmer {
-  0%   { background-position: -400px 0; }
-  100% { background-position:  400px 0; }
-}
+/* ── Skeleton ───────────────────────────────────────────────────
+   The same box as .row (padding, border, a 48 px avatar), so nothing moves
+   when the real rows arrive. The bars are shared/components/ui/Skeleton. */
 
 .skeleton {
   display: flex;
@@ -426,71 +405,22 @@
   .skeleton { padding: var(--space-3) var(--space-4); }
 }
 
-.skeletonAvatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: linear-gradient(90deg,
-    var(--color-surface-raised) 25%,
-    var(--color-border) 50%,
-    var(--color-surface-raised) 75%
-  );
-  background-size: 400px 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
-}
-
+/* As tall as the avatar: the name line and the preview line of a real row. */
 .skeletonContent {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  justify-content: center;
+  gap: 10px;
   min-width: 0;
+  height: 48px;
 }
 
 .skeletonTop {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-}
-
-.skeletonName {
-  height: 13px;
-  width: 45%;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(90deg,
-    var(--color-surface-raised) 25%,
-    var(--color-border) 50%,
-    var(--color-surface-raised) 75%
-  );
-  background-size: 400px 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
-}
-
-.skeletonTime {
-  height: 10px;
-  width: 15%;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(90deg,
-    var(--color-surface-raised) 25%,
-    var(--color-border) 50%,
-    var(--color-surface-raised) 75%
-  );
-  background-size: 400px 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
-}
-
-.skeletonPreview {
-  height: 11px;
-  width: 65%;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(90deg,
-    var(--color-surface-raised) 25%,
-    var(--color-border) 50%,
-    var(--color-surface-raised) 75%
-  );
-  background-size: 400px 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
 }
 
 /* ── Empty state ──────────────────────────────────────────────── */

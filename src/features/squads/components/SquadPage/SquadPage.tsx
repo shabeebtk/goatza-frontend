@@ -8,6 +8,7 @@ import { isAxiosError } from "axios"
 
 import { BackHeader, Button } from "@/shared/components/ui"
 import { whenHistorySettled } from "@/shared/hooks/useBackToClose"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useAuthStore } from "@/store/auth.store"
 import { useSquad, useSquadRoster } from "../../hooks/useSquads"
 import { useSquadPermissions } from "../../hooks/useSquadPermissions"
@@ -289,18 +290,22 @@ export default function SquadPage({
             )}
           </div>
 
-          {sharing && (
-            <InviteShareSheet
-              orgId={orgId}
-              squad={squad}
-              canManage={canManage}
-              onClose={() => setSharing(false)}
-              onInviteDirect={openInviteDirect}
-            />
-          )}
-          {inviting && canReview && (
-            <InvitePlayerSheet orgId={orgId} squad={squad} onClose={() => setInviting(false)} />
-          )}
+          <OverlayPresence>
+            {sharing && (
+              <InviteShareSheet
+                orgId={orgId}
+                squad={squad}
+                canManage={canManage}
+                onClose={() => setSharing(false)}
+                onInviteDirect={openInviteDirect}
+              />
+            )}
+          </OverlayPresence>
+          <OverlayPresence>
+            {inviting && canReview && (
+              <InvitePlayerSheet orgId={orgId} squad={squad} onClose={() => setInviting(false)} />
+            )}
+          </OverlayPresence>
         </>
       )}
     </div>

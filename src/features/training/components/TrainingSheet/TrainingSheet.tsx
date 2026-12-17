@@ -5,6 +5,7 @@ import { Icon } from "@iconify/react"
 import { useRouter } from "next/navigation"
 
 import Portal from "@/shared/components/ui/Portal/Portal"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import { navigateAwayFromOverlays } from "@/shared/hooks/useBackToClose"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { useGuardedBack } from "@/shared/hooks/useGuardedBack"
@@ -17,6 +18,11 @@ import styles from "./TrainingSheet.module.css"
  * neither feature's sheet changes under the other. It follows the overlay rules
  * in CLAUDE.md: scroll lock, one history entry so Android's back closes it, and
  * the visible area so a footer stays above the keyboard. Mounts only while open.
+ *
+ * It opens and closes through the shared overlay transitions, so whatever mounts
+ * it must sit inside an OverlayPresence: wrap the `{open && <XSheet/>}` at the
+ * call site. The sheet then stays mounted while it slides away, and the scroll
+ * lock and history entry are let go after the exit, not before it.
  *
  * - `size="full"`: the whole phone screen (the exercise picker), a taller
  *   dialog from 768px.
@@ -59,13 +65,14 @@ export default function TrainingSheet({
     return (
         <Portal>
             {guard}
-            <div
+            <BackdropTransition
                 className={styles.backdrop}
                 onClick={(event) => {
                     if (event.target === event.currentTarget) requestClose()
                 }}
             >
-                <div
+                <SheetTransition
+                    modalFrom={768}
                     className={styles.sheet}
                     data-size={size}
                     role="dialog"
@@ -89,8 +96,8 @@ export default function TrainingSheet({
                     </div>
                     <div className={styles.body}>{children(close, navigateAway)}</div>
                     {footer && <div className={styles.footer}>{footer(close, navigateAway)}</div>}
-                </div>
-            </div>
+                </SheetTransition>
+            </BackdropTransition>
         </Portal>
     )
 }

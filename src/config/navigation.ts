@@ -12,11 +12,13 @@
  *    Fed by `getBottomNav` (placement "bottom"), plus `getTopBarNav` for the
  *    mobile top-bar icons. Never shows "sheet" items.
  *
- * 2. Mobile expand sheet (grouped) — the full destination list that slides up
- *    from the bottom bar. Fed by `getSheetSections`, which buckets every
- *    navigable item into "discover" (places to go) and "you" (your stuff),
+ * 2. Mobile expand sheet (grouped) — the destination list that slides up
+ *    from the bottom bar. Fed by `getSheetSections`, which buckets the
+ *    navigable items into "discover" (places to go) and "you" (your stuff),
  *    regardless of placement, plus `getSheetFooter` for Settings, which
  *    renders pinned at the bottom of the sheet rather than inside a group.
+ *    Profile and Messages are left out (they are tabs on the bar right under
+ *    the sheet), and so is anything `comingSoon` — see `isOffered`.
  *
  * 3. Desktop top bar — three clusters, not one flat list:
  *      `getDesktopPrimary` → inline links on the left (the "discover" group)
@@ -162,9 +164,9 @@ const TOURNAMENTS: LinkNavItem = {
   iconActive: "mdi:trophy",
   placement: "sheet",
   kind: "link",
-  // "you" keeps it out of the desktop bar's primary row and puts it in the
-  // More panel; `sheetGroup` keeps it under Discover on mobile, where there
-  // is room for a destination that is not here yet.
+  // While comingSoon it is listed NOWHERE (isOffered). Its slots are kept
+  // for the day it ships: "you" puts it in the desktop More panel rather than
+  // the primary row, and `sheetGroup` puts it under Discover on mobile.
   group: "you",
   sheetGroup: "discover",
   disabled: true,
@@ -271,7 +273,8 @@ const SETTINGS: LinkNavItem = {
  * The surfaces:
  *   bottom bar     → items filtered to placement "bottom"
  *   mobile top bar → `link` items filtered to placement "top"
- *   expand sheet   → every `link`/`profile` item, bucketed by `group`
+ *   expand sheet   → `link`/`profile` items bucketed by `group`, minus
+ *                    Profile, Messages and anything comingSoon
  *   desktop        → "discover" links inline, Messages/Alerts right,
  *                    "you" links in More
  *
@@ -377,6 +380,25 @@ function isDestination(item: NavItem): item is NavDestination {
 }
 
 /** The settings entry is pinned to the sheet footer / More panel, never a group. */
+/**
+ * Whether a destination is offered in the menus at all. A `comingSoon` item
+ * (Tournaments) is declared so its place is decided, but a menu row that
+ * leads nowhere and says "Soon" is a dead end: it is listed nowhere until it
+ * ships. Drop the flag and it appears in the sheet and More again.
+ */
+function isOffered(item: NavItem): boolean {
+  return !(item.kind === "link" && item.comingSoon)
+}
+
+/**
+ * Already one tap away on the bottom bar, directly under the sheet: listing
+ * them again in the sheet only made it longer. (Desktop has no bottom bar;
+ * its clusters are unaffected.)
+ */
+function isOnBottomBarAlready(item: NavItem): boolean {
+  return item.id === PROFILE.id || item.id === MESSAGES.id
+}
+
 function isSettings(item: NavItem): boolean {
   return item.id === SETTINGS.id
 }
@@ -390,14 +412,16 @@ function isRightCluster(item: NavItem): boolean {
  * Mobile expand sheet, grouped. Every destination (all placements, both
  * `link` and `profile`) lands in its `group`, in declaration order. The
  * create trigger and Settings are excluded — Settings renders in the sheet
- * footer via `getSheetFooter`.
+ * footer via `getSheetFooter` — and so are Profile and Messages (on the
+ * bottom bar already) and every `comingSoon` item.
  *
  * Sections are always returned in a stable order ("discover" then "you") and
  * may be empty; the component decides whether to render an empty section.
  */
 export function getSheetSections(items: readonly NavItem[]): readonly NavSheetSection[] {
   const sheetItems = items.filter(
-    (item): item is NavDestination => isDestination(item) && !isSettings(item),
+    (item): item is NavDestination =>
+      isDestination(item) && !isSettings(item) && !isOnBottomBarAlready(item) && isOffered(item),
   )
 
   const sectionOf = (item: NavDestination) => item.sheetGroup ?? item.group
@@ -430,10 +454,11 @@ export function getDesktopRight(items: readonly NavItem[]): readonly LinkNavItem
  * Desktop More panel — the "you" links that are not right-cluster icons
  * (Match diary, Saved) followed by Settings, which the same filter picks up
  * last in declaration order. Profile is the avatar, handled separately.
+ * `comingSoon` items are not offered (`isOffered`).
  */
 export function getDesktopMore(items: readonly NavItem[]): readonly LinkNavItem[] {
   return items.filter(
     (item): item is LinkNavItem =>
-      item.kind === "link" && item.group === "you" && !isRightCluster(item),
+      item.kind === "link" && item.group === "you" && !isRightCluster(item) && isOffered(item),
   )
 }

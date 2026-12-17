@@ -14,12 +14,16 @@
  * Only used for apply_method === "goatza"; external / contact CTAs stay as-is.
  * On success the parent detail query is invalidated (see useApplyRecruitment),
  * so closing the modal reveals the application-status banner.
+ *
+ * The parent mounts it inside an OverlayPresence, so it slides away (from
+ * whichever step it is on) before the scroll lock is released.
  */
 
 import { useId, useMemo, useState } from "react"
 import { createPortal } from "react-dom"
 import { Icon } from "@iconify/react"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import Select from "@/shared/components/ui/Select/Select"
 import { useAuthStore } from "@/store/auth.store"
 import { getApiErrorMessage, getApiFieldErrors } from "@/core/api/getApiErrorMessage"
@@ -694,8 +698,8 @@ export default function ApplyRecruitmentModal({
     const chosenGroup = ageGroups.find((g) => g.id === ageGroupId) ?? null
     const reportingTime = formatReportingTime(chosenGroup?.reporting_time)
     return createPortal(
-      <div className={styles.backdrop} onClick={backdropClose} role="dialog" aria-modal="true">
-        <div className={styles.modal}>
+      <BackdropTransition className={styles.backdrop} onClick={backdropClose} role="dialog" aria-modal="true">
+        <SheetTransition modalFrom={640} className={styles.modal}>
           <div className={styles.body}>
             <div className={styles.success}>
               <span className={styles.successTick}>
@@ -722,8 +726,8 @@ export default function ApplyRecruitmentModal({
               Done
             </button>
           </div>
-        </div>
-      </div>,
+        </SheetTransition>
+      </BackdropTransition>,
       document.body
     )
   }
@@ -826,14 +830,14 @@ export default function ApplyRecruitmentModal({
 
   // ── Form (details / questions) ─────────────────────────────────
   return createPortal(
-    <div
+    <BackdropTransition
       className={styles.backdrop}
       onClick={backdropClose}
       role="dialog"
       aria-modal="true"
       aria-label={`Apply to ${recruitment.title}`}
     >
-      <div className={styles.modal}>
+      <SheetTransition modalFrom={640} className={styles.modal}>
         {/* Header */}
         <div className={styles.header}>
           <div className={styles.headerLeft}>
@@ -1297,8 +1301,8 @@ export default function ApplyRecruitmentModal({
             )}
           </div>
         </div>
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body
   )
 }

@@ -7,7 +7,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
 import OrgProfile from "./OrganizationProfile"
 
@@ -104,11 +104,26 @@ afterEach(() => {
     orgDetail.mockReset()
 })
 
-describe("the type badge", () => {
-    it("labels a team page Team", () => {
-        renderProfile(makeOrg({ type: "team" }))
+// No type or level badge any more (removed on purpose): managers still set
+// both, the page just doesn't show them. Nor is any branch tagged Primary.
+describe("no type or level badge", () => {
+    it.each(["club", "team", "academy"])("shows no type for a %s page", (type) => {
+        const { container } = renderProfile(makeOrg({ type, level: "semi_professional" }))
 
-        expect(screen.getByText("Team")).toBeTruthy()
+        expect(screen.getByRole("heading", { name: /Thalassery United/ })).toBeTruthy()
+        expect(container.textContent).not.toMatch(/\b(club|team|academy)\b/i)
+        expect(container.textContent).not.toMatch(/semi-pro|professional/i)
+    })
+
+    it("never tags a branch Primary", () => {
+        const location = {
+            id: "loc-1", name: "Thana Turf", address: "Thana Road", city: "Kannur",
+            state: "Kerala", country_code: "IN", latitude: null, longitude: null, is_primary: true,
+        }
+        const { container } = renderProfile(makeOrg({ locations: [location] }))
+
+        expect(screen.getAllByText(/Thana Turf|Kannur/).length).toBeGreaterThan(0)
+        expect(container.textContent).not.toMatch(/primary/i)
     })
 
     it("leaves out a type it does not know, from an old cached page", () => {
@@ -172,7 +187,7 @@ describe("the popover", () => {
         expect(popover()).toBeTruthy()
     })
 
-    it("closes on an outside tap, but not on a tap inside it", () => {
+    it("closes on an outside tap, but not on a tap inside it", async () => {
         renderProfile()
         fireEvent.click(badge())
 
@@ -180,25 +195,28 @@ describe("the popover", () => {
         expect(popover()).toBeTruthy()
 
         fireEvent.pointerDown(document.body)
-        expect(popover()).toBeNull()
+        // It fades out before it unmounts.
+        await waitFor(() => expect(popover()).toBeNull())
     })
 
-    it("closes on Esc", () => {
+    it("closes on Esc", async () => {
         renderProfile()
         fireEvent.click(badge())
 
         fireEvent.keyDown(document, { key: "Escape" })
 
-        expect(popover()).toBeNull()
+        expect(badge().getAttribute("aria-expanded")).toBe("false")
+        await waitFor(() => expect(popover()).toBeNull())
     })
 
-    it("closes on scroll", () => {
+    it("closes on scroll", async () => {
         renderProfile()
         fireEvent.click(badge())
 
         fireEvent.scroll(window)
 
-        expect(popover()).toBeNull()
+        expect(badge().getAttribute("aria-expanded")).toBe("false")
+        await waitFor(() => expect(popover()).toBeNull())
     })
 })
 

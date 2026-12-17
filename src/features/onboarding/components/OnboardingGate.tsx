@@ -3,6 +3,7 @@
 import { useEffect } from "react"
 import { useAuthStore } from "@/store/auth.store"
 import { useOnboardingStore } from "@/features/onboarding/store/onboarding.store"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import OnboardingModal from "./OnboardingModal"
 
 /**
@@ -53,7 +54,13 @@ export default function OnboardingGate() {
     }
   }, [needsOnboarding, dismissed, active, user?.role, user?.id, user?.is_role_confirmed, start])
 
-  if (!active || dismissed) return null
-
-  return <OnboardingModal />
+  // The modal slides away before it unmounts (its scroll lock and focus trap
+  // go with it, after the exit). initial={false}: a gate remounted by a hop
+  // between route groups finds the modal already open, and it must not play
+  // its entrance again.
+  return (
+    <OverlayPresence initial={false}>
+      {active && !dismissed && <OnboardingModal />}
+    </OverlayPresence>
+  )
 }

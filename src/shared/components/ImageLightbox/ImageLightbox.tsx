@@ -15,13 +15,16 @@
  *
  * Mount it conditionally (`{open && <ImageLightbox … />}`) rather than passing
  * an `open` prop: the scroll lock, the focus capture and the focus return all
- * hang off mount/unmount, which is what makes them impossible to leak.
+ * hang off mount/unmount, which is what makes them impossible to leak. Wrap
+ * that conditional in `<OverlayPresence>` (shared/components/ui/Overlay) and
+ * the viewer fades out before it goes; those hooks let go after the fade.
  */
 
 import { useEffect, useRef } from "react"
 import { Icon } from "@iconify/react"
 
 import Portal from "../ui/Portal/Portal"
+import { FadeTransition, useOverlayExiting } from "@/shared/components/ui/Overlay"
 import styles from "./ImageLightbox.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { useHtmlFlag } from "@/shared/hooks/useHtmlFlag"
@@ -41,6 +44,8 @@ interface ImageLightboxProps {
 
 export default function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
     const dialogRef = useRef<HTMLDivElement>(null)
+    // True while the fade-out plays: Esc must not call onClose a second time.
+    const exiting = useOverlayExiting()
 
     // Scroll lock + focus, both tied to mount so neither can outlive the
     // overlay. The lock is counted: this can open from inside a modal that
@@ -66,11 +71,11 @@ export default function ImageLightbox({ src, alt, onClose }: ImageLightboxProps)
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") onClose()
+            if (e.key === "Escape" && !exiting) onClose()
         }
         document.addEventListener("keydown", onKey)
         return () => document.removeEventListener("keydown", onKey)
-    }, [onClose])
+    }, [onClose, exiting])
 
     return (
         <Portal>
@@ -78,7 +83,8 @@ export default function ImageLightbox({ src, alt, onClose }: ImageLightboxProps)
                 without stopping propagation — tapping the photo to dismiss is
                 what every phone gallery does, and the close button is there
                 for anyone who expects the other thing. */}
-            <div
+            <FadeTransition
+                rise={false}
                 ref={dialogRef}
                 className={styles.viewer}
                 role="dialog"
@@ -106,7 +112,7 @@ export default function ImageLightbox({ src, alt, onClose }: ImageLightboxProps)
                     on a full-bleed image that is already the right size. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={src} alt={alt} className={styles.viewerImg} />
-            </div>
+            </FadeTransition>
         </Portal>
     )
 }

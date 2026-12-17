@@ -74,6 +74,15 @@
   transform: translateY(-2px);
 }
 
+/* A tap gets a brief press and nothing that lasts. The hover lift above is
+   mouse-only (postcss.config.mjs), so a tapped card no longer keeps a hover
+   look after the finger lifts — that leftover look is what read as greyed
+   out / disabled. The press is on the CARD, keyed to its stretched title
+   link, so pressing save / share / apply does not shrink the whole card. */
+.card:has(.titleLink:active) {
+  scale: 0.98;
+}
+
 /* Sunk in the ranking, still readable and still shareable — players pass
    trials to siblings and teammates, so nothing here hides or blocks. */
 .cardMuted {
@@ -401,6 +410,13 @@
   text-decoration: none;
   min-width: 0;
   max-width: 100%;
+}
+
+/* The card presses as a whole (.card:has above); the global a:active press
+   on the title alone would shrink just the words. Two classes deep to
+   outrank that global rule. */
+.card .titleLink:active {
+  scale: none;
 }
 
 /* The stretched link: one primary tap target over the whole card, without

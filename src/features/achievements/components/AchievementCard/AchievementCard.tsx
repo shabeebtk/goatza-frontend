@@ -33,6 +33,7 @@ import {
 import type { Achievement } from "../../types"
 import { formatAchievedDate } from "../../utils/achievementDates"
 import styles from "./AchievementCard.module.css"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 /**
  * Length past which the description collapses behind "see more". A character
@@ -334,16 +335,18 @@ export default function AchievementCard({
                 </a>
             )}
 
-            {viewerOpen && (
-                // The full stored image, not the thumb's own src — they
-                // are the same URL today, and this is the line to change on the
-                // day the card starts asking for a derivative.
-                <ImageLightbox
-                    src={achievement.image}
-                    alt={achievement.title}
-                    onClose={() => setViewerOpen(false)}
-                />
-            )}
+            <OverlayPresence>
+                {viewerOpen && (
+                    // The full stored image, not the thumb's own src — they
+                    // are the same URL today, and this is the line to change on the
+                    // day the card starts asking for a derivative.
+                    <ImageLightbox
+                        src={achievement.image}
+                        alt={achievement.title}
+                        onClose={() => setViewerOpen(false)}
+                    />
+                )}
+            </OverlayPresence>
         </article>
     )
 }

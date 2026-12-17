@@ -25,6 +25,7 @@ import type { UserProfile, LocationPayload } from "@/features/profile/services/p
 import type { PlaceResult } from "@/shared/services/places.service"
 import styles from "./EditProfileModal.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import { BackdropTransition, OverlayPresence, SheetTransition } from "@/shared/components/ui/Overlay"
 import { settleViewport } from "@/shared/utils/settleViewport"
 
 // ── Zod schema ────────────────────────────────────────────────
@@ -336,14 +337,14 @@ export default function EditProfileModal({ profile, onClose, onSaved }: EditProf
   const isFormDirty = isDirty || locationChanged || Boolean(birthdateToAdd)
 
   return (
-    <div
+    <BackdropTransition
       className={styles.backdrop}
       onClick={handleBackdrop}
       role="dialog"
       aria-modal="true"
       aria-label="Edit profile"
     >
-      <div className={styles.modal}>
+      <SheetTransition modalFrom={640} className={styles.modal}>
 
         {/* ── Header ── */}
         <div className={styles.header}>
@@ -515,7 +516,7 @@ export default function EditProfileModal({ profile, onClose, onSaved }: EditProf
           </div>
         </form>
 
-      </div>
+      </SheetTransition>
 
       <ConfirmDialog
         open={askingToConfirm}
@@ -531,15 +532,17 @@ export default function EditProfileModal({ profile, onClose, onSaved }: EditProf
         onCancel={() => setAskingToConfirm(false)}
       />
 
-      {correctingBirthdate && dateOnFile && (
-        <ProblemReportSheet
-          prefill={{
-            category: "account_login",
-            description: `Please correct my date of birth. It's on file as ${formatBirthdate(dateOnFile, "short")}. The correct date is: `,
-          }}
-          onClose={() => setCorrectingBirthdate(false)}
-        />
-      )}
-    </div>
+      <OverlayPresence>
+        {correctingBirthdate && dateOnFile && (
+          <ProblemReportSheet
+            prefill={{
+              category: "account_login",
+              description: `Please correct my date of birth. It's on file as ${formatBirthdate(dateOnFile, "short")}. The correct date is: `,
+            }}
+            onClose={() => setCorrectingBirthdate(false)}
+          />
+        )}
+      </OverlayPresence>
+    </BackdropTransition>
   )
 }

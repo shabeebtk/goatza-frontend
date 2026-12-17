@@ -74,9 +74,5 @@ export type ProfileViewsFirstPage = ProfileViewsPage & {
   locked: boolean
 }
 
-export type ProfileViewSettings = {
-  private_browsing: boolean
-}
-
 /** The Pro feature behind the list. */
 export const PROFILE_VIEWERS_FEATURE = "person.profile_viewers"

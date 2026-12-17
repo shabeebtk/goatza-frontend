@@ -261,17 +261,18 @@ describe("minimizing never cancels", () => {
 
         await waitFor(() => expect(view()).toBe("minimized"))
         stillThere()
-        expect(dialog()).toBeNull()
+        // It fades out before it leaves the DOM.
+        await waitFor(() => expect(dialog()).toBeNull())
     })
 
-    it("Keep browsing", async () => {
+    // No "Keep browsing" any more: Minimize is the one way out of a running
+    // upload, and the footer holds only Cancel.
+    it("offers no second way out beside Minimize while it runs", async () => {
         const { run } = deferredRun()
         await openScreen(run as never)
 
-        fireEvent.click(screen.getByRole("button", { name: "Keep browsing" }))
-
-        await waitFor(() => expect(view()).toBe("minimized"))
-        stillThere()
+        expect(screen.queryByRole("button", { name: "Keep browsing" })).toBeNull()
+        expect(screen.getByRole("button", { name: "Cancel upload" })).toBeTruthy()
     })
 
     it("Esc", async () => {
@@ -367,7 +368,7 @@ describe("history", () => {
         act(() => queue.dismissUpload(id))
 
         await waitFor(() => expect(depth()).toBe(0))
-        expect(dialog()).toBeNull()
+        await waitFor(() => expect(dialog()).toBeNull())
     })
 
     it("locks the scroll, and lets go", async () => {
@@ -407,7 +408,9 @@ describe("cancelling", () => {
         fireEvent.click(within(question).getByRole("button", { name: "Cancel post" }))
 
         await waitFor(() => expect(tasks()).toHaveLength(0))
-        expect(dialog()).toBeNull()
+        await waitFor(() => expect(dialog()).toBeNull())
+        // Gone by a direct close, so its entry was popped for it.
+        await waitFor(() => expect(depth()).toBe(0))
     })
 
     it("Esc answers the question, not the screen", async () => {
@@ -516,7 +519,8 @@ describe("a failure", () => {
 
         expect(onEdit).toHaveBeenCalledTimes(1)
         expect(tasks()).toHaveLength(0)
-        expect(dialog()).toBeNull()
+        // The task is gone at once; the screen fades out after it.
+        await waitFor(() => expect(dialog()).toBeNull())
     })
 
     it("Discard drops it, and a failure the server holds is dismissed there too", async () => {
@@ -652,9 +656,14 @@ describe("open when done", () => {
         // One frame is the paint being scheduled; the next is after it.
         act(() => frames.shift()!(0))
         expect(dialog()).toBeTruthy()
+        expect(tasks()).toHaveLength(1)
         act(() => frames.shift()!(0))
-        expect(dialog()).toBeNull()
+        // Closed on that frame: the task goes, and the screen fades out after.
+        expect(tasks()).toHaveLength(0)
         raf.mockRestore()
+        // Frames the fade asked for while rAF was held here, run now.
+        act(() => frames.splice(0).forEach((frame) => frame(0)))
+        await waitFor(() => expect(dialog()).toBeNull())
     })
 
     it("a hidden tab runs no frames, and it still closes", async () => {

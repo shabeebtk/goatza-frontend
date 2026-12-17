@@ -1,20 +1,8 @@
 /* The project's sheet (SquadSheet's): a bottom sheet below 768px, a dialog
    from 768px, on the scrim token at the sheets' layer (600). */
 
-@keyframes backdropIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes sheetUp {
-  from { transform: translateY(100%); }
-  to   { transform: translateY(0); }
-}
-
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to   { opacity: 1; transform: scale(1); }
-}
+/* Open and close are motion's (shared/components/ui/Overlay): no entrance
+   keyframes here, and no transform on the panel, which motion owns. */
 
 .backdrop {
   position: fixed;
@@ -26,7 +14,6 @@
   background: var(--color-scrim);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  animation: backdropIn 0.18s var(--ease-out) both;
 }
 
 .sheet {
@@ -37,7 +24,6 @@
   box-sizing: border-box;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--color-surface);
-  animation: sheetUp 0.26s var(--ease-spring) both;
 }
 
 .handle {
@@ -223,7 +209,6 @@
     max-width: 460px;
     max-height: 80vh;
     border-radius: var(--radius-xl);
-    animation: popIn 0.22s var(--ease-spring) both;
   }
 
   .handle {
@@ -236,8 +221,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .backdrop,
-  .sheet,
   .skeletonRow {
     animation: none;
   }

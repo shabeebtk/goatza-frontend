@@ -37,6 +37,7 @@ import { navigateAwayFromOverlays } from "@/shared/hooks/useBackToClose"
 import { useGuardedBack } from "@/shared/hooks/useGuardedBack"
 import { hasInAppHistory } from "@/shared/hooks/useSmartBack"
 import { settleViewport } from "@/shared/utils/settleViewport"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useAuthStore } from "@/store/auth.store"
 import { badgeToastTitle } from "@/features/badges/badgeFormat"
 import { challengeToastLine } from "@/features/badges/challengeFormat"
@@ -646,17 +647,21 @@ function EditorForm({ mode, session }: { mode: "edit" | "log"; session: SessionD
                 </Button>
             </footer>
 
-            {sheet === "picker" && (
-                <ExercisePicker
-                    room={EDITOR_LIMITS.exercises - draft.exercises.length}
-                    max={EDITOR_LIMITS.exercises}
-                    onPick={addPicked}
-                    onClose={() => setSheet(null)}
-                />
-            )}
-            {sheet === "routines" && (
-                <RoutineChooser busyId={routineBusy} onPick={(id) => void pickRoutine(id)} onClose={() => setSheet(null)} />
-            )}
+            <OverlayPresence>
+                {sheet === "picker" && (
+                    <ExercisePicker
+                        room={EDITOR_LIMITS.exercises - draft.exercises.length}
+                        max={EDITOR_LIMITS.exercises}
+                        onPick={addPicked}
+                        onClose={() => setSheet(null)}
+                    />
+                )}
+            </OverlayPresence>
+            <OverlayPresence>
+                {sheet === "routines" && (
+                    <RoutineChooser busyId={routineBusy} onPick={(id) => void pickRoutine(id)} onClose={() => setSheet(null)} />
+                )}
+            </OverlayPresence>
 
             <ConfirmDialog
                 open={askDiscard}

@@ -11,6 +11,7 @@ import { useMyProfile } from "@/features/profile/hooks/useProfileQueries"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import Button from "@/shared/components/ui/Button/Button"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
+import { BackdropTransition, SheetTransition, useOverlayExiting } from "@/shared/components/ui/Overlay"
 import Portal from "@/shared/components/ui/Portal/Portal"
 import Select from "@/shared/components/ui/Select/Select"
 import { blurActiveInput, keepFocusProps } from "@/shared/hooks/keepFocus"
@@ -226,9 +227,12 @@ export default function EnquirySheet({
     }
   })
 
+  // While the sheet slides away a dirty form would otherwise ask "Discard?"
+  // again on Esc, over a sheet that is already leaving.
+  const exiting = useOverlayExiting()
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || confirmingClose) return
+      if (event.key !== "Escape" || confirmingClose || exiting) return
       requestClose()
     }
     window.addEventListener("keydown", onKeyDown)
@@ -339,13 +343,14 @@ export default function EnquirySheet({
     <>
       {guard}
       <Portal>
-        <div
+        <BackdropTransition
           className={styles.backdrop}
           onClick={(event) => {
             if (event.target === event.currentTarget) requestClose()
           }}
         >
-          <div
+          <SheetTransition
+            modalFrom={768}
             ref={sheetRef}
             className={styles.sheet}
             role="dialog"
@@ -656,8 +661,8 @@ export default function EnquirySheet({
                 </div>
               </form>
             )}
-          </div>
-        </div>
+          </SheetTransition>
+        </BackdropTransition>
 
         <ConfirmDialog
           open={confirmingClose}

@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query"
 
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 import { useTrainingUnits } from "../../hooks/useTrainingUnits"
 import { useMyOutbox, useOutboxStore, type OutboxItem } from "../../store/outbox.store"
@@ -72,37 +73,39 @@ export default function OutboxSlot() {
                 </button>
             )}
 
-            {sheetOpen && (
-                <TrainingSheet title="Couldn't be saved" onClose={() => setSheetOpen(false)}>
-                    {() => (
-                        <ul className={styles.failedList}>
-                            {failed.length === 0 && <li className={styles.muted}>Nothing left here.</li>}
-                            {failed.map((item) => (
-                                <li key={item.clientId} className={styles.failedRow}>
-                                    <div>
-                                        <p className={styles.failedName}>{item.payload.name}</p>
-                                        <p className={styles.muted}>{formatRelativeDay(item.payload.local_date, today)}</p>
-                                        {item.error && <p className={styles.failedError}>{item.error}</p>}
-                                    </div>
-                                    <div className={styles.failedActions}>
-                                        <button type="button" className={styles.outboxBtn} onClick={() => void retry(item)}>
-                                            Try again
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className={styles.outboxBtn}
-                                            data-tone="danger"
-                                            onClick={() => setDiscarding(item)}
-                                        >
-                                            Discard
-                                        </button>
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </TrainingSheet>
-            )}
+            <OverlayPresence>
+                {sheetOpen && (
+                    <TrainingSheet title="Couldn't be saved" onClose={() => setSheetOpen(false)}>
+                        {() => (
+                            <ul className={styles.failedList}>
+                                {failed.length === 0 && <li className={styles.muted}>Nothing left here.</li>}
+                                {failed.map((item) => (
+                                    <li key={item.clientId} className={styles.failedRow}>
+                                        <div>
+                                            <p className={styles.failedName}>{item.payload.name}</p>
+                                            <p className={styles.muted}>{formatRelativeDay(item.payload.local_date, today)}</p>
+                                            {item.error && <p className={styles.failedError}>{item.error}</p>}
+                                        </div>
+                                        <div className={styles.failedActions}>
+                                            <button type="button" className={styles.outboxBtn} onClick={() => void retry(item)}>
+                                                Try again
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className={styles.outboxBtn}
+                                                data-tone="danger"
+                                                onClick={() => setDiscarding(item)}
+                                            >
+                                                Discard
+                                            </button>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </TrainingSheet>
+                )}
+            </OverlayPresence>
 
             <ConfirmDialog
                 open={discarding !== null}

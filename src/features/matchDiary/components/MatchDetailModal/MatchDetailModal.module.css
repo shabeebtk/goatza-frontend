@@ -9,8 +9,8 @@
    has to follow the theme into dark mode, which a hex could not.
    ============================================================ */
 
-@keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes slideUp    { from { opacity: 0; transform: translateY(20px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+/* Open and close are motion's (shared/components/ui/Overlay): .backdrop and
+   .modal carry no entrance keyframes and no transform. */
 @keyframes spin       { to { transform: rotate(360deg); } }
 
 /* ── Backdrop + shell ────────────────────────────────────────── */
@@ -30,7 +30,6 @@
   background: var(--color-scrim);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  animation: backdropIn 0.18s var(--ease-out) both;
 }
 
 .modal {
@@ -45,7 +44,6 @@
   background: var(--color-surface);
   overflow: hidden;
   overscroll-behavior: contain;
-  animation: slideUp 0.24s var(--ease-spring) both;
 }
 
 /* Focused on open so a keyboard user lands inside the dialog rather than
@@ -66,15 +64,6 @@
     border-radius: var(--radius-xl);
     box-shadow: var(--shadow-lg);
   }
-}
-
-/* The enter animation is the only motion here, and it is the only thing
-   that needs disabling. globals.css flattens the duration; this stops the
-   transform running at all, so nothing slides for somebody who asked for
-   no sliding. */
-@media (prefers-reduced-motion: reduce) {
-  .backdrop,
-  .modal { animation: none; }
 }
 
 /* ── Hero ────────────────────────────────────────────────────── */

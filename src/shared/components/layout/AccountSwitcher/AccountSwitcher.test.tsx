@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { AccountUnread } from "@/features/Notifications/otherAccounts"
-import { AccountSwitcherContent } from "./AccountSwitcher"
+import AccountSwitcher, { AccountSwitcherContent } from "./AccountSwitcher"
 
 const mocks = vi.hoisted(() => ({ invites: [] as unknown[] | undefined, close: vi.fn() }))
 
@@ -108,5 +108,45 @@ describe("Unread on the other accounts", () => {
 
     renderSwitcher("user")
     expect(screen.queryByText(/unread/)).toBeNull()
+  })
+})
+
+describe("The desktop dropdown", () => {
+  const renderDropdown = (openDropdown: boolean) =>
+    render(
+      <AccountSwitcher
+        mode="user"
+        styles={{}}
+        actorType="user"
+        actorId={null}
+        organizations={[{ id: "org-1", name: "Dream FC" }] as never}
+        user={{ id: "u1", username: "me", name: "Me" } as never}
+        openDropdown={openDropdown}
+        openSheet={false}
+        onCloseDropdown={mocks.close}
+        onCloseSheet={vi.fn()}
+        onSwitchToUser={vi.fn()}
+        onSwitchToOrganization={vi.fn()}
+        onLogout={vi.fn()}
+        enableSheet={false}
+      />
+    )
+
+  it("closes on Escape, like any menu", () => {
+    renderDropdown(true)
+    expect(screen.getByRole("menu")).toBeTruthy()
+
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(mocks.close).toHaveBeenCalledTimes(1)
+  })
+
+  it("ignores Escape and other keys while closed, and other keys while open", () => {
+    renderDropdown(false)
+    fireEvent.keyDown(document, { key: "Escape" })
+    cleanup()
+
+    renderDropdown(true)
+    fireEvent.keyDown(document, { key: "Enter" })
+    expect(mocks.close).not.toHaveBeenCalled()
   })
 })

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 /**
- * Settings: "Browse profiles privately" for persons only, the
- * Notifications row for a player or for someone who handles enquiries, and
- * "Show badges on my profile" for a player, right after Training.
+ * Settings: no "Browse profiles privately" any more (removed on purpose,
+ * 16 Dec 2026), the Notifications row for a player or for someone who handles
+ * enquiries, and "Show badges on my profile" for a player, right after
+ * Training.
  */
 
 import { cleanup, render, screen } from "@testing-library/react"
@@ -11,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useAuthStore } from "@/store/auth.store"
 import SettingsPage from "./SettingsPage"
 
-const mocks = vi.hoisted(() => ({ profile: null as unknown, viewSettings: vi.fn() }))
+const mocks = vi.hoisted(() => ({ profile: null as unknown, profileViewsLoaded: false }))
 
 vi.mock("@/shared/components/ui", () => ({ BackHeader: () => null }))
 vi.mock("@/features/auth/hooks/useLogout", () => ({ LOGOUT_CONFIRM: {}, useLogout: () => vi.fn() }))
@@ -21,13 +22,17 @@ vi.mock("@/features/profile/hooks/useProfileQueries", () => ({ useMyProfile: () 
 vi.mock("./hooks/usePrivacySettings", () => ({
   useTogglePublicProfile: () => ({ isPending: false, mutate: vi.fn() }),
 }))
-vi.mock("@/features/profileViews/hooks/useProfileViews", () => ({
-  useProfileViewSettings: (enabled: boolean) => {
-    mocks.viewSettings(enabled)
-    return { data: { private_browsing: false } }
-  },
-  useSetPrivateBrowsing: () => ({ isPending: false, mutate: vi.fn() }),
-}))
+// A factory only runs when something imports the module, so this flag says
+// whether anything on the page still reaches for the profile-view hooks or
+// their api (the old private-browsing read lived there).
+vi.mock("@/features/profileViews/hooks/useProfileViews", () => {
+  mocks.profileViewsLoaded = true
+  return {}
+})
+vi.mock("@/features/profileViews/services/profileViews.api", () => {
+  mocks.profileViewsLoaded = true
+  return {}
+})
 vi.mock("@/features/legal/components/LegalSettingsSection", () => ({ default: () => null }))
 vi.mock("@/features/plans/components/PlanSettingsRow/PlanSettingsRow", () => ({ default: () => null }))
 vi.mock("@/features/boosts/components/BoostsSettingsRow/BoostsSettingsRow", () => ({ default: () => null }))
@@ -55,7 +60,6 @@ const OTHER = { id: "org-2", name: "Kickers", my_permissions: ["members.view"] }
 const notificationsRow = () => screen.queryByRole("link", { name: "Notifications" })
 
 beforeEach(() => {
-  mocks.viewSettings.mockReset()
   mocks.profile = { username: "me", role: "player", is_public_profile: true }
   useAuthStore.setState({
     user: { id: "user-1", role: "player" } as never,
@@ -68,22 +72,20 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe("SettingsPage", () => {
-  it("shows Browse profiles privately to a person, in their own kind", () => {
-    render(<SettingsPage />)
-
-    const row = screen.getByRole("button", { name: "Browse profiles privately" })
-    expect(row.getAttribute("title")).toBe(
-      "People you view see 'A player from Kerala' instead of your name"
-    )
-    expect(mocks.viewSettings).toHaveBeenCalledWith(true)
-  })
-
-  it("never shows it while acting as an org, and never reads it", () => {
-    useAuthStore.setState({ actorType: "organization", actorId: "org-1" })
+  it("has no Browse profiles privately row for a person, and reads no view settings", () => {
     render(<SettingsPage />)
 
     expect(screen.queryByRole("button", { name: "Browse profiles privately" })).toBeNull()
-    expect(mocks.viewSettings).toHaveBeenCalledWith(false)
+    expect(screen.queryByText(/privately/i)).toBeNull()
+    expect(mocks.profileViewsLoaded).toBe(false)
+  })
+
+  it("has none while acting as an org either", () => {
+    useAuthStore.setState({ actorType: "organization", actorId: "org-1" })
+    render(<SettingsPage />)
+
+    expect(screen.queryByText(/privately/i)).toBeNull()
+    expect(mocks.profileViewsLoaded).toBe(false)
   })
 
   it("shows Notifications to a player who handles no enquiries", () => {
@@ -112,8 +114,9 @@ describe("SettingsPage", () => {
     expect(badges.getAttribute("title")).toBe("Signed-in people see the badges you've earned")
     const training = screen.getByRole("link", { name: "Training" })
     expect(training.compareDocumentPosition(badges) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    const browse = screen.getByRole("button", { name: "Browse profiles privately" })
-    expect(badges.compareDocumentPosition(browse) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // And straight after it: Blocked accounts, the next row, still follows.
+    const blocked = screen.getByRole("link", { name: "Blocked accounts" })
+    expect(badges.compareDocumentPosition(blocked) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it("never shows the badges row to a coach", () => {

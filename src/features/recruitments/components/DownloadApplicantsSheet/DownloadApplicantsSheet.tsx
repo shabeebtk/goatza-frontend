@@ -18,6 +18,7 @@
 import { useEffect, useId, useMemo, useState } from "react"
 import { createPortal } from "react-dom"
 import { Icon } from "@iconify/react"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { useBackToClose } from "@/shared/hooks/useBackToClose"
@@ -185,13 +186,14 @@ export default function DownloadApplicantsSheet({
   }
 
   return createPortal(
-    <div
+    <BackdropTransition
       className={styles.backdrop}
       onClick={(event) => {
         if (event.target === event.currentTarget && !pending) requestClose()
       }}
     >
-      <div
+      <SheetTransition
+        modalFrom={768}
         className={styles.sheet}
         role="dialog"
         aria-modal="true"
@@ -272,8 +274,8 @@ export default function DownloadApplicantsSheet({
             {isBatched && batch ? `Download ${batch.label}` : `Download ${count}`}
           </button>
         </div>
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body,
   )
 }

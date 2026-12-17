@@ -38,6 +38,11 @@ import {
 } from "../../types"
 import { VISIBILITY_META, formatClipDuration } from "../../visibilityMeta"
 import AddHighlightModal from "../AddHighlightModal/AddHighlightModal"
+import {
+    BackdropTransition,
+    ModalTransition,
+    OverlayPresence,
+} from "@/shared/components/ui/Overlay"
 import styles from "./HighlightsManagePage.module.css"
 
 const MAX_TITLE = 80
@@ -358,43 +363,49 @@ export default function HighlightsManagePage() {
                 )}
             </div>
 
-            {addOpen && (
-                <AddHighlightModal
-                    existingCount={usedSlots}
-                    onClose={() => setAddOpen(false)}
-                />
-            )}
+            <OverlayPresence>
+                {addOpen && (
+                    <AddHighlightModal
+                        existingCount={usedSlots}
+                        onClose={() => setAddOpen(false)}
+                    />
+                )}
+            </OverlayPresence>
 
-            {confirmId && (
-                <div className={styles.confirmBackdrop}>
-                    <div className={styles.confirmCard} role="alertdialog">
-                        <h3 className={styles.confirmTitle}>Delete this clip?</h3>
-                        <p className={styles.confirmText}>
-                            It disappears from your profile and frees a slot towards your{" "}
-                            {MAX_HIGHLIGHTS}.
-                        </p>
-                        <div className={styles.confirmActions}>
-                            <button
-                                type="button"
-                                className={styles.confirmKeep}
-                                onClick={() => setConfirmId(null)}
-                            >
-                                Keep
-                            </button>
-                            <button
-                                type="button"
-                                className={styles.confirmDelete}
-                                onClick={() => {
-                                    remove.mutate(confirmId)
-                                    setConfirmId(null)
-                                }}
-                            >
-                                Delete
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            {/* Fades out on either answer; the exiting copy keeps the clip id
+                it was asked about. */}
+            <OverlayPresence>
+                {confirmId && (
+                    <BackdropTransition kind="modal" className={styles.confirmBackdrop}>
+                        <ModalTransition className={styles.confirmCard} role="alertdialog">
+                            <h3 className={styles.confirmTitle}>Delete this clip?</h3>
+                            <p className={styles.confirmText}>
+                                It disappears from your profile and frees a slot towards your{" "}
+                                {MAX_HIGHLIGHTS}.
+                            </p>
+                            <div className={styles.confirmActions}>
+                                <button
+                                    type="button"
+                                    className={styles.confirmKeep}
+                                    onClick={() => setConfirmId(null)}
+                                >
+                                    Keep
+                                </button>
+                                <button
+                                    type="button"
+                                    className={styles.confirmDelete}
+                                    onClick={() => {
+                                        remove.mutate(confirmId)
+                                        setConfirmId(null)
+                                    }}
+                                >
+                                    Delete
+                                </button>
+                            </div>
+                        </ModalTransition>
+                    </BackdropTransition>
+                )}
+            </OverlayPresence>
         </main>
     )
 }

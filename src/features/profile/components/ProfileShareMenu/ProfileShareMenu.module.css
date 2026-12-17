@@ -28,8 +28,6 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg, 0 8px 32px rgba(0, 0, 0, 0.28));
-
-    animation: shareMenuIn var(--duration-fast) var(--ease-out);
 }
 
 .item {
@@ -57,23 +55,8 @@
     background: var(--color-surface-raised);
 }
 
-@keyframes shareMenuIn {
-    from {
-        opacity: 0;
-        transform: translateY(-4px) scale(0.98);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .menu {
-        animation: none;
-    }
-}
+/* The menu opens and closes through motion (shared/components/ui/Overlay):
+   no keyframes, and no transform on .menu, which motion owns. */
 
 /* The one destructive row (Block). Same treatment PostOptionsSheet gives
    Delete/Report, so a red row means the same thing in both menus. */

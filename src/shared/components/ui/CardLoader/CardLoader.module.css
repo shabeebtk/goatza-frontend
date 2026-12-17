@@ -1,0 +1,208 @@
+/* CardLoader — a share card's preview box while it is made, then the image.
+   Light app surface in both themes' own tokens (not the card's ink), sized by
+   percentages of the box so the same sketch reads at 200 px and at 460 px. */
+
+/* One soft band crossing the sketch, then a pause before the next.
+   transform only, so it runs on the compositor. */
+@keyframes clSweep {
+  0%   { transform: translateX(-100%); }
+  65%  { transform: translateX(100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes clCaptionIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* The card's exact shape. The host sets the height (or max-height); width
+   follows from the ratio. */
+.frame {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.frame[data-format="story"] {
+  aspect-ratio: 9 / 16;
+}
+
+/* ── The image ─────────────────────────────────────────── */
+
+.image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.image[data-loaded] {
+  opacity: 1;
+}
+
+/* The last image, kept while the next is made. */
+.image[data-loaded][data-stale] {
+  opacity: 0.45;
+}
+
+/* ── While it is made ──────────────────────────────────── */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 6% 7%;
+  pointer-events: none;
+}
+
+.overlay[data-sketch] {
+  background: var(--color-surface-raised);
+}
+
+/* A faint drawing of a card: avatar, name, a line, three stats, a footer. */
+.sketch {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 9% 9% 22%;
+  overflow: hidden;
+}
+
+.frame[data-format="story"] .sketch {
+  padding-bottom: 26%;
+}
+
+.sketch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--color-surface) 70%, transparent) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: clSweep 1.8s ease-in-out infinite;
+}
+
+.avatar,
+.bar,
+.stat {
+  display: block;
+  flex-shrink: 0;
+  background: var(--color-border);
+  opacity: 0.6;
+}
+
+.avatar {
+  width: 26%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  margin-bottom: 8%;
+}
+
+.bar {
+  border-radius: var(--radius-full);
+}
+
+.barTitle {
+  width: 62%;
+  aspect-ratio: 11 / 1;
+  margin-bottom: 4%;
+}
+
+.barSub {
+  width: 40%;
+  aspect-ratio: 13 / 1;
+  opacity: 0.4;
+  margin-bottom: 10%;
+}
+
+.frame[data-format="story"] .barSub {
+  margin-bottom: 18%;
+}
+
+.stats {
+  display: flex;
+  gap: 5%;
+  width: 84%;
+  margin-bottom: 10%;
+}
+
+.stat {
+  flex: 1;
+  aspect-ratio: 5 / 4;
+  border-radius: var(--radius-sm);
+  opacity: 0.45;
+}
+
+.barFoot {
+  width: 30%;
+  aspect-ratio: 12 / 1;
+  opacity: 0.35;
+}
+
+/* ── The caption ───────────────────────────────────────── */
+
+.caption {
+  position: relative;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.captionText {
+  display: inline-block;
+  animation: clCaptionIn 200ms var(--ease-out);
+}
+
+/* ── Couldn't make it ──────────────────────────────────── */
+
+.error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.error p {
+  margin: 0;
+}
+
+/* No sweep and no caption motion; the caption still changes. */
+@media (prefers-reduced-motion: reduce) {
+  .sketch::after {
+    display: none;
+    animation: none;
+  }
+  .captionText {
+    animation: none;
+  }
+}

@@ -11,6 +11,7 @@ import { newSessionToken } from "@/shared/services/places.service"
 import type {
     ExerciseItem,
     LoggedSet,
+    Measure,
     RoutineDetail,
     SessionExercisePayload,
     SessionPayload,
@@ -277,6 +278,90 @@ export const previousFor = (exercise: LiveExercise, set: LiveSet, last: LoggedSe
     return pool[Math.min(position, pool.length - 1)] ?? null
 }
 
+// ── Better than last time ─────────────────────────────────────
+//
+// The live row's small trophy. It follows the catalog's PB metrics, the same
+// rules the server uses for "new best": each metric names its field, its
+// direction ("max", or "min" for a time to beat) and the bucket that keeps
+// bests apart (count in 30 s is never compared with count in 60 s; the
+// fastest 20 m never with the fastest 40 m). It is a hint, not a PB: the
+// server's answer still decides the done screen's "New bests".
+
+type RecordMetric = { field: string; best: string; bucket_field: string | null }
+
+/** Without a direction from the catalog only these are guessed, and as more-is-better. */
+const MORE_IS_BETTER: readonly SetField[] = ["reps", "count", "weight_kg", "distance_m"]
+
+/** The server's computed "best set" value: weight × reps. */
+const VOLUME_FIELD = "volume_kg"
+
+/** Values arrive rounded to 2 decimals; anything smaller is float noise, not a gain. */
+const RECORD_EPSILON = 1e-6
+
+const isSetFieldKey = (key: string): key is SetField => (SET_FIELDS as readonly string[]).includes(key)
+
+const metricValue = (field: string, values: Partial<SetValues>): number | null => {
+    if (field === VOLUME_FIELD) {
+        const { weight_kg: weight, reps } = values
+        return typeof weight === "number" && typeof reps === "number" ? weight * reps : null
+    }
+    if (!isSetFieldKey(field)) return null
+    const value = values[field]
+    return typeof value === "number" && Number.isFinite(value) ? value : null
+}
+
+/** The server's bucket: whole seconds rounded half up, else the integer; 0 when absent. */
+const bucketOf = (field: string | null, values: Partial<SetValues>): number => {
+    if (!field || !isSetFieldKey(field)) return 0
+    const raw = values[field]
+    if (typeof raw !== "number" || !Number.isFinite(raw)) return 0
+    return field === "seconds" ? Math.round(raw) : Math.trunc(raw)
+}
+
+/**
+ * The field whose box gets the "Better than last time" trophy, or null.
+ *
+ * Null when there is no previous set, a value is missing, or nothing beats
+ * last time (equal is not better). A metric with "max" is better higher, with
+ * "min" lower (and above 0). When the catalog gives no metrics for the measure
+ * (not loaded, an unknown key) only reps / count / weight / distance are
+ * compared, as higher-is-better, and nothing else. Weight × reps beating last
+ * time on volume alone marks the reps box (the weight didn't go up, so the
+ * reps did).
+ */
+export const recordFieldVsPrevious = (
+    measure: string,
+    catalogMeasure: Pick<Measure, "pb_metrics"> | null | undefined,
+    values: Partial<SetValues>,
+    previous: Partial<SetValues> | null | undefined
+): SetField | null => {
+    if (!previous) return null
+    const columns = measureSpec(measure, catalogMeasure as Measure | null | undefined).columns
+    const fromCatalog: RecordMetric[] = catalogMeasure?.pb_metrics ?? []
+    const metrics: RecordMetric[] = fromCatalog.length
+        ? fromCatalog
+        : MORE_IS_BETTER.filter((field) => columns.includes(field)).map((field) => ({ field, best: "max", bucket_field: null }))
+
+    for (const metric of metrics) {
+        const direction =
+            metric.best === "max" || metric.best === "min"
+                ? metric.best
+                : isSetFieldKey(metric.field) && MORE_IS_BETTER.includes(metric.field)
+                  ? "max"
+                  : null
+        if (!direction) continue
+        if (bucketOf(metric.bucket_field, values) !== bucketOf(metric.bucket_field, previous)) continue
+        const now = metricValue(metric.field, values)
+        const then = metricValue(metric.field, previous)
+        if (now == null || then == null) continue
+        const better = direction === "min" ? now > 0 && then - now > RECORD_EPSILON : now - then > RECORD_EPSILON
+        if (!better) continue
+        if (isSetFieldKey(metric.field)) return metric.field
+        return columns.includes("reps") ? "reps" : (columns[columns.length - 1] ?? null)
+    }
+    return null
+}
+
 export type ToggleResult = { ok: true } | { ok: false; field: SetField }
 
 /**
@@ -371,6 +456,11 @@ export type PayloadMeta = {
     feel?: number | null
     notes?: string
     source?: "live" | "logged"
+    /**
+     * The start the finish step settled on (the player may move it); it sets
+     * started_at and local_date. Absent: the session's own Start tap.
+     */
+    startedAt?: number
 }
 
 const setPayload = (exercise: LiveExercise, set: LiveSet, order: number): SessionSetPayload => {
@@ -394,8 +484,11 @@ const setPayload = (exercise: LiveExercise, set: LiveSet, order: number): Sessio
 /**
  * What the server is sent. Only ticked sets; an exercise with none is dropped.
  * `client_id` is the session's own, so every retry is the same session.
+ * `finishedAt` is the end (the finish step's, edited or not); `meta.startedAt`
+ * the start, with local_date read from it in `meta.timeZone`.
  */
 export const buildSessionPayload = (session: LiveSession, finishedAt: number, meta: PayloadMeta): SessionPayload => {
+    const startedAt = meta.startedAt ?? session.startedAt
     const exercises: SessionExercisePayload[] = []
     for (const exercise of session.exercises) {
         const done = exercise.sets.filter((set) => set.done)
@@ -415,10 +508,10 @@ export const buildSessionPayload = (session: LiveSession, finishedAt: number, me
         name: meta.name.trim() || session.name,
         sport_id: session.sportId,
         source: meta.source ?? "live",
-        started_at: new Date(session.startedAt).toISOString(),
+        started_at: new Date(startedAt).toISOString(),
         ended_at: new Date(finishedAt).toISOString(),
         duration_seconds: Math.max(0, Math.round(meta.durationSeconds)),
-        local_date: localDateIn(meta.timeZone, session.startedAt),
+        local_date: localDateIn(meta.timeZone, startedAt),
         timezone: meta.timeZone,
         exercises,
     }

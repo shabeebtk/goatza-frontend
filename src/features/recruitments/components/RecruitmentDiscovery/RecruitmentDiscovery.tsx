@@ -126,15 +126,6 @@ function countActive(f: DiscoveryFilters): number {
 
 const SKELETON_COUNT = 4
 
-// Below this, the "All" list is thin enough that pointing somewhere else is
-// more useful than another empty scroll (§5 low supply).
-const LOW_SUPPLY_THRESHOLD = 3
-
-// The curated trials board account, configured per environment. Left unset the
-// low-supply block simply omits the link rather than shipping a dead one.
-const TRIALS_BOARD_USERNAME =
-  process.env.NEXT_PUBLIC_TRIALS_BOARD_USERNAME ?? ""
-
 export default function RecruitmentDiscovery() {
   const router = useRouter()
   const pathname = usePathname()
@@ -475,28 +466,6 @@ export default function RecruitmentDiscovery() {
             )}
           </>
         )}
-
-        {/* ── Low supply (§5) ──
-            Not an error state: there just isn't much here yet. Point at the
-            curated board rather than leaving the reader at a dead end. */}
-        {!isLoading &&
-          !isError &&
-          totalCount < LOW_SUPPLY_THRESHOLD &&
-          TRIALS_BOARD_USERNAME && (
-            <div className={styles.lowSupply}>
-              <Icon icon="mdi:clipboard-list-outline" width={18} height={18} />
-              <p className={styles.lowSupplyText}>
-                Not many trials here yet. The{" "}
-                <Link
-                  href={`/organization/profile/${TRIALS_BOARD_USERNAME}`}
-                  className={styles.lowSupplyLink}
-                >
-                  Goatza trials board
-                </Link>{" "}
-                posts openings from across the country.
-              </p>
-            </div>
-          )}
       </div>
     </div>
   )

@@ -4,6 +4,8 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { usePathname, useRouter } from "next/navigation"
 
 import type { PageShowcase } from "@/features/orgPage/types"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
+
 import EnquirySheet, { type EnquirySheetOrg } from "./components/EnquirySheet/EnquirySheet"
 
 /**
@@ -96,15 +98,18 @@ export function EnquiryProvider({
   return (
     <EnquiryContext.Provider value={value}>
       {children}
-      {sheet && page && available && (
-        <EnquirySheet
-          org={org}
-          page={page}
-          anonymous={anonymous}
-          initialProgramId={sheet.programId}
-          onClose={() => setSheet(null)}
-        />
-      )}
+      {/* The presence keeps the sheet mounted while it slides away. */}
+      <OverlayPresence>
+        {sheet && page && available && (
+          <EnquirySheet
+            org={org}
+            page={page}
+            anonymous={anonymous}
+            initialProgramId={sheet.programId}
+            onClose={() => setSheet(null)}
+          />
+        )}
+      </OverlayPresence>
     </EnquiryContext.Provider>
   )
 }

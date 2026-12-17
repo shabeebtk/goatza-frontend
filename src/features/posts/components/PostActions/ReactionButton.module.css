@@ -1,140 +1,158 @@
 /* ============================================================
    GOATZA — ReactionButton
-   The picker (popover) for every variant, plus the rail / panel
-   looks. The "bar" variant reuses PostActions.module.css so it
-   stays pixel-identical to the Comment / Share buttons beside it.
+   The picker for every variant, the button's pop + float, plus
+   the rail / panel looks. The "bar" variant reuses
+   PostActions.module.css so it stays pixel-identical to the
+   Comment / Share buttons beside it.
+   Motion lives in the component (motion/react); only the hover
+   grow of a picker emoji is CSS.
    ============================================================ */
 
-@keyframes popIn {
-  0%   { opacity: 0; transform: translateY(10px) scale(0.88); }
-  60%  { transform: translateY(-3px) scale(1.03); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes popInLeft {
-  0%   { opacity: 0; transform: translate(10px, -50%) scale(0.88); }
-  60%  { transform: translate(-3px, -50%) scale(1.03); }
-  100% { opacity: 1; transform: translate(0, -50%) scale(1); }
-}
-
-@keyframes iconPop {
-  0%   { transform: scale(1) translateY(0); }
-  40%  { transform: scale(1.45) translateY(-5px); }
-  100% { transform: scale(1.15) translateY(-2px); }
-}
-
-@keyframes likePop {
-  0%   { transform: scale(1); }
-  40%  { transform: scale(1.4); }
-  100% { transform: scale(1); }
-}
-
-/* ── Wrap (positions the popover) ────────────────────────────── */
+/* ── Wrap (positions the picker) ─────────────────────────────── */
 
 .wrap {
   position: relative;
 }
 
-/* ── Reaction popover ────────────────────────────────────────── */
+/* ── Reaction picker ─────────────────────────────────────────── */
 
-.popover {
+/* A plain box that places the pill. Its transform is CSS; the pill's
+   (the rise in and out) belongs to motion, so the two never fight. */
+.pickerAnchor {
   position: absolute;
   z-index: 200;
-  background: var(--color-surface);
-  border: 1.5px solid var(--color-border);
-  border-radius: var(--radius-full);
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 10px;
-  white-space: nowrap;
 }
 
-/* Above the button — the bar and the desktop panel. */
-.popoverAbove {
-  bottom: calc(100% + 6px);
-  left: 0;
-  animation: popIn 0.28s var(--ease-spring) both;
-}
-
-/* Mobile: center above the button */
-@media (max-width: 480px) {
-  .popoverAbove {
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: calc(100% + 10px);
-  }
+/* Above the button — the bar and the desktop panel. Lined up with the
+   button's left edge: the like button is the first in its row, so this
+   never runs off the left of a phone. */
+.pickerAbove {
+  bottom: calc(100% + 8px);
+  left: var(--space-1);
 }
 
 /* To the left of the button — the phone viewer's rail hugs the right edge,
    so "above" would run off the top of a short screen and "right" off the
    side. */
-.popoverLeft {
+.pickerLeft {
   right: calc(100% + 8px);
   top: 50%;
   transform: translateY(-50%);
-  animation: popInLeft 0.28s var(--ease-spring) both;
 }
 
-/* ── Popover reaction button ─────────────────────────────────── */
-
-.popoverBtn {
+.picker {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  width: 48px;
-  height: 56px;
+  gap: 2px;
+  padding: 4px 6px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.16),
+    0 2px 6px rgba(0, 0, 0, 0.08);
+  white-space: nowrap;
+}
+
+/* One emoji: a 44 px target, no plate behind it — it is not a row of
+   buttons. */
+.pickerItem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   background: transparent;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   cursor: pointer;
-  padding: var(--space-1);
-  transition: background var(--duration-fast);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.popoverBtn:hover {
-  background: var(--color-surface-raised);
+.pickerItem:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
 }
 
-/* Icon bounces up on hover */
-.popoverBtn:hover .popoverIcon {
-  animation: iconPop 0.3s var(--ease-spring) forwards;
-}
-
-.popoverIcon {
+.pickerEmoji {
   display: flex;
-  align-items: center;
-  justify-content: center;
   line-height: 0;
-  transition: transform var(--duration-fast);
+  transform-origin: 50% 75%;
+  transition: transform 160ms var(--ease-spring);
 }
 
-.popoverLabel {
+.pickerItem[data-hot] .pickerEmoji {
+  transform: translateY(-3px) scale(1.3);
+}
+
+/* The label: only on the emoji being pressed / hovered / focused. */
+.pickerLabel {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  padding: 3px 7px;
+  border-radius: var(--radius-full);
+  background: rgba(17, 17, 17, 0.88);
+  color: #fff;
   font-family: var(--font-ui);
-  font-size: 0.58rem;
+  font-size: 0.68rem;
   font-weight: var(--weight-semi);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  line-height: 1;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition:
+    opacity 120ms var(--ease-out),
+    transform 120ms var(--ease-out);
 }
 
-/* ── Mobile: slightly larger touch targets ───────────────────── */
-@media (hover: none) {
-  .popover {
-    padding: 8px 12px;
-  }
+.pickerItem[data-hot] .pickerLabel {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
 
-  .popoverBtn {
-    width: 56px;
-    height: 64px;
+/* A finger: a little more room per emoji. */
+@media (pointer: coarse) {
+  .pickerItem {
+    width: 48px;
+    height: 48px;
   }
+}
 
-  .popoverIcon svg {
-    width: 30px !important;
-    height: 30px !important;
+/* ── The button's emoji: pop + float ─────────────────────────── */
+
+.iconStage {
+  position: relative;
+  display: inline-flex;
+  line-height: 0;
+}
+
+.iconPop {
+  display: inline-flex;
+  line-height: 0;
+}
+
+/* The copy that drifts up out of the emoji and fades. Never takes a tap. */
+.iconFloat {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: inline-flex;
+  line-height: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pickerEmoji,
+  .pickerLabel {
+    transition: none;
   }
 }
 
@@ -167,10 +185,6 @@
   flex-shrink: 0;
   /* Legible over a bright frame without a plate behind it. */
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
-}
-
-.railBtnActive .railIcon svg {
-  animation: likePop 0.4s var(--ease-spring);
 }
 
 .railLabel {
@@ -228,10 +242,6 @@
   align-items: center;
   line-height: 0;
   flex-shrink: 0;
-}
-
-.panelBtnActive .panelIcon svg {
-  animation: likePop 0.4s var(--ease-spring);
 }
 
 .panelLabel {

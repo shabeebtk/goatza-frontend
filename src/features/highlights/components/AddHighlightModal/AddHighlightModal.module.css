@@ -3,11 +3,9 @@
    Full-screen on mobile, centred card from 640px (mirrors CreatePostModal)
    ============================================================ */
 
-@keyframes backdropIn { from { opacity: 0 } to { opacity: 1 } }
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(18px) scale(0.98) }
-  to   { opacity: 1; transform: translateY(0) scale(1) }
-}
+/* .backdrop and .modal open and close through motion
+   (shared/components/ui/Overlay), which also handles reduced motion: no
+   keyframes and no transform on either. */
 
 .backdrop {
   position: fixed;
@@ -19,7 +17,6 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: backdropIn 0.18s ease-out both;
 }
 
 @media (min-width: 640px) {
@@ -34,7 +31,6 @@
   max-height: 100dvh;
   background: var(--color-surface);
   overflow: hidden;
-  animation: slideUp 0.25s ease-out both;
 }
 
 @media (min-width: 640px) {
@@ -434,5 +430,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .backdrop, .modal, .previewSkeleton { animation: none; }
+  .previewSkeleton { animation: none; }
 }

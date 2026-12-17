@@ -43,6 +43,7 @@
 
 import { useCallback, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
+import { useIsPresent } from "motion/react"
 
 /** Key under which an overlay's depth lives in `history.state`. */
 export const OVERLAY_STATE_KEY = "goatzaOverlay"
@@ -449,9 +450,22 @@ export interface BackToClose {
 
 export function useBackToClose(
   onClose: () => void,
-  { enabled = true, adoptCurrentEntry = false }: UseBackToCloseOptions = {}
+  { enabled: enabledOption = true, adoptCurrentEntry = false }: UseBackToCloseOptions = {}
 ): BackToClose {
   const router = useRouter()
+
+  // An overlay inside OverlayPresence stays MOUNTED while its exit plays, but
+  // it is closed from the moment the exit starts: the history entry is given
+  // up then (the cleanup below runs, and its orphan check pops an entry a
+  // direct close left behind), not when the element finally unmounts. When
+  // the same overlay is re-opened mid-exit, motion keeps the element rather
+  // than mounting a new one; isPresent flipping back to true is what makes
+  // this push a fresh entry for it. Outside a presence it is always true, so
+  // nothing else changes.
+  const isPresent = useIsPresent()
+  const enabled = enabledOption && isPresent
+  const isPresentRef = useRef(isPresent)
+  useEffect(() => { isPresentRef.current = isPresent })
 
   // Keep onClose reachable from the one-shot history effect without making it
   // a dependency (callers pass a fresh arrow each render).
@@ -467,8 +481,13 @@ export function useBackToClose(
   const orphanCheckRef = useRef<number | null>(null)
 
   useEffect(() => {
-    if (orphanCheckRef.current !== null) {
-      // StrictMode's remount, not a real unmount: the entry is still wanted.
+    // Only a re-run that WANTS the entry cancels the check the cleanup just
+    // deferred: StrictMode's remount, or an overlay re-opened mid-exit. A
+    // re-run because `enabled` went false — the exit starting, or the owner
+    // closing — is the overlay giving its entry up, and the check must run:
+    // it pops an entry a direct close left behind, and resets pushedRef so
+    // the next open pushes a fresh one.
+    if (enabled && orphanCheckRef.current !== null) {
       window.clearTimeout(orphanCheckRef.current)
       orphanCheckRef.current = null
     }
@@ -542,6 +561,9 @@ export function useBackToClose(
   }, [enabled, adoptCurrentEntry])
 
   const requestClose = useCallback(() => {
+    // Already closing (its exit is playing): a second tap or Esc must not run
+    // the close callback again.
+    if (!isPresentRef.current) return
     const id = idRef.current
     if (!enabled || !pushedRef.current || id === null) {
       onCloseRef.current()

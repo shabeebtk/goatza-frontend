@@ -19,6 +19,7 @@ import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { Icon } from "@iconify/react"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 import {
     ACHIEVEMENTS_EMPTY_ICON,
@@ -401,13 +402,15 @@ export default function AchievementsSection({
                 )}
             </div>
 
-            {form && canManage && (
-                <AchievementModal
-                    achievement={form.mode === "edit" ? form.achievement : undefined}
-                    pinnedCount={pinnedCount}
-                    onClose={() => setForm(null)}
-                />
-            )}
+            <OverlayPresence>
+                {form && canManage && (
+                    <AchievementModal
+                        achievement={form.mode === "edit" ? form.achievement : undefined}
+                        pinnedCount={pinnedCount}
+                        onClose={() => setForm(null)}
+                    />
+                )}
+            </OverlayPresence>
         </>
     )
 }

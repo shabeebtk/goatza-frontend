@@ -1,4 +1,5 @@
-@keyframes cropFadeIn { from { opacity: 0; } to { opacity: 1; } }
+/* Open and close are motion's (shared/components/ui/Overlay): a plain fade on
+   .backdrop, so no entrance keyframe here. */
 
 .backdrop {
   position: fixed;
@@ -7,7 +8,6 @@
   background: #000;
   display: flex;
   flex-direction: column;
-  animation: cropFadeIn 0.15s var(--ease-out) both;
 }
 
 .header {

@@ -3,6 +3,7 @@
 import type { ReactNode } from "react"
 import { Icon } from "@iconify/react"
 
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import Portal from "@/shared/components/ui/Portal/Portal"
 import { useBackToClose } from "@/shared/hooks/useBackToClose"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
@@ -19,6 +20,10 @@ import styles from "./ScoutSheet.module.css"
  * `children` and `footer` are functions so the content can close the sheet
  * through `close`, which consumes the history entry it pushed, or leave for
  * another page through `navigateAway`, which leaves no overlay entry behind.
+ *
+ * Callers mount it inside an OverlayPresence (`{open && <XSheet/>}`) so it
+ * stays mounted while it slides away: the scroll lock and the history entry
+ * are released after the exit, not before it.
  */
 export default function ScoutSheet({
   title,
@@ -37,13 +42,19 @@ export default function ScoutSheet({
 
   return (
     <Portal>
-      <div
+      <BackdropTransition
         className={styles.backdrop}
         onClick={(event) => {
           if (event.target === event.currentTarget) requestClose()
         }}
       >
-        <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={title}>
+        <SheetTransition
+          modalFrom={768}
+          className={styles.sheet}
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+        >
           <div className={styles.handle} aria-hidden="true" />
           <div className={styles.header}>
             <h2 className={styles.title}>{title}</h2>
@@ -58,8 +69,8 @@ export default function ScoutSheet({
           </div>
           <div className={styles.body}>{children(requestClose, navigateAway)}</div>
           {footer && <div className={styles.footer}>{footer(requestClose, navigateAway)}</div>}
-        </div>
-      </div>
+        </SheetTransition>
+      </BackdropTransition>
     </Portal>
   )
 }

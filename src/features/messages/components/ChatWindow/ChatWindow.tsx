@@ -8,6 +8,7 @@ import dayjs from "dayjs"
 import relativeTime from "dayjs/plugin/relativeTime"
 import isToday from "dayjs/plugin/isToday"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
+import Skeleton from "@/shared/components/ui/Skeleton/Skeleton"
 import { useAuthStore } from "@/store/auth.store"
 import { useNavigation } from "@/shared/services/navigation.service"
 import { videoAcceptFor } from "@/shared/constants/media"
@@ -43,6 +44,7 @@ import {
   MAX_CHAT_VIDEO_SECONDS,
 } from "../../services/chatUpload.service"
 import styles from "./ChatWindow.module.css"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 dayjs.extend(relativeTime)
 dayjs.extend(isToday)
@@ -103,14 +105,31 @@ function groupByDate(messages: ChatMessage[]): { label: string; msgs: ChatMessag
 
 // ── Skeleton ──────────────────────────────────────────────────
 
+// A short conversation's worth of bubbles, theirs and yours by turns. Fixed
+// shapes (not random), so the server and the client draw the same thing.
+// `lines` is 1 or 2: the height of a one- or two-line bubble.
+const SKELETON_BUBBLES: { mine: boolean; width: string; lines: 1 | 2 }[] = [
+  { mine: false, width: "58%", lines: 2 },
+  { mine: true, width: "36%", lines: 1 },
+  { mine: false, width: "44%", lines: 1 },
+  { mine: true, width: "66%", lines: 2 },
+  { mine: false, width: "30%", lines: 1 },
+  { mine: true, width: "50%", lines: 1 },
+  { mine: false, width: "70%", lines: 2 },
+  { mine: true, width: "40%", lines: 1 },
+]
+
 function MessageSkeleton() {
   return (
     <div className={styles.skeletonWrap} aria-hidden="true">
-      {[70, 45, 85, 55, 60].map((w, i) => (
-        <div
+      {SKELETON_BUBBLES.map((bubble, i) => (
+        <Skeleton
           key={i}
-          className={`${styles.skeletonBubble} ${i % 2 === 0 ? styles.skeletonLeft : styles.skeletonRight}`}
-          style={{ width: `${w}%` }}
+          tone={bubble.mine ? "brand" : "neutral"}
+          width={bubble.width}
+          className={`${styles.skeletonBubble} ${
+            bubble.lines === 2 ? styles.skeletonTwoLines : ""
+          } ${bubble.mine ? styles.skeletonRight : styles.skeletonLeft}`}
         />
       ))}
     </div>
@@ -1075,9 +1094,9 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
           </Link>
 
           {headerLoading ? (
-            <div className={styles.headerSkeletonInfo}>
-              <div className={styles.headerSkeletonAvatar} />
-              <div className={styles.headerSkeletonText} />
+            <div className={styles.headerSkeletonInfo} aria-hidden="true">
+              <Skeleton circle width={36} height={36} />
+              <Skeleton width={140} height={14} />
             </div>
           ) : otherUser && counterpartGone ? (
             <div className={styles.headerUser}>
@@ -1312,6 +1331,9 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
                   type="button"
                   className={styles.attachBtn}
                   onClick={() => fileInputRef.current?.click()}
+                  // Shown but locked while the thread loads: until the detail
+                  // is in, it is not known whether a reply is even allowed.
+                  disabled={headerLoading}
                   aria-label="Add photos or a video"
                 >
                   <Icon icon="mdi:image-outline" width={22} height={22} />
@@ -1326,6 +1348,7 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
                   onKeyDown={handleKeyDown}
                   rows={1}
                   maxLength={2000}
+                  disabled={headerLoading}
                   aria-label="Message input"
                 />
                 <button
@@ -1348,27 +1371,29 @@ export default function ChatWindow({ conversationId }: ChatWindowProps) {
 
       </div>
 
-      {reportMessageId && (
-        <ReportSheet
-          targetType="message"
-          targetId={reportMessageId}
-          username={otherUser?.username}
-          // The only person who can have sent a message you may report is the
-          // other party, so the block shortcut is the thread's counterpart.
-          // Hidden once already blocked — the header owns that state.
-          blockTarget={
-            otherUser && !isBlocked && !counterpartGone
-              ? {
-                  type: otherUser.type,
-                  id: otherUser.id,
-                  username: otherUser.username,
-                  name: otherUser.name,
-                }
-              : undefined
-          }
-          onClose={() => setReportMessageId(null)}
-        />
-      )}
+      <OverlayPresence>
+        {reportMessageId && (
+          <ReportSheet
+            targetType="message"
+            targetId={reportMessageId}
+            username={otherUser?.username}
+            // The only person who can have sent a message you may report is the
+            // other party, so the block shortcut is the thread's counterpart.
+            // Hidden once already blocked — the header owns that state.
+            blockTarget={
+              otherUser && !isBlocked && !counterpartGone
+                ? {
+                    type: otherUser.type,
+                    id: otherUser.id,
+                    username: otherUser.username,
+                    name: otherUser.name,
+                  }
+                : undefined
+            }
+            onClose={() => setReportMessageId(null)}
+          />
+        )}
+      </OverlayPresence>
     </div>
   )
 }

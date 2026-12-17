@@ -16,19 +16,8 @@
     border: 1.5px solid var(--color-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg);
-    animation: morePanelIn 0.18s var(--ease-out) both;
-}
-
-@keyframes morePanelIn {
-    from {
-        opacity: 0;
-        transform: translateY(-6px) scale(0.98);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
+    /* Opens and closes through motion (shared/components/ui/Overlay), which
+       owns opacity and transform here and honours reduced motion itself. */
 }
 
 .row {
@@ -105,12 +94,6 @@
     border: 1px solid var(--color-brand-muted);
     border-radius: var(--radius-full);
     padding: 2px 6px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .panel {
-        animation: none;
-    }
 }
 
 /* An unread count at the row's end, the same red as the nav's own dots. */

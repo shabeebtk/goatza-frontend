@@ -13,20 +13,8 @@
    and neither fits above the fold on a small phone.
    ============================================================ */
 
-@keyframes backdropIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes sheetUp {
-  from { transform: translateY(100%); }
-  to   { transform: translateY(0); }
-}
-
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to   { opacity: 1; transform: scale(1); }
-}
+/* The sheet opens and closes through motion (shared/components/ui/Overlay):
+   no keyframes for .backdrop or .sheet, and no transform on them. */
 
 @keyframes spin {
   to { transform: rotate(360deg); }
@@ -50,7 +38,6 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: backdropIn 0.18s var(--ease-out) both;
 }
 
 @media (min-width: 640px) {
@@ -72,7 +59,6 @@
   /* Never taller than the visible area — the body scrolls inside. */
   max-height: min(88dvh, 100%);
   padding: 0 var(--space-5) calc(var(--space-5) + var(--safe-bottom));
-  animation: sheetUp 0.26s var(--ease-spring) both;
 }
 
 @media (min-width: 640px) {
@@ -80,7 +66,6 @@
     max-width: 420px;
     max-height: 80vh;
     border-radius: var(--radius-xl);
-    animation: popIn 0.22s var(--ease-spring) both;
     padding: var(--space-5) var(--space-6) var(--space-6);
   }
 }

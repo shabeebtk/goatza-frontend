@@ -32,6 +32,7 @@ import { openUpgradeForKey } from "@/features/plans/store/upgradeSheet.store"
 import type { Entitlements } from "@/features/plans/types"
 import Button from "@/shared/components/ui/Button/Button"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { settleViewport } from "@/shared/utils/settleViewport"
 import { useAuthStore } from "@/store/auth.store"
 import {
@@ -154,13 +155,15 @@ export default function FollowUpBlock({ orgId, enquiry }: { orgId: string; enqui
         </>
       )}
 
-      {sheetOpen && (
-        <ReminderSheet
-          enquiryId={enquiry.id}
-          update={update}
-          onClose={() => setSheetOpen(false)}
-        />
-      )}
+      <OverlayPresence>
+        {sheetOpen && (
+          <ReminderSheet
+            enquiryId={enquiry.id}
+            update={update}
+            onClose={() => setSheetOpen(false)}
+          />
+        )}
+      </OverlayPresence>
     </section>
   )
 }

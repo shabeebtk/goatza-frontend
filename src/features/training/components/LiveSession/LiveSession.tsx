@@ -19,6 +19,7 @@ import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { whenHistorySettled } from "@/shared/hooks/useBackToClose"
 import { useScreenWakeLock } from "@/shared/hooks/useScreenWakeLock"
 import { hasInAppHistory } from "@/shared/hooks/useSmartBack"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 import { useNow } from "../../hooks/useNow"
 import { usePrefill, useTrainingCatalog } from "../../hooks/useTraining"
@@ -246,59 +247,69 @@ export default function LiveSession() {
 
             <RestBanner rest={session.rest} cues={cues} />
 
-            {sheet?.kind === "menu" && (
-                <TrainingSheet title="Session" onClose={() => setSheet(null)}>
-                    {(close) => (
-                        <div className={styles.menu}>
-                            <button
-                                type="button"
-                                className={styles.menuItem}
-                                onClick={() => {
-                                    close()
-                                    whenHistorySettled(() => setSheet({ kind: "rename" }))
-                                }}
-                            >
-                                <Icon icon="mdi:pencil-outline" width={20} height={20} aria-hidden="true" />
-                                Rename
-                            </button>
-                            <button
-                                type="button"
-                                className={styles.menuItem}
-                                data-tone="danger"
-                                onClick={() => {
-                                    close()
-                                    whenHistorySettled(() => setAsk("discard"))
-                                }}
-                            >
-                                <Icon icon="mdi:delete-outline" width={20} height={20} aria-hidden="true" />
-                                Discard session
-                            </button>
-                        </div>
-                    )}
-                </TrainingSheet>
-            )}
-            {sheet?.kind === "rename" && <RenameSheet name={session.name} onClose={() => setSheet(null)} />}
-            {sheet?.kind === "picker" && (
-                <ExercisePicker
-                    room={LIVE_LIMITS.exercises - session.exercises.length}
-                    max={LIVE_LIMITS.exercises}
-                    onPick={addPicked}
-                    onClose={() => setSheet(null)}
-                />
-            )}
-            {sheet?.kind === "howto" && (
-                <HowToSheet exerciseId={sheet.exercise.exerciseId} name={sheet.exercise.name} onClose={() => setSheet(null)} />
-            )}
-            {sheet?.kind === "options" && (
-                <ExerciseOptionsSheet
-                    exercise={session.exercises.find((row) => row.key === sheet.exercise.key) ?? sheet.exercise}
-                    onClose={() => setSheet(null)}
-                    onRemove={() => {
-                        const exercise = sheet.exercise
-                        whenHistorySettled(() => setRemoving(exercise))
-                    }}
-                />
-            )}
+            <OverlayPresence>
+                {sheet?.kind === "menu" && (
+                    <TrainingSheet title="Session" onClose={() => setSheet(null)}>
+                        {(close) => (
+                            <div className={styles.menu}>
+                                <button
+                                    type="button"
+                                    className={styles.menuItem}
+                                    onClick={() => {
+                                        close()
+                                        whenHistorySettled(() => setSheet({ kind: "rename" }))
+                                    }}
+                                >
+                                    <Icon icon="mdi:pencil-outline" width={20} height={20} aria-hidden="true" />
+                                    Rename
+                                </button>
+                                <button
+                                    type="button"
+                                    className={styles.menuItem}
+                                    data-tone="danger"
+                                    onClick={() => {
+                                        close()
+                                        whenHistorySettled(() => setAsk("discard"))
+                                    }}
+                                >
+                                    <Icon icon="mdi:delete-outline" width={20} height={20} aria-hidden="true" />
+                                    Discard session
+                                </button>
+                            </div>
+                        )}
+                    </TrainingSheet>
+                )}
+            </OverlayPresence>
+            <OverlayPresence>
+                {sheet?.kind === "rename" && <RenameSheet name={session.name} onClose={() => setSheet(null)} />}
+            </OverlayPresence>
+            <OverlayPresence>
+                {sheet?.kind === "picker" && (
+                    <ExercisePicker
+                        room={LIVE_LIMITS.exercises - session.exercises.length}
+                        max={LIVE_LIMITS.exercises}
+                        onPick={addPicked}
+                        onClose={() => setSheet(null)}
+                    />
+                )}
+            </OverlayPresence>
+            <OverlayPresence>
+                {sheet?.kind === "howto" && (
+                    <HowToSheet exerciseId={sheet.exercise.exerciseId} name={sheet.exercise.name} onClose={() => setSheet(null)} />
+                )}
+            </OverlayPresence>
+            <OverlayPresence>
+                {sheet?.kind === "options" && (
+                    <ExerciseOptionsSheet
+                        exercise={session.exercises.find((row) => row.key === sheet.exercise.key) ?? sheet.exercise}
+                        onClose={() => setSheet(null)}
+                        onRemove={() => {
+                            const exercise = sheet.exercise
+                            whenHistorySettled(() => setRemoving(exercise))
+                        }}
+                    />
+                )}
+            </OverlayPresence>
 
             <ConfirmDialog
                 open={removing !== null}

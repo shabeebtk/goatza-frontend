@@ -24,6 +24,7 @@ import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { useRecruitmentDetail } from "@/features/recruitments/hooks/useRecruitments"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import Portal from "@/shared/components/ui/Portal/Portal"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import { organizationInitials } from "../../careerMeta"
 import { toCalendarDate } from "../../utils/careerDates"
 import { useAddCareerFromApplication } from "../../hooks/useCareerQueries"
@@ -119,14 +120,14 @@ export default function CareerAddPromptSheet({
         // Portalled for the same reason as CareerEntryModal — a transformed
         // ancestor would trap this fixed backdrop inside the page.
         <Portal>
-            <div
+            <BackdropTransition
                 className={styles.backdrop}
                 onClick={handleBackdrop}
                 role="dialog"
                 aria-modal="true"
                 aria-label="Add this to your career"
             >
-                <div className={styles.sheet}>
+                <SheetTransition modalFrom={640} className={styles.sheet}>
                 <div className={styles.header}>
                     <span className={styles.grabber} aria-hidden="true" />
                     <button
@@ -285,8 +286,8 @@ export default function CareerAddPromptSheet({
                         )}
                     </button>
                     </div>
-                </div>
-            </div>
+                </SheetTransition>
+            </BackdropTransition>
         </Portal>
     )
 }

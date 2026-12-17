@@ -5,6 +5,12 @@ import Link from "next/link"
 import { Icon } from "@iconify/react"
 
 import { Button } from "@/shared/components/ui"
+import {
+  BackdropTransition,
+  OverlayPresence,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 import {
   approveGuardianConsent,
@@ -238,14 +244,16 @@ export default function PublicConsentPage({ token }: { token: string }) {
         <NoticeVersion version={view.notice_version} />
         <ReportLine />
 
-        {confirmingWithdraw && (
-          <ConfirmWithdrawDialog
-            childUsername={view.child_username}
-            busy={actionBusy}
-            onCancel={() => setConfirmingWithdraw(false)}
-            onConfirm={() => void handleWithdraw()}
-          />
-        )}
+        <OverlayPresence>
+          {confirmingWithdraw && (
+            <ConfirmWithdrawDialog
+              childUsername={view.child_username}
+              busy={actionBusy}
+              onCancel={() => setConfirmingWithdraw(false)}
+              onConfirm={() => void handleWithdraw()}
+            />
+          )}
+        </OverlayPresence>
       </Shell>
     )
   }
@@ -375,19 +383,23 @@ function ConfirmWithdrawDialog({
   onCancel: () => void
   onConfirm: () => void
 }) {
+  // True while it slides away: Esc must not call onCancel a second time.
+  const exiting = useOverlayExiting()
+
   // Escape closes it. A modal a phone keyboard can cover and a desktop user
   // cannot dismiss is a trap.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCancel()
+      if (event.key === "Escape" && !exiting) onCancel()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [onCancel])
+  }, [onCancel, exiting])
 
   return (
-    <div className={styles.dialogBackdrop} role="presentation">
-      <div
+    <BackdropTransition className={styles.dialogBackdrop} role="presentation">
+      <SheetTransition
+        modalFrom={640}
         className={styles.dialog}
         role="dialog"
         aria-modal="true"
@@ -426,8 +438,8 @@ function ConfirmWithdrawDialog({
             Remove
           </Button>
         </div>
-      </div>
-    </div>
+      </SheetTransition>
+    </BackdropTransition>
   )
 }
 

@@ -3,7 +3,8 @@
 import { useState } from "react"
 import CreateRecruitmentModal from "./CreateRecruitmentModal"
 import { useAuthStore } from "@/store/auth.store"
-import { createPortal } from "react-dom"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
+import Portal from "@/shared/components/ui/Portal/Portal"
 import type { RecruitmentDetail } from "../../services/recruitments.api"
 
 interface CreateRecruitmentTriggerProps {
@@ -48,30 +49,37 @@ export default function CreateRecruitmentTrigger({
         <>
             {children?.(() => setOpen(true))}
 
-            {open && createPortal(
-                <CreateRecruitmentModal
-                    // Recruitments are posted BY the organization, so the header
-                    // identity (avatar/initials/name) comes from the active org,
-                    // not the logged-in user.
-                    username={currentOrg.username}
-                    userAvatarUrl={currentOrg.logo}
-                    userInitials={currentOrg.name?.slice(0, 2).toUpperCase() ?? currentOrg.username.slice(0, 2).toUpperCase()}
-                    displayName={currentOrg.name}
-                    orgId={currentOrg.id}
-                    mode={mode}
-                    initialRecruitment={initialRecruitment}
-                    onClose={() => setOpen(false)}
-                    onCreated={(id) => {
-                        setOpen(false)
-                        onCreated?.(id)
-                    }}
-                    onUpdated={(id, scheduleChangedFields) => {
-                        setOpen(false)
-                        onUpdated?.(id, scheduleChangedFields)
-                    }}
-                />,
-                document.body
-            )}
+            {/* The presence keeps the wizard mounted while it slides away. Its
+                child must be an element, so the portal is the Portal
+                component rather than a bare createPortal() call, which
+                AnimatePresence would not count as a child. */}
+            <OverlayPresence>
+                {open && (
+                    <Portal>
+                        <CreateRecruitmentModal
+                            // Recruitments are posted BY the organization, so the header
+                            // identity (avatar/initials/name) comes from the active org,
+                            // not the logged-in user.
+                            username={currentOrg.username}
+                            userAvatarUrl={currentOrg.logo}
+                            userInitials={currentOrg.name?.slice(0, 2).toUpperCase() ?? currentOrg.username.slice(0, 2).toUpperCase()}
+                            displayName={currentOrg.name}
+                            orgId={currentOrg.id}
+                            mode={mode}
+                            initialRecruitment={initialRecruitment}
+                            onClose={() => setOpen(false)}
+                            onCreated={(id) => {
+                                setOpen(false)
+                                onCreated?.(id)
+                            }}
+                            onUpdated={(id, scheduleChangedFields) => {
+                                setOpen(false)
+                                onUpdated?.(id, scheduleChangedFields)
+                            }}
+                        />
+                    </Portal>
+                )}
+            </OverlayPresence>
         </>
     )
 }

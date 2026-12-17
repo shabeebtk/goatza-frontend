@@ -3,6 +3,12 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Icon } from "@iconify/react"
+import {
+  BackdropTransition,
+  FadeTransition,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { useCloseOnScroll } from "@/shared/hooks/useCloseOnScroll"
@@ -23,6 +29,10 @@ import styles from "./StatusChangeMenu.module.css"
  * included. It is not a transition (it is not in STATUS_TRANSITIONS); it hands
  * off to the parent's DeleteRecruitmentDialog, because this menu unmounts as
  * it closes. Needs recruitments.speak — the server refuses anyone else.
+ *
+ * The parent mounts it inside an OverlayPresence: the dropdown fades and the
+ * sheet slides away before it unmounts, and while that plays nothing here
+ * closes it a second time.
  */
 
 interface StatusChangeMenuProps {
@@ -51,29 +61,30 @@ export default function StatusChangeMenu({
   const dropdownRef = useRef<HTMLDivElement>(null)
   const toast = useToast()
   const { mutateAsync, isPending } = useChangeRecruitmentStatus()
+  const exiting = useOverlayExiting()
 
   // The sheet covers the page, so it locks it; the anchored dropdown closes
   // when the page scrolls instead (never mid-request).
   const isMobile = useMediaQuery("(max-width: 767px)")
   useBodyScrollLock(open && isMobile)
-  useCloseOnScroll(open && !isMobile && !isPending, onClose)
+  useCloseOnScroll(open && !isMobile && !isPending && !exiting, onClose)
 
   // Note: the parent mounts this only while open, so each open starts with
   // fresh `confirming`/`error` state — no reset effect needed.
 
   // Esc closes (unless a request is in-flight).
   useEffect(() => {
-    if (!open) return
+    if (!open || exiting) return
     const handler = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !isPending) onClose()
     }
     document.addEventListener("keydown", handler)
     return () => document.removeEventListener("keydown", handler)
-  }, [open, isPending, onClose])
+  }, [open, isPending, onClose, exiting])
 
   // Click-outside closes the desktop dropdown only (the sheet has its own backdrop).
   useEffect(() => {
-    if (!open) return
+    if (!open || exiting) return
     const handler = (event: MouseEvent) => {
       if (isPending) return
       if (!window.matchMedia("(min-width: 768px)").matches) return
@@ -83,7 +94,7 @@ export default function StatusChangeMenu({
     }
     document.addEventListener("mousedown", handler)
     return () => document.removeEventListener("mousedown", handler)
-  }, [open, isPending, onClose])
+  }, [open, isPending, onClose, exiting])
 
   const run = async (action: RecruitmentStatusAction) => {
     setError(null)
@@ -200,12 +211,12 @@ export default function StatusChangeMenu({
     <>
       {/* Desktop: anchored dropdown (hidden < 768px) */}
       <div ref={dropdownRef} className={styles.dropdownWrap}>
-        <div className={styles.menu}>{body}</div>
+        <FadeTransition className={styles.menu}>{body}</FadeTransition>
       </div>
 
       {/* Mobile: bottom sheet (portaled to body, hidden ≥ 768px) */}
       {createPortal(
-        <div
+        <BackdropTransition
           className={styles.sheetBackdrop}
           onClick={(event) => {
             if (event.target === event.currentTarget && !isPending) onClose()
@@ -214,7 +225,7 @@ export default function StatusChangeMenu({
           aria-modal="true"
           aria-label="Change status"
         >
-          <div className={styles.sheetModal}>
+          <SheetTransition className={styles.sheetModal}>
             <div className={styles.sheetHandle} aria-hidden="true" />
             <div className={styles.sheetHeader}>
               <div className={styles.sheetSpacer} />
@@ -230,8 +241,8 @@ export default function StatusChangeMenu({
               </button>
             </div>
             <div className={styles.sheetContent}>{body}</div>
-          </div>
-        </div>,
+          </SheetTransition>
+        </BackdropTransition>,
         document.body
       )}
     </>

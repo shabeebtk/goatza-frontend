@@ -28,6 +28,7 @@ import {
   useFollowUser,
 } from "@/features/profile/hooks/useProfileQueries"
 import { useNavigation } from "@/shared/services/navigation.service"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import type { UserProfile } from "@/features/profile/services/profile.api"
 import type { PublicUserProfile } from "@/features/profile/services/publicProfile.api"
 import { ageGroupBadge } from "@/features/profile/utils/ageGroup"
@@ -258,10 +259,10 @@ export default function UserProfile({
                 className={styles.coverEditBtn}
                 onClick={() => setPhotoModal("cover")}
                 aria-label="Change cover photo"
+                title="Change cover photo"
                 type="button"
               >
-                <Icon icon="mdi:camera-plus-outline" width={18} height={18} />
-                <span>Change Cover</span>
+                <Icon icon="mdi:camera-outline" width={20} height={20} aria-hidden="true" />
               </button>
             )}
 
@@ -664,35 +665,41 @@ export default function UserProfile({
       </div>
 
       {/* ── Photo modal ── */}
-      {photoModal && (
-        <PhotoEditModal
-          type={photoModal}
-          currentSrc={photoModal === "profile" ? profile.profile_photo : profile.cover_photo}
-          username={profile.username}
-          isOwn={isMe}
-          onClose={() => setPhotoModal(null)}
-        />
-      )}
+      <OverlayPresence>
+        {photoModal && (
+          <PhotoEditModal
+            type={photoModal}
+            currentSrc={photoModal === "profile" ? profile.profile_photo : profile.cover_photo}
+            username={profile.username}
+            isOwn={isMe}
+            onClose={() => setPhotoModal(null)}
+          />
+        )}
+      </OverlayPresence>
 
       {/* ── Edit profile modal — only for own profile ── */}
-      {editProfileOpen && isMe && (
-        <EditProfileModal
-          profile={profile}
-          onClose={() => setEditProfileOpen(false)}
-          onSaved={handleProfileSaved}
-        />
-      )}
+      <OverlayPresence>
+        {editProfileOpen && isMe && (
+          <EditProfileModal
+            profile={profile}
+            onClose={() => setEditProfileOpen(false)}
+            onSaved={handleProfileSaved}
+          />
+        )}
+      </OverlayPresence>
 
       {/* ── Create post modal — own profile CTA ── */}
-      {postModalOpen && isMe && (
-        <CreatePostModal
-          username={profile.username}
-          userAvatarUrl={profile.profile_photo}
-          userInitials={profile.name?.slice(0, 2).toUpperCase()}
-          displayName={profile.name}
-          onClose={() => setPostModalOpen(false)}
-        />
-      )}
+      <OverlayPresence>
+        {postModalOpen && isMe && (
+          <CreatePostModal
+            username={profile.username}
+            userAvatarUrl={profile.profile_photo}
+            userInitials={profile.name?.slice(0, 2).toUpperCase()}
+            displayName={profile.name}
+            onClose={() => setPostModalOpen(false)}
+          />
+        )}
+      </OverlayPresence>
     </>
   )
 }

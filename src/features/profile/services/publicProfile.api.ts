@@ -13,6 +13,7 @@
  */
 
 import type { Post } from "@/features/posts/services/posts.api"
+import { serverApiBase } from "@/shared/services/serverApiBase"
 
 // ── Types (mirror the backend allow-list serializers) ─────────
 
@@ -191,37 +192,10 @@ export type PublicOrgBundle = {
 
 // ── Base URL ──────────────────────────────────────────────────
 
-const stripSlash = (value: string) => value.replace(/\/+$/, "")
-
-/**
- * Canonical absolute origin of the site — for og:url, canonical links, the
- * sitemap and the share card.
- *
- * NEXT_PUBLIC_SITE_URL is the intended source, but it is a value somebody has
- * to remember to set in the Vercel dashboard, and when it is missing every
- * absolute URL this app emits silently becomes a relative one that no scraper
- * follows. So Vercel's own injected vars are the fallback:
- * VERCEL_PROJECT_PRODUCTION_URL first (the stable production domain — a
- * canonical URL must NOT be a per-deployment hostname), then VERCEL_URL.
- */
-export function siteOrigin(): string {
-  const configured = stripSlash(process.env.NEXT_PUBLIC_SITE_URL ?? "")
-  if (configured) return configured
-
-  const vercel =
-    process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL ||
-    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-    process.env.NEXT_PUBLIC_VERCEL_URL ||
-    process.env.VERCEL_URL
-
-  if (vercel) return `https://${stripSlash(vercel)}`
-
-  // Last resort in the browser. Never available on the server, which is why
-  // the vars above matter.
-  if (typeof window !== "undefined") return window.location.origin
-
-  return ""
-}
+// siteOrigin moved to shared (serverApiBase needs it, and this module needs
+// serverApiBase); re-exported so the many `siteOrigin` imports from here, and
+// the tests that mock this module, keep working.
+export { siteOrigin } from "@/shared/services/siteOrigin"
 
 /**
  * Where to send an API request from wherever this is running.
@@ -235,35 +209,15 @@ export function siteOrigin(): string {
  *
  *   Server — a relative URL is not a URL. `fetch("/api/…")` throws
  *     "Failed to parse URL", which used to be swallowed into a null bundle and
- *     rendered as a hard 404 on every profile page. So the server needs an
- *     absolute origin, and it must not depend on one hand-set env var.
- *
- * Server resolution order:
- *   1. API_ORIGIN — an explicit, server-only origin pointing STRAIGHT at
- *      Django. Preferred in production: going through the site origin means the
- *      serverless function calls back into Vercel's edge and out again, which
- *      is two extra network hops and a rewrite that can be reconfigured out
- *      from under us.
- *   2. An already-absolute NEXT_PUBLIC_API_URL (local dev points at Django).
- *   3. The path-shaped value joined onto siteOrigin() — the Vercel rewrite
- *      path, now with a reliable origin in front of it.
- *
- * Never emit a trailing slash: `/api` is a rewrite, and `/api/public/…/`
- * round-trips through a Vercel 308 into Django's APPEND_SLASH 301, which drops
- * the `/api` prefix and 404s — in production only.
+ *     rendered as a hard 404 on every profile page. The server's answer
+ *     (API_ORIGIN → absolute NEXT_PUBLIC_API_URL → site origin + "/api") is
+ *     `serverApiBase`, shared with the card routes.
  */
 function apiBase(): string {
-  const configured = stripSlash(process.env.NEXT_PUBLIC_API_URL ?? "")
-
-  if (typeof window !== "undefined") return configured
-
-  const explicit = stripSlash(process.env.API_ORIGIN ?? "")
-  if (explicit) return explicit
-
-  if (/^https?:\/\//i.test(configured)) return configured
-
-  const origin = siteOrigin()
-  return origin ? `${origin}${configured}` : ""
+  if (typeof window !== "undefined") {
+    return (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "")
+  }
+  return serverApiBase()
 }
 
 // ── Fetchers ──────────────────────────────────────────────────

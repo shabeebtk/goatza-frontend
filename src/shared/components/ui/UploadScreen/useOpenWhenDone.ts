@@ -14,7 +14,10 @@
  *   4. navigate — unless already on that path;
  *   5. close one painted frame after the pathname matches, or after 3 s.
  *
- * Minimizing at any point before step 4 unmounts this and cancels the rest.
+ * Minimizing at any point before step 4 cancels the rest. The screen stays
+ * mounted while it fades out, so that is keyed on `exiting`, not on unmount:
+ * a list refresh that lands during the fade must not navigate a reader who
+ * has just minimized.
  * If the active account is not the one the task was posted as, or there is
  * nowhere to go, it says "Posted" and minimizes. A server-processed task comes
  * through the same way, whenever realtime or the poll finishes it.
@@ -27,6 +30,8 @@
 
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
+
+import { useOverlayExiting } from "@/shared/components/ui/Overlay"
 
 import {
     dismissUpload,
@@ -92,6 +97,9 @@ export function useOpenWhenDone({
         s.opening?.taskId === task.id ? s.opening.href : null
     )
     const [opening, setOpening] = useState(false)
+    // The screen is fading out: minimized, or dismissed. Nothing starts or
+    // carries on from here.
+    const exiting = useOverlayExiting()
 
     const isDone = task.status === "done"
     const taskId = task.id
@@ -116,7 +124,7 @@ export function useOpenWhenDone({
     })
 
     useEffect(() => {
-        if (!isDone) return
+        if (!isDone || exiting) return
         // A screen that mounted mid-flight: the one before it already went.
         if (useUploadQueueStore.getState().opening?.taskId === taskId) return
 
@@ -151,7 +159,7 @@ export function useOpenWhenDone({
         return () => {
             cancelled = true
         }
-    }, [isDone, kind, taskId])
+    }, [isDone, kind, taskId, exiting])
 
     useEffect(() => {
         if (!leavingTo) return

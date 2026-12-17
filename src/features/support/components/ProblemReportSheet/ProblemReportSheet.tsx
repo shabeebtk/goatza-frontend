@@ -52,6 +52,11 @@ import type {
 } from "../../services/support.api"
 import styles from "./ProblemReportSheet.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 import { useVisualViewport } from "@/shared/hooks/useVisualViewport"
 import { blurActiveInput, keepFocusProps } from "@/shared/hooks/keepFocus"
 
@@ -118,17 +123,20 @@ export default function ProblemReportSheet({
   // Lock body scroll while open — same as ReportSheet / PostOptionsSheet.
   useBodyScrollLock()
 
+  // True while the sheet slides away: Esc must not call onClose twice.
+  const exiting = useOverlayExiting()
+
   // The description is a text input: keep the sheet inside the visible area
   // while the keyboard is up (see ProblemReportSheet.module.css).
   useVisualViewport()
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
+      if (e.key === "Escape" && !exiting) onClose()
     }
     document.addEventListener("keydown", handler)
     return () => document.removeEventListener("keydown", handler)
-  }, [onClose])
+  }, [onClose, exiting])
 
   useEffect(() => {
     if (step !== "details") return
@@ -298,7 +306,7 @@ export default function ProblemReportSheet({
   const busy = submit.isPending
 
   return createPortal(
-    <div
+    <BackdropTransition
       ref={backdropRef}
       className={styles.backdrop}
       onClick={handleBackdrop}
@@ -306,7 +314,7 @@ export default function ProblemReportSheet({
       aria-modal="true"
       aria-labelledby="problem-report-title"
     >
-      <div className={styles.sheet}>
+      <SheetTransition modalFrom={640} className={styles.sheet}>
         <div className={styles.handle} aria-hidden="true" />
 
         {/* ── Step 1: category ── */}
@@ -571,8 +579,8 @@ export default function ProblemReportSheet({
             </div>
           </div>
         )}
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body
   )
 }

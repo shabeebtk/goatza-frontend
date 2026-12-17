@@ -11,7 +11,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
 import type { Achievement } from "../../types"
 import AchievementCard from "./AchievementCard"
@@ -92,7 +92,8 @@ describe("AchievementCard thumbnail", () => {
         expect(img.src).toBe(IMAGE)
     })
 
-    it("closes the viewer on Escape", () => {
+    // The viewer plays its exit before it unmounts, so "closed" is waited for.
+    it("closes the viewer on Escape", async () => {
         renderCard(achievement({ image: IMAGE }))
 
         fireEvent.click(screen.getByRole("button", { name: /^View image/ }))
@@ -100,16 +101,16 @@ describe("AchievementCard thumbnail", () => {
 
         fireEvent.keyDown(document, { key: "Escape" })
 
-        expect(screen.queryByRole("dialog")).toBeNull()
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
     })
 
-    it("closes the viewer on a backdrop click", () => {
+    it("closes the viewer on a backdrop click", async () => {
         renderCard(achievement({ image: IMAGE }))
 
         fireEvent.click(screen.getByRole("button", { name: /^View image/ }))
         fireEvent.click(screen.getByRole("dialog"))
 
-        expect(screen.queryByRole("dialog")).toBeNull()
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
     })
 
     // The <img> is what fails, and it fails after the card has rendered — so

@@ -12,7 +12,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
 import { ToastProvider } from "@/shared/components/ui/Toast/Toast"
 import type { Conversation } from "../../services/conversations.api"
@@ -20,6 +20,11 @@ import ShareSheet from "./ShareSheet"
 
 vi.mock("@iconify/react", () => ({
   Icon: ({ icon }: { icon: string }) => <span data-icon={icon} />,
+}))
+
+// The sheet reserves a history entry (useBackToClose), which reads the router.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }))
 
 const share = vi.fn()
@@ -177,7 +182,9 @@ describe("ShareSheet — a recruitment that closed while the sheet was open", ()
 
     expect(await screen.findByText("This recruitment can't be shared any more.")).toBeTruthy()
     expect(screen.queryByText("Couldn't share")).toBeNull()
-    expect(onClose).toHaveBeenCalled()
+    // The close goes back through history first (the sheet's own entry), so
+    // onClose arrives with the popstate.
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
   })
 
   it("any other failure keeps the sheet open to retry", async () => {

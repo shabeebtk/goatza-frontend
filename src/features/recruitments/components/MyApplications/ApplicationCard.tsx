@@ -5,6 +5,7 @@ import Link from "next/link"
 import dayjs from "dayjs"
 import { Icon } from "@iconify/react"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import ProBadge from "@/features/plans/components/ProBadge/ProBadge"
 import { useEntitlements } from "@/features/plans/hooks/usePlans"
 import { openUpgradeForKey } from "@/features/plans/store/upgradeSheet.store"
@@ -431,13 +432,15 @@ export default function ApplicationCard({ application }: ApplicationCardProps) {
         </div>
       )}
 
-      {insightsOpen && (
-        <ApplicationInsightsSheet
-          applicationId={application.id}
-          onClose={() => setInsightsOpen(false)}
-          onLocked={openInsightsUpgrade}
-        />
-      )}
+      <OverlayPresence>
+        {insightsOpen && (
+          <ApplicationInsightsSheet
+            applicationId={application.id}
+            onClose={() => setInsightsOpen(false)}
+            onLocked={openInsightsUpgrade}
+          />
+        )}
+      </OverlayPresence>
     </article>
   )
 }

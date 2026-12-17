@@ -6,6 +6,7 @@ import OrgPhotoCropSheet from "@/features/organization/component/OrgPhotoCropShe
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { checkRawImageSize, isImageFile } from "@/shared/constants/media"
 import { ensureDecodableImage } from "@/shared/services/imageVariants"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { ORG_PAGE_UPLOAD_TYPE } from "../../services/uploadOrgPagePhoto"
 
 /**
@@ -65,22 +66,24 @@ export function usePagePhotoPick({
         onChange={(event) => void onPick(event)}
         data-testid="page-photo-input"
       />
-      {cropFile && (
-        <OrgPhotoCropSheet
-          type="logo"
-          file={cropFile}
-          aspect={aspect}
-          title={title}
-          confirmLabel={confirmLabel}
-          onCancel={() => setCropFile(null)}
-          onDone={(blob) => {
-            const name = cropFile.name || "photo.jpg"
-            // The sheet closes at once; the upload shows where the photo goes.
-            setCropFile(null)
-            onCropped(blob, name)
-          }}
-        />
-      )}
+      <OverlayPresence>
+        {cropFile && (
+          <OrgPhotoCropSheet
+            type="logo"
+            file={cropFile}
+            aspect={aspect}
+            title={title}
+            confirmLabel={confirmLabel}
+            onCancel={() => setCropFile(null)}
+            onDone={(blob) => {
+              const name = cropFile.name || "photo.jpg"
+              // The sheet closes at once; the upload shows where the photo goes.
+              setCropFile(null)
+              onCropped(blob, name)
+            }}
+          />
+        )}
+      </OverlayPresence>
     </>
   )
 

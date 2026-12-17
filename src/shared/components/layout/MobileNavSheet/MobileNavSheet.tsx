@@ -51,6 +51,10 @@ import { useBackToClose } from "@/shared/hooks/useBackToClose"
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
 import useIsMounted from "@/shared/hooks/useIsMounted"
 import { returnFocus } from "@/shared/services/focusReturn"
+import {
+  isDesktopNavWidth,
+  useAccountSwitcherRequest,
+} from "@/shared/components/layout/AccountSwitcher/accountSwitcherRequest"
 import type { AccountUnread } from "@/features/Notifications/otherAccounts"
 import type { ActorType, OrganizationActor, User } from "@/store/auth.store"
 import { NAV_DRAG_REGION_ATTR, useSheetDrag } from "./useSheetDrag"
@@ -298,6 +302,16 @@ export default function MobileNavSheet({
     retireHint()
     onOpen()
   }, [onOpen, retireHint])
+
+  // A page asked for the account switcher (the notifications' "+N"): on a
+  // phone that is this sheet, up, with its account list already expanded.
+  // At desktop width the nav's dropdown answers instead; the dock is hidden.
+  const openSwitcherOnRequest = useCallback(() => {
+    if (!visible || isDesktopNavWidth()) return
+    setSwitcherOpen(true)
+    handleOpen()
+  }, [visible, handleOpen])
+  useAccountSwitcherRequest(openSwitcherOnRequest)
 
   const { bodyRef, backdropRef, scrollRef, dragging, settling, onPointerDown, bodyHeight } =
     useSheetDrag({

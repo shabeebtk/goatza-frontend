@@ -22,6 +22,7 @@ import { navigateAwayFromOverlays } from "@/shared/hooks/useBackToClose"
 import { useGuardedBack } from "@/shared/hooks/useGuardedBack"
 import { hasInAppHistory } from "@/shared/hooks/useSmartBack"
 import { settleViewport } from "@/shared/utils/settleViewport"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 import {
     useCreateRoutine,
@@ -377,14 +378,16 @@ export default function RoutineBuilder({ routineId }: { routineId?: string }) {
                 </Button>
             </footer>
 
-            {picking && (
-                <ExercisePicker
-                    room={BUILDER_LIMITS.items - draft.items.length}
-                    max={BUILDER_LIMITS.items}
-                    onPick={addPicked}
-                    onClose={() => setPicking(false)}
-                />
-            )}
+            <OverlayPresence>
+                {picking && (
+                    <ExercisePicker
+                        room={BUILDER_LIMITS.items - draft.items.length}
+                        max={BUILDER_LIMITS.items}
+                        onPick={addPicked}
+                        onClose={() => setPicking(false)}
+                    />
+                )}
+            </OverlayPresence>
 
             <ConfirmDialog
                 open={askDiscard}

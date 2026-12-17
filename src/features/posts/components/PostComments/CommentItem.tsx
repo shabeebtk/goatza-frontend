@@ -13,6 +13,7 @@ import { resolveCommentAuthorType, commentActorAvatar } from "@/features/posts/u
 import type { DeleteCommentVars } from "@/features/posts/hooks/usePostMutations"
 import type { CommentActor, PostComment, ReplyPreview } from "@/features/posts/services/posts.api"
 import styles from "./PostComments.module.css"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 dayjs.extend(relativeTime)
 
@@ -173,20 +174,22 @@ function ReplyItem({
         />
       </div>
 
-      {reportOpen && (
-        <ReportSheet
-          targetType="comment"
-          targetId={reply.id}
-          username={reply.actor.username}
-          blockTarget={{
-            type: authorType,
-            id: reply.actor.id,
-            username: reply.actor.username,
-            name: reply.actor.name,
-          }}
-          onClose={() => setReportOpen(false)}
-        />
-      )}
+      <OverlayPresence>
+        {reportOpen && (
+          <ReportSheet
+            targetType="comment"
+            targetId={reply.id}
+            username={reply.actor.username}
+            blockTarget={{
+              type: authorType,
+              id: reply.actor.id,
+              username: reply.actor.username,
+              name: reply.actor.name,
+            }}
+            onClose={() => setReportOpen(false)}
+          />
+        )}
+      </OverlayPresence>
     </div>
   )
 }
@@ -258,20 +261,22 @@ export default function CommentItem({
           />
         </div>
 
-        {reportOpen && (
-          <ReportSheet
-            targetType="comment"
-            targetId={comment.id}
-            username={comment.actor.username}
-            blockTarget={{
-              type: authorType,
-              id: comment.actor.id,
-              username: comment.actor.username,
-              name: comment.actor.name,
-            }}
-            onClose={() => setReportOpen(false)}
-          />
-        )}
+        <OverlayPresence>
+          {reportOpen && (
+            <ReportSheet
+              targetType="comment"
+              targetId={comment.id}
+              username={comment.actor.username}
+              blockTarget={{
+                type: authorType,
+                id: comment.actor.id,
+                username: comment.actor.username,
+                name: comment.actor.name,
+              }}
+              onClose={() => setReportOpen(false)}
+            />
+          )}
+        </OverlayPresence>
 
         <div className={styles.commentActions}>
           <button className={styles.commentActionBtn} onClick={() => onReply(comment)}>

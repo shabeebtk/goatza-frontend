@@ -23,6 +23,7 @@ import { useToast } from "@/shared/components/ui/Toast/Toast"
 
 import { BackHeader } from "@/shared/components/ui"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useUserProfile } from "@/features/profile/hooks/useProfileQueries"
 
 import { ACHIEVEMENTS_EMPTY_ICON } from "../../achievementMeta"
@@ -230,13 +231,15 @@ export default function AchievementsListPage({
         </div>
       )}
 
-      {form && canManage && (
-        <AchievementModal
-          achievement={form.mode === "edit" ? form.achievement : undefined}
-          pinnedCount={pinnedCount}
-          onClose={() => setForm(null)}
-        />
-      )}
+      <OverlayPresence>
+        {form && canManage && (
+          <AchievementModal
+            achievement={form.mode === "edit" ? form.achievement : undefined}
+            pinnedCount={pinnedCount}
+            onClose={() => setForm(null)}
+          />
+        )}
+      </OverlayPresence>
 
       <ConfirmDialog
         open={confirming !== null}

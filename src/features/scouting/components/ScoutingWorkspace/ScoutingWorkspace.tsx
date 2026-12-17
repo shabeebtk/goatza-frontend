@@ -9,6 +9,7 @@ import ProBadge from "@/features/plans/components/ProBadge/ProBadge"
 import { useLoadMoreSentinel } from "@/features/posts/hooks/useLoadMoreSentinel"
 import Button from "@/shared/components/ui/Button/Button"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import Select from "@/shared/components/ui/Select/Select"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { whenHistorySettled } from "@/shared/hooks/useBackToClose"
@@ -520,82 +521,92 @@ export default function ScoutingWorkspace({ title }: { title: string }) {
         </>
       )}
 
-      {sheet?.kind === "entry" && (
-        <EntrySheet
-          entry={sheet.entry}
-          pro={pro}
-          stages={data?.stages}
-          tagSuggestions={data?.tags ?? []}
-          profileHref={toProfile(sheet.entry.player.username)}
-          onClose={() => setSheet(null)}
-          onRemove={() => setAsk({ kind: "removeEntry", entry: sheet.entry })}
-        />
-      )}
+      <OverlayPresence>
+        {sheet?.kind === "entry" && (
+          <EntrySheet
+            entry={sheet.entry}
+            pro={pro}
+            stages={data?.stages}
+            tagSuggestions={data?.tags ?? []}
+            profileHref={toProfile(sheet.entry.player.username)}
+            onClose={() => setSheet(null)}
+            onRemove={() => setAsk({ kind: "removeEntry", entry: sheet.entry })}
+          />
+        )}
+      </OverlayPresence>
 
-      {sheet?.kind === "actions" && (
-        <EntryActionsSheet
-          name={sheet.entry.player.name}
-          pro={pro}
-          profileHref={toProfile(sheet.entry.player.username)}
-          onEdit={() => setSheet({ kind: "entry", entry: sheet.entry })}
-          onMove={() => setSheet({ kind: "move", entry: sheet.entry })}
-          onRemove={() => setAsk({ kind: "removeEntry", entry: sheet.entry })}
-          onUpgrade={openUpgrade}
-          onClose={() => setSheet((current) => (current?.kind === "actions" ? null : current))}
-        />
-      )}
+      <OverlayPresence>
+        {sheet?.kind === "actions" && (
+          <EntryActionsSheet
+            name={sheet.entry.player.name}
+            pro={pro}
+            profileHref={toProfile(sheet.entry.player.username)}
+            onEdit={() => setSheet({ kind: "entry", entry: sheet.entry })}
+            onMove={() => setSheet({ kind: "move", entry: sheet.entry })}
+            onRemove={() => setAsk({ kind: "removeEntry", entry: sheet.entry })}
+            onUpgrade={openUpgrade}
+            onClose={() => setSheet((current) => (current?.kind === "actions" ? null : current))}
+          />
+        )}
+      </OverlayPresence>
 
-      {sheet?.kind === "move" && (
-        <MoveSheet
-          lists={lists}
-          currentListId={sheet.entry.list_id}
-          onPick={(toListId) =>
-            moveEntry.mutate(
-              { entryId: sheet.entry.id, fromListId: sheet.entry.list_id, toListId },
-              {
-                onSuccess: () =>
-                  toast.show({
-                    title: `Moved to ${lists.find((list) => list.id === toListId)?.name ?? "the list"}`,
-                    variant: "success",
-                  }),
-              }
-            )
-          }
-          onClose={() => setSheet((current) => (current?.kind === "move" ? null : current))}
-        />
-      )}
+      <OverlayPresence>
+        {sheet?.kind === "move" && (
+          <MoveSheet
+            lists={lists}
+            currentListId={sheet.entry.list_id}
+            onPick={(toListId) =>
+              moveEntry.mutate(
+                { entryId: sheet.entry.id, fromListId: sheet.entry.list_id, toListId },
+                {
+                  onSuccess: () =>
+                    toast.show({
+                      title: `Moved to ${lists.find((list) => list.id === toListId)?.name ?? "the list"}`,
+                      variant: "success",
+                    }),
+                }
+              )
+            }
+            onClose={() => setSheet((current) => (current?.kind === "move" ? null : current))}
+          />
+        )}
+      </OverlayPresence>
 
-      {(sheet?.kind === "newList" || sheet?.kind === "rename") && (
-        <ListNameSheet
-          title={sheet.kind === "rename" ? "Rename list" : "New list"}
-          initial={sheet.kind === "rename" ? sheet.list.name : ""}
-          saving={createList.isPending || renameList.isPending}
-          error={nameError}
-          onSave={saveName}
-          onClose={() => setSheet(null)}
-        />
-      )}
+      <OverlayPresence>
+        {(sheet?.kind === "newList" || sheet?.kind === "rename") && (
+          <ListNameSheet
+            title={sheet.kind === "rename" ? "Rename list" : "New list"}
+            initial={sheet.kind === "rename" ? sheet.list.name : ""}
+            saving={createList.isPending || renameList.isPending}
+            error={nameError}
+            onSave={saveName}
+            onClose={() => setSheet(null)}
+          />
+        )}
+      </OverlayPresence>
 
-      {sheet?.kind === "listMenu" && (
-        <ListMenuSheet
-          list={sheet.list}
-          pro={pro}
-          isFirst={lists[0]?.id === sheet.list.id}
-          isLast={lists[lists.length - 1]?.id === sheet.list.id}
-          onRename={() => {
-            setNameError(undefined)
-            setSheet({ kind: "rename", list: sheet.list })
-          }}
-          onMove={(direction) => moveList(sheet.list, direction)}
-          onPrint={(navigateAway) => {
-            const sort = filters.sort === "added" ? "" : `?sort=${filters.sort}`
-            navigateAway(`/scouting/lists/${sheet.list.id}/report${sort}`)
-          }}
-          onDelete={() => setAsk({ kind: "deleteList", list: sheet.list })}
-          onUpgrade={openUpgrade}
-          onClose={() => setSheet((current) => (current?.kind === "listMenu" ? null : current))}
-        />
-      )}
+      <OverlayPresence>
+        {sheet?.kind === "listMenu" && (
+          <ListMenuSheet
+            list={sheet.list}
+            pro={pro}
+            isFirst={lists[0]?.id === sheet.list.id}
+            isLast={lists[lists.length - 1]?.id === sheet.list.id}
+            onRename={() => {
+              setNameError(undefined)
+              setSheet({ kind: "rename", list: sheet.list })
+            }}
+            onMove={(direction) => moveList(sheet.list, direction)}
+            onPrint={(navigateAway) => {
+              const sort = filters.sort === "added" ? "" : `?sort=${filters.sort}`
+              navigateAway(`/scouting/lists/${sheet.list.id}/report${sort}`)
+            }}
+            onDelete={() => setAsk({ kind: "deleteList", list: sheet.list })}
+            onUpgrade={openUpgrade}
+            onClose={() => setSheet((current) => (current?.kind === "listMenu" ? null : current))}
+          />
+        )}
+      </OverlayPresence>
 
       <ConfirmDialog
         open={ask !== null}

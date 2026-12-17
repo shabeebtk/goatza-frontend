@@ -120,18 +120,21 @@ describe("getSheetSections", () => {
     ])
   })
 
-  it("places every destination in declaration order", () => {
+  it("places every offered destination in declaration order", () => {
     const [discover, you] = getSheetSections(itemsFor("player"))
 
-    expect(ids(discover.items)).toEqual(["home", "explore", "recruitments", "tournaments"])
-    expect(ids(you.items)).toEqual([
-      "messages",
-      "notifications",
-      "match_diary",
-      "training",
-      "saved",
-      "profile",
-    ])
+    expect(ids(discover.items)).toEqual(["home", "explore", "recruitments"])
+    expect(ids(you.items)).toEqual(["notifications", "match_diary", "training", "saved"])
+  })
+
+  it.each(ROLES)("leaves Profile and Messages out of %s's sheet — they are bottom-bar tabs", (role) => {
+    const items = itemsFor(role)
+    const all = getSheetSections(items).flatMap((s) => ids(s.items))
+
+    expect(all).not.toContain("profile")
+    expect(all).not.toContain("messages")
+    // Still on the bar right under the sheet.
+    expect(ids(getBottomNav(items))).toEqual(expect.arrayContaining(["profile", "messages"]))
   })
 
   it.each(ROLES)("swaps in %s's own destination", (role) => {
@@ -150,24 +153,20 @@ describe("getSheetSections", () => {
     expect(getSheetFooter(itemsFor("player"))?.id).toBe("settings")
   })
 
-  it("keeps Tournaments in Discover, flagged as not yet navigable", () => {
-    const [discover] = getSheetSections(itemsFor("player"))
-    const tournaments = discover.items.find((item) => item.id === "tournaments")
+  it.each(ROLES)("lists no coming-soon item in %s's sheet (Tournaments)", (role) => {
+    const items = itemsFor(role)
+    const all = getSheetSections(items).flatMap((s) => s.items)
 
-    expect(tournaments).toBeDefined()
-    expect(tournaments?.disabled).toBe(true)
-    expect(tournaments?.comingSoon).toBe(true)
+    expect(all.some((item) => item.kind === "link" && item.comingSoon)).toBe(false)
+    expect(all.map((item) => item.id)).not.toContain("tournaments")
   })
 
-  it("honours sheetGroup over group, which is the point of Tournaments", () => {
+  it("keeps Tournaments declared, with its slots, for the day it ships", () => {
     const tournaments = itemsFor("player").find((item) => item.id === "tournaments")
     // Desktop overflow ("you" → the More panel), mobile destination.
     expect(tournaments?.group).toBe("you")
     expect(tournaments?.sheetGroup).toBe("discover")
-
-    const [discover, you] = getSheetSections(itemsFor("player"))
-    expect(ids(discover.items)).toContain("tournaments")
-    expect(ids(you.items)).not.toContain("tournaments")
+    expect(tournaments?.kind === "link" && tournaments.comingSoon).toBe(true)
   })
 
   it("lists each destination exactly once across the two sections", () => {
@@ -189,25 +188,19 @@ describe("the three desktop clusters", () => {
     expect(ids(getDesktopPrimary(itemsFor("player")))).not.toContain("tournaments")
   })
 
-  it("flags Tournaments disabled and coming soon where More renders it", () => {
-    const tournaments = getDesktopMore(itemsFor("player")).find(
-      (item) => item.id === "tournaments"
-    )
-
-    expect(tournaments?.disabled).toBe(true)
-    expect(tournaments?.comingSoon).toBe(true)
+  it.each(ROLES)("lists no coming-soon item in %s's More panel", (role) => {
+    expect(getDesktopMore(itemsFor(role)).some((item) => item.comingSoon)).toBe(false)
   })
 
   it.each(ROLES)("gives %s Messages then Alerts as right-cluster icons", (role) => {
     expect(ids(getDesktopRight(itemsFor(role)))).toEqual(["messages", "notifications"])
   })
 
-  it.each(ROLES)("sends %s's remaining destinations to More, Tournaments last", (role) => {
+  it.each(ROLES)("sends %s's remaining destinations to More, Settings last", (role) => {
     expect(ids(getDesktopMore(itemsFor(role)))).toEqual([
       ...(role === "player" ? ["match_diary", "training"] : []),
       "saved",
       "settings",
-      "tournaments",
     ])
   })
 

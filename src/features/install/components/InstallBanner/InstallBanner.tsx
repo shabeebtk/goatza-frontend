@@ -7,6 +7,7 @@ import { promptInstall } from "@/core/pwa/installPrompt"
 import { usePWAInstall } from "@/core/pwa/usePWAInstall"
 import { useInstallTarget, type InstallTarget } from "@/core/pwa/useInstallTarget"
 import { Button } from "@/shared/components/ui"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import {
   dismissBanner,
   isBannerHidden,
@@ -181,22 +182,26 @@ export default function InstallBanner() {
         <div className={styles.ctaRow}>{cta}</div>
       </div>
 
-      {sheet === "android" && <AndroidMenuSheet onClose={() => setSheet(null)} />}
-      {sheet === "ios" && iosKind && (
-        <IosStepsSheet
-          kind={iosKind}
-          onGotIt={() => {
-            gotIt.current = true
-          }}
-          onClose={() => {
-            setSheet(null)
-            if (gotIt.current) {
-              gotIt.current = false
-              setPrefs(snoozeBanner())
-            }
-          }}
-        />
-      )}
+      <OverlayPresence>
+        {sheet === "android" && <AndroidMenuSheet onClose={() => setSheet(null)} />}
+      </OverlayPresence>
+      <OverlayPresence>
+        {sheet === "ios" && iosKind && (
+          <IosStepsSheet
+            kind={iosKind}
+            onGotIt={() => {
+              gotIt.current = true
+            }}
+            onClose={() => {
+              setSheet(null)
+              if (gotIt.current) {
+                gotIt.current = false
+                setPrefs(snoozeBanner())
+              }
+            }}
+          />
+        )}
+      </OverlayPresence>
     </section>
   )
 }

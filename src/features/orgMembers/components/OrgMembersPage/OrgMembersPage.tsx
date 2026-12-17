@@ -14,6 +14,7 @@ import {
   orgRoleLabel,
 } from "@/shared/permissions/orgPermissions"
 import { useNavigation } from "@/shared/services/navigation.service"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useAuthStore } from "@/store/auth.store"
 import {
   useCancelInvite,
@@ -274,24 +275,28 @@ export default function OrgMembersPage({ orgId }: { orgId: string }) {
         </>
       )}
 
-      {adding && (
-        <AddMemberSheet
-          orgId={orgId}
-          orgName={orgName}
-          memberUserIds={memberUserIds}
-          invitedUserIds={invitedUserIds}
-          onClose={() => setAdding(false)}
-        />
-      )}
+      <OverlayPresence>
+        {adding && (
+          <AddMemberSheet
+            orgId={orgId}
+            orgName={orgName}
+            memberUserIds={memberUserIds}
+            invitedUserIds={invitedUserIds}
+            onClose={() => setAdding(false)}
+          />
+        )}
+      </OverlayPresence>
 
-      {openMember && (
-        <MemberActionsSheet
-          orgId={orgId}
-          orgName={orgName}
-          member={openMember}
-          onClose={() => setActionsFor(null)}
-        />
-      )}
+      <OverlayPresence>
+        {openMember && (
+          <MemberActionsSheet
+            orgId={orgId}
+            orgName={orgName}
+            member={openMember}
+            onClose={() => setActionsFor(null)}
+          />
+        )}
+      </OverlayPresence>
 
       <ConfirmDialog
         open={!!cancelling}

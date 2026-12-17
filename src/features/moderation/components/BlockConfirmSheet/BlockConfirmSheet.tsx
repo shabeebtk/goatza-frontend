@@ -22,6 +22,11 @@ import { useBlock } from "../../hooks/useModerationQueries"
 import type { BlockTargetType } from "../../services/moderation.api"
 import styles from "./BlockConfirmSheet.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 export interface BlockConfirmSheetProps {
   targetType: BlockTargetType
@@ -52,13 +57,16 @@ export default function BlockConfirmSheet({
   // Lock body scroll while open — same as PostOptionsSheet.
   useBodyScrollLock()
 
+  // True while the sheet slides away: Esc must not call onClose twice.
+  const exiting = useOverlayExiting()
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
+      if (e.key === "Escape" && !exiting) onClose()
     }
     document.addEventListener("keydown", handler)
     return () => document.removeEventListener("keydown", handler)
-  }, [onClose])
+  }, [onClose, exiting])
 
   const handleBackdrop = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.target === backdropRef.current) onClose()
@@ -82,7 +90,7 @@ export default function BlockConfirmSheet({
   const label = name || username
 
   return createPortal(
-    <div
+    <BackdropTransition
       ref={backdropRef}
       className={styles.backdrop}
       onClick={handleBackdrop}
@@ -90,7 +98,7 @@ export default function BlockConfirmSheet({
       aria-modal="true"
       aria-labelledby="block-confirm-title"
     >
-      <div className={styles.sheet}>
+      <SheetTransition modalFrom={640} className={styles.sheet}>
         <div className={styles.handle} aria-hidden="true" />
 
         <span className={styles.mark} aria-hidden="true">
@@ -133,8 +141,8 @@ export default function BlockConfirmSheet({
             )}
           </button>
         </div>
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body
   )
 }

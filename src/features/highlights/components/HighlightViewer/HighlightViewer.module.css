@@ -17,12 +17,8 @@
   /* Gestures are handled manually — stop the browser from also panning. */
   touch-action: none;
   overscroll-behavior: contain;
-  animation: viewerIn 160ms ease-out;
-}
-
-@keyframes viewerIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  /* Opens and closes through motion (shared/components/ui/Overlay), as do
+     .menu and the delete confirm: no keyframes, no transform on them. */
 }
 
 /* ── Stage ───────────────────────────────────────────────────
@@ -399,6 +395,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .backdrop { animation: none; }
   .segmentFill { transition: none; }
 }

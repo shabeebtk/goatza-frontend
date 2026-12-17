@@ -32,6 +32,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# The template holds names and placeholders only, never a value.
+!.env.example
 
 # vercel
 .vercel

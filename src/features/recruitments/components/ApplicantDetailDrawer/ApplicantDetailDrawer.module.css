@@ -3,20 +3,8 @@
    Mobile: bottom sheet • Desktop: right-side drawer
    ============================================================ */
 
-@keyframes backdropIn {
-  from { opacity: 0 }
-  to   { opacity: 1 }
-}
-
-@keyframes sheetUp {
-  from { opacity: 0; transform: translateY(24px) }
-  to   { opacity: 1; transform: translateY(0) }
-}
-
-@keyframes drawerIn {
-  from { opacity: 0; transform: translateX(24px) }
-  to   { opacity: 1; transform: translateX(0) }
-}
+/* Open and close are motion's (shared/components/ui/Overlay): no entrance
+   keyframes here, and no transform on the panel, which motion owns. */
 
 @keyframes spin {
   to { transform: rotate(360deg) }
@@ -32,7 +20,6 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: backdropIn 0.18s var(--ease-out) both;
 }
 
 .panel {
@@ -44,7 +31,6 @@
   border-top-left-radius: var(--radius-xl);
   border-top-right-radius: var(--radius-xl);
   overflow: hidden;
-  animation: sheetUp 0.25s var(--ease-spring) both;
 }
 
 @media (min-width: 640px) {
@@ -61,7 +47,6 @@
     border-radius: 0;
     border-left: 1.5px solid var(--color-border);
     box-shadow: var(--shadow-lg);
-    animation: drawerIn 0.25s var(--ease-spring) both;
   }
 }
 

@@ -16,6 +16,7 @@ import { useLoadMoreSentinel } from "@/features/posts/hooks/useLoadMoreSentinel"
 import { Button } from "@/shared/components/ui"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { keepFocusProps } from "@/shared/hooks/keepFocus"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 import { useExercises, useTrainingCatalog } from "../../hooks/useTraining"
 import { useTrainingUnits } from "../../hooks/useTrainingUnits"
@@ -256,21 +257,23 @@ export default function ExercisePicker({
                 )}
             </TrainingSheet>
 
-            {creating && (
-                <CustomExerciseSheet
-                    units={units}
-                    onClose={() => setCreating(false)}
-                    onCreated={(exercise) => {
-                        setPicked((list) => {
-                            if (list.length >= room) {
-                                show({ title: pickerLimitMessage(max), variant: "error" })
-                                return list
-                            }
-                            return [...list, exercise]
-                        })
-                    }}
-                />
-            )}
+            <OverlayPresence>
+                {creating && (
+                    <CustomExerciseSheet
+                        units={units}
+                        onClose={() => setCreating(false)}
+                        onCreated={(exercise) => {
+                            setPicked((list) => {
+                                if (list.length >= room) {
+                                    show({ title: pickerLimitMessage(max), variant: "error" })
+                                    return list
+                                }
+                                return [...list, exercise]
+                            })
+                        }}
+                    />
+                )}
+            </OverlayPresence>
         </>
     )
 }

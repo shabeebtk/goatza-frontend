@@ -26,6 +26,7 @@ import {
   flowAfterTick,
   newSession,
   previousFor,
+  recordFieldVsPrevious,
   restRemainingMs,
   roundOf,
   timerElapsedMs,
@@ -748,5 +749,59 @@ describe("editSetValues", () => {
 
     expect(out.done).toBe(true)
     expect(out.values.reps).toBeNull()
+  })
+})
+
+describe("recordFieldVsPrevious", () => {
+  const max = (field: string, bucket_field: string | null = null) => ({ field, best: "max", bucket_field })
+  const min = (field: string, bucket_field: string | null = null) => ({ field, best: "min", bucket_field })
+  const catalog = (...pb_metrics: ReturnType<typeof max>[]) => ({ pb_metrics }) as never
+
+  it("marks a higher-is-better value that beats last time", () => {
+    expect(recordFieldVsPrevious("reps", undefined, { reps: 12 }, { reps: 10 })).toBe("reps")
+    expect(recordFieldVsPrevious("reps", catalog(max("reps")), { reps: 12 }, { reps: 10 })).toBe("reps")
+    expect(recordFieldVsPrevious("distance", undefined, { distance_m: 5000 }, { distance_m: 4000 })).toBe("distance_m")
+  })
+
+  it("marks a lower-is-better time that beats last time, and never a zero", () => {
+    const fastest = catalog(min("seconds"))
+    expect(recordFieldVsPrevious("time_to_complete", fastest, { seconds: 50 }, { seconds: 60 })).toBe("seconds")
+    expect(recordFieldVsPrevious("time_to_complete", fastest, { seconds: 70 }, { seconds: 60 })).toBeNull()
+    expect(recordFieldVsPrevious("time_to_complete", fastest, { seconds: 0 }, { seconds: 60 })).toBeNull()
+  })
+
+  it("marks nothing for the same value: equal is not better", () => {
+    expect(recordFieldVsPrevious("reps", undefined, { reps: 10 }, { reps: 10 })).toBeNull()
+    expect(recordFieldVsPrevious("time_to_complete", catalog(min("seconds")), { seconds: 60 }, { seconds: 60 })).toBeNull()
+    // Float noise from rounding is not a gain either.
+    expect(recordFieldVsPrevious("reps", undefined, { reps: 10.0000000001 }, { reps: 10 })).toBeNull()
+  })
+
+  it("marks nothing with no previous set, or a value missing on either side", () => {
+    expect(recordFieldVsPrevious("reps", undefined, { reps: 12 }, null)).toBeNull()
+    expect(recordFieldVsPrevious("reps", undefined, { reps: 12 }, undefined)).toBeNull()
+    expect(recordFieldVsPrevious("reps", undefined, { reps: null }, { reps: 10 })).toBeNull()
+    expect(recordFieldVsPrevious("reps", undefined, { reps: 12 }, { reps: null })).toBeNull()
+  })
+
+  it("guesses no direction for a time without the catalog", () => {
+    expect(recordFieldVsPrevious("time", undefined, { seconds: 90 }, { seconds: 60 })).toBeNull()
+  })
+
+  it("marks the reps box when weight × reps beats last time on volume alone", () => {
+    const lifts = catalog(max("weight_kg"), max("volume_kg"))
+    expect(recordFieldVsPrevious("weight_reps", lifts, { weight_kg: 60, reps: 10 }, { weight_kg: 60, reps: 8 })).toBe("reps")
+    expect(recordFieldVsPrevious("weight_reps", lifts, { weight_kg: 70, reps: 5 }, { weight_kg: 60, reps: 5 })).toBe("weight_kg")
+    expect(recordFieldVsPrevious("weight_reps", lifts, { weight_kg: 50, reps: 8 }, { weight_kg: 60, reps: 8 })).toBeNull()
+  })
+
+  it("compares only within the same bucket", () => {
+    const fastestPerDistance = catalog(min("seconds", "distance_m"))
+    expect(
+      recordFieldVsPrevious("distance_time", fastestPerDistance, { distance_m: 400, seconds: 70 }, { distance_m: 400, seconds: 75 })
+    ).toBe("seconds")
+    expect(
+      recordFieldVsPrevious("distance_time", fastestPerDistance, { distance_m: 800, seconds: 70 }, { distance_m: 400, seconds: 75 })
+    ).toBeNull()
   })
 })

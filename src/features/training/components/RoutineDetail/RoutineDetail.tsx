@@ -19,6 +19,7 @@ import { BackHeader, Button } from "@/shared/components/ui"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { whenHistorySettled } from "@/shared/hooks/useBackToClose"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 import { useCopyRoutine, useDeleteRoutine, useRoutine, useTrainingCatalog } from "../../hooks/useTraining"
 import { useRoutineRoom } from "../../hooks/useRoutineRoom"
@@ -270,37 +271,39 @@ export default function RoutineDetail({ routineId }: { routineId: string }) {
                 )}
             </div>
 
-            {menuOpen && (
-                <TrainingSheet title={routine.name} onClose={() => setMenuOpen(false)}>
-                    {(close) => (
-                        <div className={styles.menu}>
-                            <button
-                                type="button"
-                                className={styles.menuItem}
-                                onClick={() => {
-                                    close()
-                                    whenHistorySettled(() => onCopy(false))
-                                }}
-                            >
-                                <Icon icon="mdi:content-copy" width={20} height={20} aria-hidden="true" />
-                                Duplicate
-                            </button>
-                            <button
-                                type="button"
-                                className={styles.menuItem}
-                                data-tone="danger"
-                                onClick={() => {
-                                    close()
-                                    whenHistorySettled(() => setConfirmDelete(true))
-                                }}
-                            >
-                                <Icon icon="mdi:delete-outline" width={20} height={20} aria-hidden="true" />
-                                Delete
-                            </button>
-                        </div>
-                    )}
-                </TrainingSheet>
-            )}
+            <OverlayPresence>
+                {menuOpen && (
+                    <TrainingSheet title={routine.name} onClose={() => setMenuOpen(false)}>
+                        {(close) => (
+                            <div className={styles.menu}>
+                                <button
+                                    type="button"
+                                    className={styles.menuItem}
+                                    onClick={() => {
+                                        close()
+                                        whenHistorySettled(() => onCopy(false))
+                                    }}
+                                >
+                                    <Icon icon="mdi:content-copy" width={20} height={20} aria-hidden="true" />
+                                    Duplicate
+                                </button>
+                                <button
+                                    type="button"
+                                    className={styles.menuItem}
+                                    data-tone="danger"
+                                    onClick={() => {
+                                        close()
+                                        whenHistorySettled(() => setConfirmDelete(true))
+                                    }}
+                                >
+                                    <Icon icon="mdi:delete-outline" width={20} height={20} aria-hidden="true" />
+                                    Delete
+                                </button>
+                            </div>
+                        )}
+                    </TrainingSheet>
+                )}
+            </OverlayPresence>
 
             {start.dialog}
 

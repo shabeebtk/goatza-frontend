@@ -34,6 +34,7 @@ import Cropper from "react-easy-crop"
 import { Icon } from "@iconify/react"
 
 import Portal from "@/shared/components/ui/Portal/Portal"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import Button from "@/shared/components/ui/Button/Button"
 import { useGuardedBack } from "@/shared/hooks/useGuardedBack"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
@@ -122,13 +123,14 @@ export default function OrgPhotoCropSheet({
   return (
     <Portal>
       {guard}
-      <div
+      <BackdropTransition
         className={styles.backdrop}
         onClick={(event) => {
           if (event.target === event.currentTarget && !busy) requestClose()
         }}
       >
-        <div
+        <SheetTransition
+          modalFrom={768}
           className={styles.sheet}
           role="dialog"
           aria-modal="true"
@@ -202,8 +204,8 @@ export default function OrgPhotoCropSheet({
               {busy ? "Saving…" : confirmLabel}
             </Button>
           </div>
-        </div>
-      </div>
+        </SheetTransition>
+      </BackdropTransition>
     </Portal>
   )
 }

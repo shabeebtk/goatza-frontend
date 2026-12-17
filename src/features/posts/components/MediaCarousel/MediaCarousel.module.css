@@ -245,35 +245,6 @@
   z-index: 10;
 }
 
-/* ── Fullscreen button ───────────────────────────────────────── */
-
-.fullscreenBtn {
-  position: absolute;
-  top: var(--space-3);
-  left: var(--space-3);
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-  background: rgba(0,0,0,0.5);
-  border: 1px solid rgba(255,255,255,0.15);
-  color: rgba(255,255,255,0.8);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 10;
-  opacity: 0;
-  transition: opacity var(--duration-base), background var(--duration-fast);
-}
-
-.carousel:hover .fullscreenBtn { opacity: 1; }
-.fullscreenBtn:hover { background: rgba(0,0,0,0.75); color: #fff; }
-
-/* Always visible on touch */
-@media (hover: none) {
-  .fullscreenBtn { opacity: 1; }
-}
-
 /* ── Long press: chrome is not copy ──────────────────────────
    A press-and-hold on a card is how it opens, not how it is copied. The
    chrome stops being selectable and stops raising iOS's callout; the words

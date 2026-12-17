@@ -24,6 +24,12 @@ import { useBlockedList, useUnblock } from "../../hooks/useModerationQueries"
 import type { BlockedItem } from "../../services/moderation.api"
 import styles from "./BlockedAccountsList.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  OverlayPresence,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 const SKELETON_COUNT = 4
 
@@ -154,14 +160,16 @@ export default function BlockedAccountsList() {
         </div>
       )}
 
-      {pending && (
-        <ConfirmUnblock
-          row={pending}
-          busy={unblock.isPending}
-          onCancel={() => setPending(null)}
-          onConfirm={confirmUnblock}
-        />
-      )}
+      <OverlayPresence>
+        {pending && (
+          <ConfirmUnblock
+            row={pending}
+            busy={unblock.isPending}
+            onCancel={() => setPending(null)}
+            onConfirm={confirmUnblock}
+          />
+        )}
+      </OverlayPresence>
     </>
   )
 }
@@ -232,25 +240,32 @@ function ConfirmUnblock({
   // Lock the page behind the sheet, same as every other sheet in the app.
   useBodyScrollLock()
 
+  // True while the sheet slides away: Esc must not call onCancel twice.
+  const exiting = useOverlayExiting()
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCancel()
+      if (e.key === "Escape" && !exiting) onCancel()
     }
     document.addEventListener("keydown", onKey)
     return () => document.removeEventListener("keydown", onKey)
-  }, [onCancel])
+  }, [onCancel, exiting])
 
   // PORTALLED to document.body. Rendered in place it inherited the settings
   // page's stacking context and slid under the bottom nav.
   return createPortal(
-    <div
+    <BackdropTransition
       className={styles.sheetBackdrop}
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="unblock-title"
       onClick={onCancel}
     >
-      <div className={styles.sheet} onClick={(e) => e.stopPropagation()}>
+      <SheetTransition
+        modalFrom={640}
+        className={styles.sheet}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className={styles.sheetHandle} aria-hidden="true" />
 
         <h2 id="unblock-title" className={styles.sheetTitle}>
@@ -282,8 +297,8 @@ function ConfirmUnblock({
             {busy ? "Unblocking…" : "Unblock"}
           </button>
         </div>
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body
   )
 }

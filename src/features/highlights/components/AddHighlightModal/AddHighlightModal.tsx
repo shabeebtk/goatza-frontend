@@ -33,6 +33,11 @@ import { HIGHLIGHT_VISIBILITIES, type HighlightVisibility } from "../../types"
 import { VISIBILITY_META, formatClipDuration } from "../../visibilityMeta"
 import styles from "./AddHighlightModal.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+    BackdropTransition,
+    SheetTransition,
+    useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 import { revealChrome } from "@/shared/hooks/useScrollChrome"
 import { useVideoPreviewFrame, type VideoPreviewFrame } from "@/shared/hooks/useVideoPreviewFrame"
 import { firstFrameSrc, useSuspendPlayback, whenFirstFrame } from "@/shared/media/playback"
@@ -155,13 +160,16 @@ export default function AddHighlightModal({
         []
     )
 
+    // Not again while the close animation plays (the callers mount this in an
+    // OverlayPresence, so it outlives its own close).
+    const exiting = useOverlayExiting()
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") onClose()
+            if (e.key === "Escape" && !exiting) onClose()
         }
         document.addEventListener("keydown", onKey)
         return () => document.removeEventListener("keydown", onKey)
-    }, [onClose])
+    }, [onClose, exiting])
 
     const clearPreview = useCallback(() => {
         if (previewUrlRef.current) {
@@ -231,7 +239,7 @@ export default function AddHighlightModal({
     }, [durationSec, file, onClose, title, upload, videoFrame.blob, visibility])
 
     return createPortal(
-        <div
+        <BackdropTransition
             className={styles.backdrop}
             role="dialog"
             aria-modal="true"
@@ -240,7 +248,7 @@ export default function AddHighlightModal({
                 if (e.target === e.currentTarget) onClose()
             }}
         >
-            <div className={styles.modal}>
+            <SheetTransition modalFrom={640} className={styles.modal}>
                 {/* ── Header ── */}
                 <header className={styles.header}>
                     <button
@@ -400,8 +408,8 @@ export default function AddHighlightModal({
                         }}
                     />
                 </div>
-            </div>
-        </div>,
+            </SheetTransition>
+        </BackdropTransition>,
         document.body
     )
 }

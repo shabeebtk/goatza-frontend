@@ -4,8 +4,8 @@
    Key difference: logo preview is SQUARE (not circle).
    ============================================================ */
 
-@keyframes backdropIn { from { opacity: 0; }                              to { opacity: 1; } }
-@keyframes sheetUp    { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+/* Open and close are motion's (shared/components/ui/Overlay): .backdrop and
+   .modal carry no entrance keyframes and no transform. */
 @keyframes spin       { to   { transform: rotate(360deg); } }
 
 /* ── Backdrop ────────────────────────────────────────────────── */
@@ -20,7 +20,6 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: backdropIn 0.2s var(--ease-out) both;
   padding: 0;
 }
 
@@ -41,7 +40,6 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  animation: sheetUp 0.28s var(--ease-spring) both;
 }
 
 @media (min-width: 640px) {

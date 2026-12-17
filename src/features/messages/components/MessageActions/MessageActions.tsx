@@ -10,6 +10,11 @@ import {
 import { createPortal } from "react-dom"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  FadeTransition,
+  OverlayPresence,
+} from "@/shared/components/ui/Overlay"
 import { Icon } from "@iconify/react"
 import styles from "./MessageActions.module.css"
 
@@ -79,10 +84,6 @@ export default function MessageActions({
 
   const canReportHere = canReport && Boolean(onReport)
   const hasActions = canDelete || canReportHere || Boolean(copyText)
-
-  // Anchored to a point on screen: the list must not scroll away under it
-  // (a mouse wheel still closes it — see the scroll listener below).
-  useBodyScrollLock(open)
 
   // Closes the MENU only. The confirmation outlives it on purpose: pressing
   // Delete closes this and asks in the middle of the screen.
@@ -280,60 +281,21 @@ export default function MessageActions({
         </button>
       )}
 
-      {open && createPortal(
-        <>
-          <div className={styles.backdrop} onClick={closeMenu} />
-          <div
-            ref={menuRef}
-            className={styles.menu}
-            // Hidden for the one frame before it is measured and placed, so it
-            // can never flash at the wrong spot.
-            style={
-              anchor
-                ? { top: anchor.top, left: anchor.left }
-                : { top: 0, left: 0, visibility: "hidden" }
-            }
-            role="menu"
-          >
-            {copyText && (
-              <button
-                type="button"
-                className={styles.item}
-                onClick={handleCopy}
-                role="menuitem"
-              >
-                <Icon icon="mdi:content-copy" width={17} height={17} />
-                Copy
-              </button>
-            )}
-
-            {canReportHere && (
-              <button
-                type="button"
-                className={`${styles.item} ${styles.itemDanger}`}
-                onClick={handleReport}
-                role="menuitem"
-              >
-                <Icon icon="mdi:flag-outline" width={17} height={17} />
-                Report message
-              </button>
-            )}
-
-            {canDelete && (
-              <button
-                type="button"
-                className={`${styles.item} ${styles.itemDanger}`}
-                onClick={askDelete}
-                role="menuitem"
-              >
-                <Icon icon="mdi:delete-outline" width={17} height={17} />
-                Delete
-              </button>
-            )}
-          </div>
-        </>,
-        document.body
-      )}
+      {/* Fades out before it unmounts. The exiting menu keeps the position
+          it was shown at (motion holds on to the last element), even though
+          closeMenu has already dropped the anchor for the next open. */}
+      <OverlayPresence>
+        {open && (
+          <ActionsMenu
+            menuRef={menuRef}
+            anchor={anchor}
+            onClose={closeMenu}
+            onCopy={copyText ? handleCopy : undefined}
+            onReport={canReportHere ? handleReport : undefined}
+            onDelete={canDelete ? askDelete : undefined}
+          />
+        )}
+      </OverlayPresence>
 
       {/* Centred on desktop, a bottom sheet on a phone — and it portals
           itself, so it is not inside the anchored popup's box. */}
@@ -348,5 +310,85 @@ export default function MessageActions({
         onCancel={() => setConfirming(false)}
       />
     </div>
+  )
+}
+
+/**
+ * The anchored menu itself, portalled. Its own component so it can stay
+ * mounted while it fades out (a portal is not an element OverlayPresence can
+ * hold on to), and so the scroll lock is released only once it has gone.
+ */
+function ActionsMenu({
+  menuRef,
+  anchor,
+  onClose,
+  onCopy,
+  onReport,
+  onDelete,
+}: {
+  menuRef: React.RefObject<HTMLDivElement | null>
+  anchor: { top: number; left: number } | null
+  onClose: () => void
+  onCopy?: () => void
+  onReport?: () => void
+  onDelete?: () => void
+}) {
+  // Anchored to a point on screen: the list must not scroll away under it
+  // (a mouse wheel still closes it — see the scroll listener above).
+  useBodyScrollLock()
+
+  return createPortal(
+    <>
+      <BackdropTransition kind="popover" className={styles.backdrop} onClick={onClose} />
+      <FadeTransition
+        ref={menuRef}
+        className={styles.menu}
+        // Hidden for the one frame before it is measured and placed, so it
+        // can never flash at the wrong spot.
+        style={
+          anchor
+            ? { top: anchor.top, left: anchor.left }
+            : { top: 0, left: 0, visibility: "hidden" }
+        }
+        role="menu"
+      >
+        {onCopy && (
+          <button
+            type="button"
+            className={styles.item}
+            onClick={onCopy}
+            role="menuitem"
+          >
+            <Icon icon="mdi:content-copy" width={17} height={17} />
+            Copy
+          </button>
+        )}
+
+        {onReport && (
+          <button
+            type="button"
+            className={`${styles.item} ${styles.itemDanger}`}
+            onClick={onReport}
+            role="menuitem"
+          >
+            <Icon icon="mdi:flag-outline" width={17} height={17} />
+            Report message
+          </button>
+        )}
+
+        {onDelete && (
+          <button
+            type="button"
+            className={`${styles.item} ${styles.itemDanger}`}
+            onClick={onDelete}
+            role="menuitem"
+          >
+            <Icon icon="mdi:delete-outline" width={17} height={17} />
+            Delete
+          </button>
+        )}
+      </FadeTransition>
+    </>,
+    document.body
   )
 }

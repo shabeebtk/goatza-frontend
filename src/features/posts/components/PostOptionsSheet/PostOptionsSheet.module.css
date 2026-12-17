@@ -4,20 +4,8 @@
    Desktop: compact popup anchored near the trigger
    ============================================================ */
 
-@keyframes backdropIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes sheetUp {
-  from { opacity: 0; transform: translateY(32px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes popIn {
-  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
-  to   { opacity: 1; transform: translateY(0)   scale(1);    }
-}
+/* Open and close are motion's (shared/components/ui/Overlay): .backdrop and
+   .sheet carry no entrance keyframes and no transform. */
 
 @keyframes spin {
   to { transform: rotate(360deg); }
@@ -35,7 +23,6 @@
   display: flex;
   align-items: flex-end;        /* mobile: sheet from bottom */
   justify-content: center;
-  animation: backdropIn 0.18s var(--ease-out) both;
   padding: 0;
 }
 
@@ -56,14 +43,12 @@
   display: flex;
   flex-direction: column;
   padding-bottom: var(--safe-bottom);
-  animation: sheetUp 0.26s var(--ease-spring) both;
 }
 
 @media (min-width: 640px) {
   .sheet {
     max-width: 360px;
     border-radius: var(--radius-xl);
-    animation: popIn 0.22s var(--ease-spring) both;
     padding-bottom: 0;
   }
 }

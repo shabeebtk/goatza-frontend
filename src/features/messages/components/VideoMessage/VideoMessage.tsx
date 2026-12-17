@@ -20,6 +20,12 @@ import { displaySize } from "../../utils/mediaBox"
 import MediaUnavailableTile from "../MediaUnavailableTile/MediaUnavailableTile"
 import styles from "./VideoMessage.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+    BackdropTransition,
+    ModalTransition,
+    OverlayPresence,
+    useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 // ── Progress ring ─────────────────────────────────────────────
 
@@ -67,25 +73,28 @@ function CancelConfirm({
 }) {
     useBodyScrollLock()
 
+    // Not again while the close animation plays (mounted in an OverlayPresence).
+    const exiting = useOverlayExiting()
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") onKeep()
+            if (e.key === "Escape" && !exiting) onKeep()
         }
         document.addEventListener("keydown", onKey)
         return () => {
             document.removeEventListener("keydown", onKey)
         }
-    }, [onKeep])
+    }, [onKeep, exiting])
 
     return createPortal(
-        <div
+        <BackdropTransition
+            kind="modal"
             className={styles.confirmBackdrop}
             role="dialog"
             aria-modal="true"
             aria-label="Cancel upload"
             onClick={onKeep}
         >
-            <div className={styles.confirmCard} onClick={(e) => e.stopPropagation()}>
+            <ModalTransition className={styles.confirmCard} onClick={(e) => e.stopPropagation()}>
                 <span className={styles.confirmIcon}>
                     <Icon icon="mdi:close-circle-outline" width={26} height={26} />
                 </span>
@@ -109,8 +118,8 @@ function CancelConfirm({
                         Cancel
                     </button>
                 </div>
-            </div>
-        </div>,
+            </ModalTransition>
+        </BackdropTransition>,
         document.body
     )
 }
@@ -330,29 +339,33 @@ export default function VideoMessage({
                 )}
             </div>
 
-            {playerOpen && (
-                <MediaLightbox
-                    media={[{
-                        id: msg.id,
-                        media_type: "video",
-                        file_url: videoSrc(msg),
-                        thumbnail_url: posterSrc(msg) || undefined,
-                        duration: durationSec || undefined,
-                    }]}
-                    label="Video player"
-                    onClose={() => setPlayerOpen(false)}
-                />
-            )}
+            <OverlayPresence>
+                {playerOpen && (
+                    <MediaLightbox
+                        media={[{
+                            id: msg.id,
+                            media_type: "video",
+                            file_url: videoSrc(msg),
+                            thumbnail_url: posterSrc(msg) || undefined,
+                            duration: durationSec || undefined,
+                        }]}
+                        label="Video player"
+                        onClose={() => setPlayerOpen(false)}
+                    />
+                )}
+            </OverlayPresence>
 
-            {confirmCancel && (
-                <CancelConfirm
-                    onKeep={() => setConfirmCancel(false)}
-                    onConfirm={() => {
-                        setConfirmCancel(false)
-                        onRemove?.()
-                    }}
-                />
-            )}
+            <OverlayPresence>
+                {confirmCancel && (
+                    <CancelConfirm
+                        onKeep={() => setConfirmCancel(false)}
+                        onConfirm={() => {
+                            setConfirmCancel(false)
+                            onRemove?.()
+                        }}
+                    />
+                )}
+            </OverlayPresence>
         </div>
     )
 }

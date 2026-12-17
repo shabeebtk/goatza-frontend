@@ -1,16 +1,15 @@
 // @vitest-environment jsdom
 /**
  * The profile-view tracker (once per actor + username per page session, fire
- * and forget), the rule for when a profile open is recorded at all, and the
- * private-browsing switch (optimistic, rolled back with a toast).
+ * and forget) and the rule for when a profile open is recorded at all. The
+ * private-browsing switch was removed on purpose (16 Dec 2026), so it has no
+ * tests here any more.
  */
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, render, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { useAuthStore } from "@/store/auth.store"
-import { BrowsePrivatelyRow } from "../components/ProfileViewsPage/ProfileViewsPage"
 import { canRecordProfileView } from "../recordRule"
 import { resetRecordedProfileViews, useRecordProfileView } from "./useProfileViews"
 
@@ -126,63 +125,5 @@ describe("canRecordProfileView", () => {
       )
     ).toBe(false)
     expect(canRecordProfileView(undefined, { isPublicView: false, isOwn: false })).toBe(false)
-  })
-})
-
-describe("Browse privately", () => {
-  const renderRow = () =>
-    render(
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}
-      >
-        <BrowsePrivatelyRow />
-      </QueryClientProvider>
-    )
-
-  it("moves at once and saves as the person", async () => {
-    mocks.get.mockResolvedValue({ data: { data: { private_browsing: false } } })
-    mocks.patch.mockResolvedValue({ data: { data: { private_browsing: true } } })
-    renderRow()
-
-    const toggle = await screen.findByRole("switch", { name: "Browse privately" })
-    await waitFor(() => expect(mocks.get).toHaveBeenCalled())
-    fireEvent.click(toggle)
-
-    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"))
-    await waitFor(() =>
-      expect(mocks.patch).toHaveBeenCalledWith(
-        "/profile-views/settings",
-        { private_browsing: true },
-        { actor: { type: "user" } }
-      )
-    )
-    expect(mocks.get).toHaveBeenCalledWith("/profile-views/settings", { actor: { type: "user" } })
-  })
-
-  it("rolls back and says so when the server refuses", async () => {
-    mocks.get.mockResolvedValue({ data: { data: { private_browsing: false } } })
-    let reject: (reason: unknown) => void = () => {}
-    mocks.patch.mockImplementation(() => new Promise((_, no) => { reject = no }))
-    renderRow()
-
-    const toggle = await screen.findByRole("switch", { name: "Browse privately" })
-    await waitFor(() => expect(mocks.get).toHaveBeenCalled())
-    fireEvent.click(toggle)
-    // Moved while the request is still waiting for an answer.
-    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"))
-
-    reject(new Error("500"))
-    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"))
-    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "error" }))
-  })
-
-  it("names the person's own kind in the description", async () => {
-    useAuthStore.setState({ user: { id: "user-1", role: "coach" } as never })
-    mocks.get.mockResolvedValue({ data: { data: { private_browsing: false } } })
-    renderRow()
-
-    expect(
-      await screen.findByText("People you view see 'A coach from Kerala' instead of your name")
-    ).toBeTruthy()
   })
 })

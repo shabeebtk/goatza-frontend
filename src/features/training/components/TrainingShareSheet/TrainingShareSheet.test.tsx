@@ -97,7 +97,9 @@ describe("the preview", () => {
 
         await settle(PREVIEW_DEBOUNCE_MS - 1)
         expect(mocks.fetchBlob).not.toHaveBeenCalled()
-        expect(screen.getByLabelText("Making your card")).toBeTruthy()
+        // CardLoader holds the card's shape, busy, with its first caption.
+        expect(screen.getByRole("status").textContent).toBe("Making your card…")
+        expect(document.querySelector("[aria-busy='true'][data-format='post']")).toBeTruthy()
 
         await settle(1)
         expect(mocks.fetchBlob).toHaveBeenCalledTimes(1)
@@ -265,11 +267,31 @@ describe("sharing and saving", () => {
         click.mockRestore()
     })
 
-    it("says so when the image can't be fetched to save", async () => {
+    // Save image and Share wait for the image of the CURRENT design and
+    // format, so a tap can no longer start a second fetch of its own.
+    it("holds Save image and Share until the image is here", async () => {
+        stubShare(vi.fn(async () => {}))
         mocks.fetchBlob.mockImplementation(() => new Promise(() => {}))
         renderSheet()
         await settle()
-        mocks.fetchBlob.mockRejectedValueOnce(new Error("offline"))
+
+        const save = screen.getByRole("button", { name: "Save image" }) as HTMLButtonElement
+        const share = screen.getByRole("button", { name: "Share" }) as HTMLButtonElement
+        expect(save.disabled).toBe(true)
+        expect(share.disabled).toBe(true)
+        await act(async () => {
+            fireEvent.click(save)
+        })
+        expect(mocks.fetchBlob).toHaveBeenCalledTimes(1)
+        expect(mocks.toast).not.toHaveBeenCalled()
+    })
+
+    it("says so when the image can't be saved", async () => {
+        renderSheet()
+        await settle()
+        createObjectURL.mockImplementationOnce(() => {
+            throw new Error("quota")
+        })
 
         await act(async () => {
             fireEvent.click(screen.getByRole("button", { name: "Save image" }))

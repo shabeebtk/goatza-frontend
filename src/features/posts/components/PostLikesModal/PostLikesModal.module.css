@@ -3,9 +3,10 @@
    Bottom sheet on mobile · centered popup on desktop
    ============================================================ */
 
+/* Open and close are motion's (shared/components/ui/Overlay): .backdrop and
+   .sheet carry no entrance keyframes and no transform. plmFadeIn is the
+   skeleton's pulse. */
 @keyframes plmFadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes plmSlideUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes plmPopIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
 @keyframes plmSpin { to { transform: rotate(360deg); } }
 
 .backdrop {
@@ -18,7 +19,6 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: plmFadeIn 0.2s var(--ease-out) both;
 }
 
 @media (min-width: 640px) {
@@ -36,7 +36,6 @@
   flex-direction: column;
   overflow: hidden;
   box-shadow: var(--shadow-lg);
-  animation: plmSlideUp 0.28s var(--ease-spring) both;
 }
 
 @media (min-width: 640px) {
@@ -46,7 +45,6 @@
     min-height: min(50vh, 380px);
     max-height: 70vh;
     border-radius: var(--radius-xl);
-    animation: plmPopIn 0.2s var(--ease-out) both;
   }
 }
 

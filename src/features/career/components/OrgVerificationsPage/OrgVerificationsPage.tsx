@@ -36,6 +36,7 @@ import { useSquads } from "@/features/squads/hooks/useSquads"
 import type { SquadListItem } from "@/features/squads/types"
 import VerifyIntoSquadSheet from "@/features/squads/components/VerifyIntoSquadSheet/VerifyIntoSquadSheet"
 import { ORG_PERMISSIONS, useOrgPermission } from "@/shared/permissions/orgPermissions"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { CAREER_SQUAD_LEVEL_LABELS } from "../../careerMeta"
 import {
     useActingOrganizationId,
@@ -611,15 +612,17 @@ export default function OrgVerificationsPage() {
                 </div>
             )}
 
-            {verifyingInto && organizationId && (
-                <VerifyIntoSquadSheet
-                    orgId={organizationId}
-                    request={verifyingInto}
-                    squads={squadsBySport.get(verifyingInto.sport.id) ?? []}
-                    tab={tab}
-                    onClose={() => setVerifyingInto(null)}
-                />
-            )}
+            <OverlayPresence>
+                {verifyingInto && organizationId && (
+                    <VerifyIntoSquadSheet
+                        orgId={organizationId}
+                        request={verifyingInto}
+                        squads={squadsBySport.get(verifyingInto.sport.id) ?? []}
+                        tab={tab}
+                        onClose={() => setVerifyingInto(null)}
+                    />
+                )}
+            </OverlayPresence>
         </div>
     )
 }

@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Icon } from "@iconify/react"
 
 import { Button } from "@/shared/components/ui"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import TrainingShareSheet from "./TrainingShareSheet"
 
 /** "Share" plus the sheet it opens. Only for a session the server has (the card is read from it). */
@@ -29,7 +30,9 @@ export default function ShareSessionButton({
             >
                 Share
             </Button>
-            {open && <TrainingShareSheet sessionId={sessionId} localDate={localDate} onClose={() => setOpen(false)} />}
+            <OverlayPresence>
+                {open && <TrainingShareSheet sessionId={sessionId} localDate={localDate} onClose={() => setOpen(false)} />}
+            </OverlayPresence>
         </>
     )
 }

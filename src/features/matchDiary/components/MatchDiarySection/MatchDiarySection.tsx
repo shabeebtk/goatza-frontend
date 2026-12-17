@@ -40,6 +40,7 @@ import { Icon } from "@iconify/react"
 
 import { usePublicProfile } from "@/features/profile/context/PublicProfileContext"
 import { useNavigation } from "@/shared/services/navigation.service"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useAuthStore } from "@/store/auth.store"
 
 import { useMatchDetailState } from "../../hooks/useMatchDetailState"
@@ -479,31 +480,35 @@ export default function MatchDiarySection({
 
             {/* Stays mounted under the sheet, so saving or one back press lands
                 back on it. Same stacking as the diary page. */}
-            {detail.entry && canManage && (
-                <MatchDetailModal
-                    entry={detail.entry}
-                    covered={Boolean(sheet)}
-                    onDeletingChange={detail.setDeleting}
-                    onEdit={() => {
-                        const current = detail.entry
-                        if (!current) return
-                        setSheet({
-                            entry: current,
-                            startPlayed: current.status === "scheduled",
-                        })
-                    }}
-                    onClose={detail.close}
-                />
-            )}
+            <OverlayPresence>
+                {detail.entry && canManage && (
+                    <MatchDetailModal
+                        entry={detail.entry}
+                        covered={Boolean(sheet)}
+                        onDeletingChange={detail.setDeleting}
+                        onEdit={() => {
+                            const current = detail.entry
+                            if (!current) return
+                            setSheet({
+                                entry: current,
+                                startPlayed: current.status === "scheduled",
+                            })
+                        }}
+                        onClose={detail.close}
+                    />
+                )}
+            </OverlayPresence>
 
-            {sheet && canManage && (
-                <MatchEntrySheet
-                    entry={sheet.entry}
-                    fixture={sheet.fixture}
-                    startPlayed={sheet.startPlayed}
-                    onClose={() => setSheet(null)}
-                />
-            )}
+            <OverlayPresence>
+                {sheet && canManage && (
+                    <MatchEntrySheet
+                        entry={sheet.entry}
+                        fixture={sheet.fixture}
+                        startPlayed={sheet.startPlayed}
+                        onClose={() => setSheet(null)}
+                    />
+                )}
+            </OverlayPresence>
         </>
     )
 }

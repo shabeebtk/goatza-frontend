@@ -1,33 +1,24 @@
 "use client"
 
 import { useEffect } from "react"
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query"
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 
-import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { useAuthStore } from "@/store/auth.store"
 
 import {
-  getProfileViewSettingsApi,
   getProfileViewSummaryApi,
   getProfileViewsApi,
   recordProfileViewApi,
-  setPrivateBrowsingApi,
 } from "../services/profileViews.api"
 import type {
-  ProfileViewSettings,
   ProfileViewWindow,
   ProfileViewsFirstPage,
   ProfileViewsPage,
 } from "../types"
 
 /**
- * Everything under ["profileViews", userId]: the person's own numbers, list
- * and switch. Keyed by the person, so two people on one phone never share an
+ * Everything under ["profileViews", userId]: the person's own numbers and
+ * list. Keyed by the person, so two people on one phone never share an
  * answer.
  */
 export const profileViewKeys = {
@@ -35,7 +26,6 @@ export const profileViewKeys = {
   summary: (userId: string) => ["profileViews", userId, "summary"] as const,
   list: (userId: string, days: ProfileViewWindow) =>
     ["profileViews", userId, "list", days] as const,
-  settings: (userId: string) => ["profileViews", userId, "settings"] as const,
 }
 
 /** The signed-in person's id while they act as themselves; null otherwise. */
@@ -119,53 +109,6 @@ export function useProfileViewsList(days: ProfileViewWindow, enabled = true) {
   })
 }
 
-// ── Browse privately ──────────────────────────────────────────
-
-export function useProfileViewSettings(enabled = true) {
-  const personId = usePersonId()
-  return useQuery({
-    queryKey: profileViewKeys.settings(personId ?? ""),
-    queryFn: getProfileViewSettingsApi,
-    enabled: enabled && !!personId,
-    staleTime: 5 * 60_000,
-  })
-}
-
-/**
- * The private-browsing switch, optimistic: it moves at once, and a refusal
- * puts it back and says so. Used by the Profile views page and Settings →
- * Privacy, so both always agree.
- */
-export function useSetPrivateBrowsing() {
-  const queryClient = useQueryClient()
-  const toast = useToast()
-  const personId = usePersonId()
-  const key = profileViewKeys.settings(personId ?? "")
-
-  return useMutation({
-    mutationFn: (next: boolean) => setPrivateBrowsingApi(next),
-
-    onMutate: async (next) => {
-      await queryClient.cancelQueries({ queryKey: key })
-      const previous = queryClient.getQueryData<ProfileViewSettings>(key)
-      queryClient.setQueryData<ProfileViewSettings>(key, { private_browsing: next })
-      return { previous }
-    },
-
-    onError: (_error, next, context) => {
-      queryClient.setQueryData<ProfileViewSettings>(
-        key,
-        context?.previous ?? { private_browsing: !next }
-      )
-      toast.show({
-        title: "Couldn't change private browsing",
-        message: "Check your connection and try again.",
-        variant: "error",
-      })
-    },
-
-    onSuccess: (data) => {
-      queryClient.setQueryData<ProfileViewSettings>(key, data)
-    },
-  })
-}
+// "Browse privately" (its switch and its settings read) was removed on
+// 16 Dec 2026: the server now names every new view whatever the old setting
+// says, so there is nothing left for a person to switch.

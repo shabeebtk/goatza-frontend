@@ -27,6 +27,7 @@
  */
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 import LoginWall from "@/features/profile/components/LoginWall/LoginWall"
 import type {
@@ -108,14 +109,16 @@ export function PublicProfileProvider({
   return (
     <PublicProfileContext.Provider value={value}>
       {children}
-      {wallAction && (
-        <LoginWall
-          displayName={displayName}
-          action={wallAction}
-          nextPath={profilePath}
-          onClose={() => setWallAction(null)}
-        />
-      )}
+      <OverlayPresence>
+        {wallAction && (
+          <LoginWall
+            displayName={displayName}
+            action={wallAction}
+            nextPath={profilePath}
+            onClose={() => setWallAction(null)}
+          />
+        )}
+      </OverlayPresence>
     </PublicProfileContext.Provider>
   )
 }

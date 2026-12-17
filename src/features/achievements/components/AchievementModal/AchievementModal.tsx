@@ -36,6 +36,7 @@ import {
 } from "@/features/profile/hooks/useSportsQueries"
 import type { Sport } from "@/features/profile/services/sports.api"
 import Portal from "@/shared/components/ui/Portal/Portal"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import Select from "@/shared/components/ui/Select/Select"
 import { useAuthStore } from "@/store/auth.store"
 import {
@@ -191,14 +192,14 @@ export default function AchievementModal({
         // this fixed backdrop position against the profile card (and get
         // clipped by its overflow) instead of covering the viewport.
         <Portal>
-            <div
+            <BackdropTransition
                 className={styles.backdrop}
                 onClick={handleBackdrop}
                 role="dialog"
                 aria-modal="true"
                 aria-label={isEdit ? "Edit achievement" : "Add achievement"}
             >
-                <div className={styles.modal}>
+                <SheetTransition modalFrom={640} className={styles.modal}>
                     <div className={styles.header}>
                         <h2 className={styles.headerTitle}>
                             {isEdit ? "Edit Achievement" : "Add Achievement"}
@@ -231,8 +232,8 @@ export default function AchievementModal({
                             Loading…
                         </div>
                     )}
-                </div>
-            </div>
+                </SheetTransition>
+            </BackdropTransition>
         </Portal>
     )
 }

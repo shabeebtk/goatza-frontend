@@ -17,6 +17,7 @@ import { Icon } from "@iconify/react"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import Button from "@/shared/components/ui/Button/Button"
 import Portal from "@/shared/components/ui/Portal/Portal"
+import { FadeTransition, OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useCloseOnScroll } from "@/shared/hooks/useCloseOnScroll"
 import { useOrgDetail, useFollowOrg } from "@/features/organization/hooks/useOrganizations"
 import type { OrgLocation, OrgSport, OrganizationDetail } from "@/features/organization/types"
@@ -42,8 +43,6 @@ import PageContactActions from "@/features/enquiries/components/PageContactActio
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
 import { usePageShowcase, usePublicPageShowcase } from "@/features/orgPage/hooks/usePageShowcase"
 import type { PageShowcase } from "@/features/orgPage/types"
-import { orgTypeLabel } from "../../orgTypeLabel"
-import { LEVEL_ICONS, LEVEL_LABELS } from "../../orgLevel"
 
 // ── Helpers ────────────────────────────────────────────────────────
 
@@ -200,65 +199,42 @@ function VerifiedBadge() {
                 Verified
             </button>
 
-            {open && (
-                <Portal>
-                    <div
-                        ref={popoverRef}
-                        id={popoverId}
-                        className={styles.verifiedPopover}
-                        role="tooltip"
-                        onPointerLeave={(event) => {
-                            if (event.pointerType !== "mouse") return
-                            const next = event.relatedTarget
-                            if (next instanceof Node && buttonRef.current?.contains(next)) return
-                            setOpen(false)
-                        }}
-                    >
-                        <p className={styles.verifiedPopoverTitle}>
-                            Verified by Goatza
-                        </p>
-                        <p className={styles.verifiedPopoverText}>
-                            Goatza has confirmed this organization is genuine.
-                        </p>
-                    </div>
-                </Portal>
-            )}
+            <OverlayPresence>
+                {open && (
+                    <Portal>
+                        <FadeTransition
+                            ref={popoverRef}
+                            id={popoverId}
+                            className={styles.verifiedPopover}
+                            role="tooltip"
+                            onPointerLeave={(event) => {
+                                if (event.pointerType !== "mouse") return
+                                const next = event.relatedTarget
+                                if (next instanceof Node && buttonRef.current?.contains(next)) return
+                                setOpen(false)
+                            }}
+                        >
+                            <p className={styles.verifiedPopoverTitle}>
+                                Verified by Goatza
+                            </p>
+                            <p className={styles.verifiedPopoverText}>
+                                Goatza has confirmed this organization is genuine.
+                            </p>
+                        </FadeTransition>
+                    </Portal>
+                )}
+            </OverlayPresence>
         </>
     )
 }
 
-function TypeBadge({ type }: { type: string }) {
-    const label = orgTypeLabel(type)
-    if (!label) return null
-    return (
-        <span className={`${styles.badge} ${styles.badgeType}`}>
-            <Icon icon="mdi:office-building-outline" width={13} height={13} />
-            {label}
-        </span>
-    )
-}
-
-function LevelBadge({ level }: { level: string }) {
-    if (!level || !LEVEL_LABELS[level]) return null
-    return (
-        <span className={`${styles.badge} ${styles.badgeLevel}`}>
-            <Icon icon={LEVEL_ICONS[level] ?? "mdi:medal-outline"} width={13} height={13} />
-            {LEVEL_LABELS[level]}
-        </span>
-    )
-}
-
+// The primary sport is not singled out on the page: every sport reads the
+// same, in the server's order (the primary comes first anyway).
 function SportBadge({ sport }: { sport: OrgSport }) {
     return (
-        <span
-            className={`${styles.badge} ${sport.is_primary ? styles.badgeSportPrimary : styles.badgeSport
-                }`}
-        >
+        <span className={`${styles.badge} ${styles.badgeSport}`}>
             <Icon icon={sport.icon_name || "mdi:trophy-outline"} width={13} height={13} />
             {sport.name}
-            {sport.is_primary && (
-                <span className={styles.primaryDot} aria-label="Primary sport" />
-            )}
         </span>
     )
 }
@@ -268,11 +244,7 @@ function SportsGrid({ sports }: { sports: OrgSport[] }) {
     return (
         <div className={styles.sportsGrid}>
             {sports.map((sport) => (
-                <div
-                    key={sport.id}
-                    className={`${styles.sportCard} ${sport.is_primary ? styles.sportCardPrimary : ""
-                        }`}
-                >
+                <div key={sport.id} className={styles.sportCard}>
                     <span className={styles.sportCardIcon}>
                         <Icon
                             icon={sport.icon_name || "mdi:trophy-outline"}
@@ -281,9 +253,6 @@ function SportsGrid({ sports }: { sports: OrgSport[] }) {
                         />
                     </span>
                     <span className={styles.sportCardName}>{sport.name}</span>
-                    {sport.is_primary && (
-                        <span className={styles.sportCardPrimaryLabel}>Primary</span>
-                    )}
                 </div>
             ))}
         </div>
@@ -555,13 +524,9 @@ function OrgProfileInner({ org, isOwn, orgId, isPublicView = false, publicPage }
                                     )}
                                 </button>
                             </div>
-
-                            <div className={styles.profileActionsTop}>
-                                <div className={styles.topBadgesRow}>
-                                    <TypeBadge type={org.type} />
-                                    {org.level && <LevelBadge level={org.level} />}
-                                </div>
-                            </div>
+                            {/* No type or level badges here: managers still set
+                                both (EditOrgProfileModal), the page just doesn't
+                                show them. */}
                         </div>
 
                         {/* Name + username + verified, with the settings gear
@@ -672,7 +637,7 @@ function OrgProfileInner({ org, isOwn, orgId, isPublicView = false, publicPage }
                                         username={org.username}
                                         name={org.name}
                                         avatarUrl={org.logo}
-                                        subtitle={org.headline || orgTypeLabel(org.type)}
+                                        subtitle={org.headline || undefined}
                                         isVerified={org.is_verified}
                                         targetId={org.id}
                                         isOwnProfile={isMe}
@@ -745,7 +710,7 @@ function OrgProfileInner({ org, isOwn, orgId, isPublicView = false, publicPage }
                                         username={org.username}
                                         name={org.name}
                                         avatarUrl={org.logo}
-                                        subtitle={org.headline || orgTypeLabel(org.type)}
+                                        subtitle={org.headline || undefined}
                                         isVerified={org.is_verified}
                                         targetId={org.id}
                                         isOwnProfile={isMe}
@@ -895,32 +860,38 @@ function OrgProfileInner({ org, isOwn, orgId, isPublicView = false, publicPage }
             </div>
 
             {/* ── Modals ── */}
-            {photoModal && (
-                <OrgPhotoEditModal
-                    type={photoModal}
-                    currentSrc={photoModal === "logo" ? org.logo : org.cover_image}
-                    orgId={orgId}
-                    isOwn={isMe}
-                    onClose={() => setPhotoModal(null)}
-                />
-            )}
+            <OverlayPresence>
+                {photoModal && (
+                    <OrgPhotoEditModal
+                        type={photoModal}
+                        currentSrc={photoModal === "logo" ? org.logo : org.cover_image}
+                        orgId={orgId}
+                        isOwn={isMe}
+                        onClose={() => setPhotoModal(null)}
+                    />
+                )}
+            </OverlayPresence>
 
-            {isEditModalOpen && (
-                <EditOrgProfileModal
-                    org={org}
-                    onClose={() => setIsEditModalOpen(false)}
-                />
-            )}
+            <OverlayPresence>
+                {isEditModalOpen && (
+                    <EditOrgProfileModal
+                        org={org}
+                        onClose={() => setIsEditModalOpen(false)}
+                    />
+                )}
+            </OverlayPresence>
 
-            {postModalOpen && (
-                <CreatePostModal
-                    username={org.username}
-                    userAvatarUrl={org.logo || undefined}
-                    userInitials={orgInitials}
-                    displayName={org.name}
-                    onClose={() => setPostModalOpen(false)}
-                />
-            )}
+            <OverlayPresence>
+                {postModalOpen && (
+                    <CreatePostModal
+                        username={org.username}
+                        userAvatarUrl={org.logo || undefined}
+                        userInitials={orgInitials}
+                        displayName={org.name}
+                        onClose={() => setPostModalOpen(false)}
+                    />
+                )}
+            </OverlayPresence>
         </EnquiryProvider>
     )
 }

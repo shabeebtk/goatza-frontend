@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import { Button } from "@/shared/components/ui"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { promptInstall } from "@/core/pwa/installPrompt"
 import { ANDROID_COPY } from "../../installCopy"
 import AndroidMenuSheet from "../AndroidMenuSheet/AndroidMenuSheet"
@@ -54,7 +55,9 @@ export default function AndroidInstall({ canPrompt }: { canPrompt: boolean }) {
           </p>
         )}
       </div>
-      {menuOpen && <AndroidMenuSheet onClose={() => setMenuOpen(false)} />}
+      <OverlayPresence>
+        {menuOpen && <AndroidMenuSheet onClose={() => setMenuOpen(false)} />}
+      </OverlayPresence>
     </div>
   )
 }

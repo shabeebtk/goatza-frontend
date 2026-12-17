@@ -28,16 +28,26 @@ export function unreadByAccount(
   return result
 }
 
-/** At most this many lines in the notifications banner. */
-export const MAX_OTHER_ACCOUNT_LINES = 3
+/**
+ * At most this many avatars in the notifications' other-accounts row; the
+ * rest are a "+N" circle that opens the account switcher.
+ */
+export const MAX_OTHER_ACCOUNT_AVATARS = 5
 
-/** The accounts worth a line: something unread, in the server's order. */
+/**
+ * The accounts worth showing: something unread, in the server's order. All
+ * of them: the row decides how many fit (MAX_OTHER_ACCOUNT_AVATARS) and
+ * counts the rest.
+ */
 export function accountsWithUnread(
   others: OtherAccountUnread[] | undefined
 ): OtherAccountUnread[] {
-  return (others ?? [])
-    .filter((account) => account.unread > 0)
-    .slice(0, MAX_OTHER_ACCOUNT_LINES)
+  return (others ?? []).filter((account) => account.unread > 0)
+}
+
+/** An unread count on a small badge: "99+" past 99. */
+export function unreadBadgeLabel(count: number): string {
+  return count > 99 ? "99+" : String(count)
 }
 
 /** "3 new on your personal account", "2 new for Kozhikode Football Academy". */

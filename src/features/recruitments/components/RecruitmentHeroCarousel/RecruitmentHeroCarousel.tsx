@@ -35,6 +35,7 @@ import { posterSrc } from "@/shared/services/mediaDelivery"
 import type { RecruitmentMedia } from "../../services/recruitments.api"
 import { formatDuration } from "./formatDuration"
 import styles from "./RecruitmentHeroCarousel.module.css"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 /** A drag shorter than this is a tap, not a swipe. Matches MediaCarousel. */
 const SWIPE_THRESHOLD_PX = 40
@@ -246,14 +247,16 @@ export default function RecruitmentHeroCarousel({
                 )}
             </div>
 
-            {viewerIdx !== null && (
-                <MediaLightbox
-                    media={media}
-                    startIndex={viewerIdx}
-                    label="Recruitment media viewer"
-                    onClose={() => setViewerIdx(null)}
-                />
-            )}
+            <OverlayPresence>
+                {viewerIdx !== null && (
+                    <MediaLightbox
+                        media={media}
+                        startIndex={viewerIdx}
+                        label="Recruitment media viewer"
+                        onClose={() => setViewerIdx(null)}
+                    />
+                )}
+            </OverlayPresence>
         </>
     )
 }

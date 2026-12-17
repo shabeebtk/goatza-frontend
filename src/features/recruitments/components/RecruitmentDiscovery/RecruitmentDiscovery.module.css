@@ -244,27 +244,3 @@
 .profilePromptLink:hover {
   background: var(--color-brand-subtle);
 }
-
-/* ── Low supply ───────────────────────────────────────────────── */
-
-.lowSupply {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  border: 1.5px dashed var(--color-border);
-  color: var(--color-text-muted);
-}
-
-.lowSupplyText {
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-}
-
-.lowSupplyLink {
-  color: var(--color-brand);
-  font-weight: var(--weight-semi);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}

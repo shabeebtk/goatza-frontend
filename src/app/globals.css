@@ -579,6 +579,40 @@ input {
   font-family: inherit;
 }
 
+/* ── TAP FEEDBACK ────────────────────────────────────────────
+   Hover looks are for a mouse only: postcss.config.mjs wraps every :hover
+   rule in @media (hover: hover) and (pointer: fine), so a tapped card no
+   longer keeps its hover look (it used to read as greyed out / disabled).
+   A finger gets these instead:
+
+   - no grey/blue flash box from the browser (iOS and Android draw one over
+     anything tappable, on top of our own pressed look);
+   - a short press: the element dips to 98 % while the finger is down. It is
+     the individual `scale` property, not `transform`, so it composes with
+     any transform the element already has (centring, motion's inline one)
+     instead of replacing it. Inline text links are unaffected — a scale does
+     not apply to an inline box. [data-no-press] opts a control out (drag
+     handles, sliders, anything that must not move under the finger). */
+
+a,
+button,
+summary,
+label,
+[role="button"],
+[role="tab"],
+[role="menuitem"],
+[role="option"],
+[role="switch"],
+[role="link"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a:active:not([data-no-press]),
+button:active:not(:disabled):not([aria-disabled="true"]):not([data-no-press]),
+[role="button"]:active:not([aria-disabled="true"]):not([data-no-press]) {
+  scale: 0.98;
+}
+
 /* ── LAYOUT UTILITIES ────────────────────────────────────── */
 
 .container {

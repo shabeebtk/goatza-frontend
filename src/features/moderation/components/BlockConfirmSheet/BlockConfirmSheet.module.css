@@ -7,20 +7,8 @@
    the same kind of decision rather than two bespoke dialogs.
    ============================================================ */
 
-@keyframes backdropIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes sheetUp {
-  from { transform: translateY(100%); }
-  to   { transform: translateY(0); }
-}
-
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to   { opacity: 1; transform: scale(1); }
-}
+/* The sheet opens and closes through motion (shared/components/ui/Overlay):
+   no keyframes for .backdrop or .sheet, and no transform on them. */
 
 @keyframes spin {
   to { transform: rotate(360deg); }
@@ -38,7 +26,6 @@
   display: flex;
   align-items: flex-end;        /* mobile: sheet from bottom */
   justify-content: center;
-  animation: backdropIn 0.18s var(--ease-out) both;
   padding: 0;
 }
 
@@ -63,14 +50,12 @@
   text-align: center;
   gap: var(--space-2);
   padding: 0 var(--space-6) calc(var(--space-6) + var(--safe-bottom));
-  animation: sheetUp 0.26s var(--ease-spring) both;
 }
 
 @media (min-width: 640px) {
   .sheet {
     max-width: 360px;
     border-radius: var(--radius-xl);
-    animation: popIn 0.22s var(--ease-spring) both;
     padding: var(--space-5) var(--space-6) var(--space-6);
   }
 }

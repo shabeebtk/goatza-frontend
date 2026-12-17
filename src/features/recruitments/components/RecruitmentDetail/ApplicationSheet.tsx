@@ -20,6 +20,11 @@ import { useEffect, useRef, useState } from "react"
 import dayjs from "dayjs"
 import { Icon } from "@iconify/react"
 
+import {
+    BackdropTransition,
+    SheetTransition,
+    useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 import Portal from "@/shared/components/ui/Portal/Portal"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { getApiErrorMessage } from "@/core/api/getApiErrorMessage"
@@ -81,13 +86,16 @@ export default function ApplicationSheet({
         }
     }, [])
 
+    // The parent mounts this inside an OverlayPresence; while the sheet slides
+    // away Esc must not call onClose a second time.
+    const exiting = useOverlayExiting()
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") onClose()
+            if (e.key === "Escape" && !exiting) onClose()
         }
         document.addEventListener("keydown", onKey)
         return () => document.removeEventListener("keydown", onKey)
-    }, [onClose])
+    }, [onClose, exiting])
 
     const doWithdraw = () => {
         withdraw(
@@ -109,8 +117,9 @@ export default function ApplicationSheet({
 
     return (
         <Portal>
-            <div className={styles.backdrop} onClick={onClose}>
-                <div
+            <BackdropTransition className={styles.backdrop} onClick={onClose}>
+                <SheetTransition
+                    modalFrom={640}
                     ref={dialogRef}
                     className={styles.sheet}
                     role="dialog"
@@ -247,8 +256,8 @@ export default function ApplicationSheet({
                             </div>
                         )}
                     </div>
-                </div>
-            </div>
+                </SheetTransition>
+            </BackdropTransition>
         </Portal>
     )
 }

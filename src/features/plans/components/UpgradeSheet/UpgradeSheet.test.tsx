@@ -338,7 +338,8 @@ describe("opening and closing", () => {
     open()
     fireEvent.click(inSheet().getByRole("link", { name: "See Club Pro" }))
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/pricing?for=club"))
-    expect(screen.queryByRole("dialog")).toBeNull()
+    // Closed by then; it leaves the DOM once its exit has played.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   })
 
   it.each([

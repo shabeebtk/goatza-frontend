@@ -12,18 +12,13 @@ import { openUpgradeForKey } from "@/features/plans/store/upgradeSheet.store"
 import { useLoadMoreSentinel } from "@/features/posts/hooks/useLoadMoreSentinel"
 import ProfileShareMenu from "@/features/profile/components/ProfileShareMenu/ProfileShareMenu"
 import { useMyProfile } from "@/features/profile/hooks/useProfileQueries"
-import { SettingsRows, SettingsToggleRow } from "@/features/settings/components/SettingsMenu/SettingsMenu"
 import { BackHeader } from "@/shared/components/ui"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import Button from "@/shared/components/ui/Button/Button"
 import { useNavigation } from "@/shared/services/navigation.service"
 import { useAuthStore } from "@/store/auth.store"
 
-import {
-  useProfileViewSettings,
-  useProfileViewsList,
-  useSetPrivateBrowsing,
-} from "../../hooks/useProfileViews"
+import { useProfileViewsList } from "../../hooks/useProfileViews"
 import {
   DEFAULT_PROFILE_VIEW_WINDOW,
   PROFILE_VIEWERS_FEATURE,
@@ -32,7 +27,6 @@ import {
   type ProfileViewWindow,
   type ProfileViewsFirstPage,
 } from "../../types"
-import { privateBrowsingDescription } from "../../copy"
 import styles from "./ProfileViewsPage.module.css"
 
 /** ?days=7|30|90, else 90. */
@@ -69,9 +63,10 @@ const KIND_TILES: { key: keyof ProfileViewsFirstPage["by_kind"]; label: string }
  *
  * The numbers (total, unique viewers, by kind, the trend, top places) are the
  * Free part and always show. The list of WHO is Pro: locked, it is three
- * blurred placeholder rows (no real data) under a "Go Pro" card. A private
- * viewer, a minor, or anyone viewing a minor's profile comes back anonymised
- * ("A coach from Kerala") and is never a link.
+ * blurred placeholder rows (no real data) under a "Go Pro" card. A minor, anyone
+ * viewing a minor's profile, or a view recorded while "Browse privately" still
+ * existed (it was removed on 16 Dec 2026; those rows stay private) comes back
+ * anonymised ("A coach from Kerala") and is never a link.
  *
  * Acting as an org: a calm sentence and no requests, because every one of
  * these endpoints is the person's own.
@@ -197,8 +192,6 @@ function PersonProfileViews() {
           )}
         </>
       ) : null}
-
-      <BrowsePrivatelyRow />
     </div>
   )
 }
@@ -341,26 +334,6 @@ function EmptyWindow({ days }: { days: ProfileViewWindow }) {
         />
       )}
     </div>
-  )
-}
-
-/** The same switch as Settings → Privacy. */
-export function BrowsePrivatelyRow() {
-  const role = useAuthStore((state) => state.user?.role)
-  const { data } = useProfileViewSettings()
-  const setPrivate = useSetPrivateBrowsing()
-
-  return (
-    <SettingsRows>
-      <SettingsToggleRow
-        icon="mdi:incognito"
-        label="Browse privately"
-        description={privateBrowsingDescription(role)}
-        checked={data?.private_browsing ?? false}
-        busy={setPrivate.isPending}
-        onChange={(next) => setPrivate.mutate(next)}
-      />
-    </SettingsRows>
   )
 }
 

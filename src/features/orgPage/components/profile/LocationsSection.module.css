@@ -59,18 +59,18 @@
   color: var(--color-text-muted);
 }
 
+/* Icon only: a round 44px button. Its name is the aria-label ("Directions to
+   <place>"), so screen readers still hear where it goes. */
 .directions {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-full);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   background: var(--color-brand-subtle);
   color: var(--color-brand-strong);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
   text-decoration: none;
   touch-action: manipulation;
   transition: background var(--duration-fast);

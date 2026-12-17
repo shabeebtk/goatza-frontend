@@ -13,18 +13,6 @@
    as if it was rebuilding itself. The dropdown, the account sheet, the badge
    pulse and the role skeleton's shimmer keep theirs; none of those is a bar
    arriving. */
-@keyframes dropDown {
-    from {
-        opacity: 0;
-        transform: translateY(-8px) scale(0.97);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-}
-
 @keyframes pulse-brand {
 
     0%,
@@ -458,7 +446,6 @@
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg);
     overflow: hidden;
-    animation: dropDown 0.22s var(--ease-spring) both;
     z-index: 300;
 }
 
@@ -753,9 +740,6 @@
    MOBILE ACCOUNT SHEET (triggered by long press)
    ───────────────────────────────────────────────────────────── */
 
-@keyframes sheetBackdropIn  { from { opacity: 0; } to { opacity: 1; } }
-@keyframes sheetSlideUp     { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
-
 .sheetBackdrop {
     position: fixed;
     inset: 0;
@@ -766,7 +750,6 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    animation: sheetBackdropIn 0.2s var(--ease-out) both;
     padding: 0;
 }
 
@@ -777,7 +760,6 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    animation: sheetSlideUp 0.28s var(--ease-spring) both;
 }
 
 .sheetHandle {

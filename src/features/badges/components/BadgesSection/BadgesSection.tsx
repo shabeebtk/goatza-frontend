@@ -20,6 +20,7 @@
  */
 
 import { useState } from "react"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import Link from "next/link"
 import { Icon } from "@iconify/react"
 
@@ -119,11 +120,13 @@ export default function BadgesSection({ username, isOwn }: { username: string; i
                 </div>
             )}
 
-            {listOpen && (
-                <BadgesSheet title={`Badges · ${data.earned}`} onClose={() => setListOpen(false)}>
-                    {() => <EarnedList badges={data.badges} />}
-                </BadgesSheet>
-            )}
+            <OverlayPresence>
+                {listOpen && (
+                    <BadgesSheet title={`Badges · ${data.earned}`} onClose={() => setListOpen(false)}>
+                        {() => <EarnedList badges={data.badges} />}
+                    </BadgesSheet>
+                )}
+            </OverlayPresence>
         </div>
     )
 }

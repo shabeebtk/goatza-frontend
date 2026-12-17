@@ -13,6 +13,7 @@ import { LANDING_COPY } from "@/features/install/installCopy"
 import { INSTALL_PATH, installDisplayUrl, installUrl } from "@/features/install/installLinks"
 import { iosGuideKind } from "@/features/install/iosSteps"
 import { Button } from "@/shared/components/ui"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import landing from "../LandingPage.module.css"
 import styles from "./LandingInstall.module.css"
 
@@ -175,7 +176,9 @@ export default function AppSection() {
         </div>
       </div>
 
-      {sheetOpen && iosKind && <IosStepsSheet kind={iosKind} onClose={() => setSheetOpen(false)} />}
+      <OverlayPresence>
+        {sheetOpen && iosKind && <IosStepsSheet kind={iosKind} onClose={() => setSheetOpen(false)} />}
+      </OverlayPresence>
     </section>
   )
 }

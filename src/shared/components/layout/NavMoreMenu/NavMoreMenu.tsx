@@ -23,6 +23,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import Link from "next/link"
 import { Icon } from "@iconify/react"
+import { FadeTransition, OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useCloseOnScroll } from "@/shared/hooks/useCloseOnScroll"
 import useIsMounted from "@/shared/hooks/useIsMounted"
 import { returnFocus } from "@/shared/services/focusReturn"
@@ -131,7 +132,7 @@ export default function NavMoreMenu({
     return () => returnFocus(trigger)
   }, [open, anchorRef])
 
-  if (!mounted || !open || !position) return null
+  if (!mounted) return null
 
   const renderRow = (row: MoreMenuRow) => {
     // Nowhere to go yet: a span, so it is never focusable and never a dead
@@ -178,16 +179,22 @@ export default function NavMoreMenu({
     )
   }
 
+  // OverlayPresence keeps the panel on screen while it fades out; `position`
+  // is state, so it is still there for the exit after `open` turns false.
   return createPortal(
-    <div
-      ref={panelRef}
-      className={styles.panel}
-      style={{ top: position.top, left: position.left, width: PANEL_WIDTH }}
-      role="menu"
-      aria-label={label}
-    >
-      {rows.map(renderRow)}
-    </div>,
+    <OverlayPresence>
+      {open && position && (
+        <FadeTransition
+          ref={panelRef}
+          className={styles.panel}
+          style={{ top: position.top, left: position.left, width: PANEL_WIDTH }}
+          role="menu"
+          aria-label={label}
+        >
+          {rows.map(renderRow)}
+        </FadeTransition>
+      )}
+    </OverlayPresence>,
     document.body
   )
 }

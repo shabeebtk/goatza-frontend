@@ -17,6 +17,12 @@ import { displaySize } from "../../utils/mediaBox"
 import MediaUnavailableTile from "../MediaUnavailableTile/MediaUnavailableTile"
 import styles from "./ImageMessage.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+    BackdropTransition,
+    ModalTransition,
+    OverlayPresence,
+    useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 // ── Progress ring ─────────────────────────────────────────────
 
@@ -64,25 +70,28 @@ function CancelConfirm({
 }) {
     useBodyScrollLock()
 
+    // Not again while the close animation plays (mounted in an OverlayPresence).
+    const exiting = useOverlayExiting()
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") onKeep()
+            if (e.key === "Escape" && !exiting) onKeep()
         }
         document.addEventListener("keydown", onKey)
         return () => {
             document.removeEventListener("keydown", onKey)
         }
-    }, [onKeep])
+    }, [onKeep, exiting])
 
     return createPortal(
-        <div
+        <BackdropTransition
+            kind="modal"
             className={styles.confirmBackdrop}
             role="dialog"
             aria-modal="true"
             aria-label="Cancel upload"
             onClick={onKeep}
         >
-            <div className={styles.confirmCard} onClick={(e) => e.stopPropagation()}>
+            <ModalTransition className={styles.confirmCard} onClick={(e) => e.stopPropagation()}>
                 <span className={styles.confirmIcon}>
                     <Icon icon="mdi:close-circle-outline" width={26} height={26} />
                 </span>
@@ -106,8 +115,8 @@ function CancelConfirm({
                         Cancel
                     </button>
                 </div>
-            </div>
-        </div>,
+            </ModalTransition>
+        </BackdropTransition>,
         document.body
     )
 }
@@ -302,33 +311,37 @@ export default function ImageMessage({
                 )}
             </div>
 
-            {viewerOpen && (
-                // One item: the full image, with the 640px thumb the bubble
-                // already has cached so the viewer opens on something and
-                // swaps to the full file once it has loaded. The dialog's own
-                // label is what a screen reader announces — in a bubble the
-                // photo IS the message and there is nothing else to say.
-                <MediaLightbox
-                    media={[{
-                        id: msg.id,
-                        media_type: "image",
-                        file_url: fullSrc,
-                        thumbnail_url: bubbleSrc,
-                    }]}
-                    label="Photo viewer"
-                    onClose={() => setViewerOpen(false)}
-                />
-            )}
+            <OverlayPresence>
+                {viewerOpen && (
+                    // One item: the full image, with the 640px thumb the bubble
+                    // already has cached so the viewer opens on something and
+                    // swaps to the full file once it has loaded. The dialog's own
+                    // label is what a screen reader announces — in a bubble the
+                    // photo IS the message and there is nothing else to say.
+                    <MediaLightbox
+                        media={[{
+                            id: msg.id,
+                            media_type: "image",
+                            file_url: fullSrc,
+                            thumbnail_url: bubbleSrc,
+                        }]}
+                        label="Photo viewer"
+                        onClose={() => setViewerOpen(false)}
+                    />
+                )}
+            </OverlayPresence>
 
-            {confirmCancel && (
-                <CancelConfirm
-                    onKeep={() => setConfirmCancel(false)}
-                    onConfirm={() => {
-                        setConfirmCancel(false)
-                        onRemove?.()
-                    }}
-                />
-            )}
+            <OverlayPresence>
+                {confirmCancel && (
+                    <CancelConfirm
+                        onKeep={() => setConfirmCancel(false)}
+                        onConfirm={() => {
+                            setConfirmCancel(false)
+                            onRemove?.()
+                        }}
+                    />
+                )}
+            </OverlayPresence>
         </div>
     )
 }

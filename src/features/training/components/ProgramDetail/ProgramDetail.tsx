@@ -25,6 +25,7 @@ import { BackHeader, Button } from "@/shared/components/ui"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { whenHistorySettled } from "@/shared/hooks/useBackToClose"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 import { useLeaveProgram, useProgram, useSkipProgramDay, useStartProgram, useTrainingCatalog } from "../../hooks/useTraining"
 import { useStartSession } from "../../hooks/useStartSession"
@@ -341,39 +342,41 @@ function ProgramPage({ program }: { program: Program }) {
                 )}
             </div>
 
-            {menuOpen && (
-                <TrainingSheet title={program.name} onClose={() => setMenuOpen(false)}>
-                    {(close) => (
-                        <div className={styles.menu}>
-                            {current && (
+            <OverlayPresence>
+                {menuOpen && (
+                    <TrainingSheet title={program.name} onClose={() => setMenuOpen(false)}>
+                        {(close) => (
+                            <div className={styles.menu}>
+                                {current && (
+                                    <button
+                                        type="button"
+                                        className={styles.menuItem}
+                                        onClick={() => {
+                                            close()
+                                            whenHistorySettled(() => setConfirm("skip"))
+                                        }}
+                                    >
+                                        <Icon icon="mdi:debug-step-over" width={20} height={20} aria-hidden="true" />
+                                        Skip this day
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     className={styles.menuItem}
+                                    data-tone="danger"
                                     onClick={() => {
                                         close()
-                                        whenHistorySettled(() => setConfirm("skip"))
+                                        whenHistorySettled(() => setConfirm("leave"))
                                     }}
                                 >
-                                    <Icon icon="mdi:debug-step-over" width={20} height={20} aria-hidden="true" />
-                                    Skip this day
+                                    <Icon icon="mdi:exit-run" width={20} height={20} aria-hidden="true" />
+                                    Leave program
                                 </button>
-                            )}
-                            <button
-                                type="button"
-                                className={styles.menuItem}
-                                data-tone="danger"
-                                onClick={() => {
-                                    close()
-                                    whenHistorySettled(() => setConfirm("leave"))
-                                }}
-                            >
-                                <Icon icon="mdi:exit-run" width={20} height={20} aria-hidden="true" />
-                                Leave program
-                            </button>
-                        </div>
-                    )}
-                </TrainingSheet>
-            )}
+                            </div>
+                        )}
+                    </TrainingSheet>
+                )}
+            </OverlayPresence>
 
             {start.dialog}
 

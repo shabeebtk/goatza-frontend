@@ -7,6 +7,7 @@ import { saveBlob, squadQrPng } from "@/features/squads/services/squadQr"
 import { useShareLink } from "@/features/squads/hooks/useShareLink"
 import Button from "@/shared/components/ui/Button/Button"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { pageLinkText, pageShareUrl } from "../../format"
 import type { PosterInput } from "../../services/pagePoster"
 import PosterSheet from "../PosterSheet/PosterSheet"
@@ -111,13 +112,15 @@ const ShareCard = forwardRef<
         <p className={styles.muted}>Your page&apos;s link appears once it has a username.</p>
       )}
 
-      {posterOpen && username && (
-        <PosterSheet
-          orgId={orgId}
-          input={{ ...poster, orgName, username }}
-          onClose={() => setPosterOpen(false)}
-        />
-      )}
+      <OverlayPresence>
+        {posterOpen && username && (
+          <PosterSheet
+            orgId={orgId}
+            input={{ ...poster, orgName, username }}
+            onClose={() => setPosterOpen(false)}
+          />
+        )}
+      </OverlayPresence>
     </section>
   )
 })

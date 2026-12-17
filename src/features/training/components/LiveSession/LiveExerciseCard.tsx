@@ -9,7 +9,9 @@
  * Previous is last time's matching set; a tap copies it in. Placeholders show
  * the target, else last time. ✓ ticks (filling empty fields from the target or
  * last time) or names the field still missing, which takes focus. The next-up
- * row is outlined and carries the timer for a timed measure.
+ * row has a light tint (no outline) and carries the timer for a timed measure.
+ * A value that beats last time gets a small trophy on its box
+ * (`recordFieldVsPrevious`).
  */
 
 import { Fragment, useState, type FocusEvent } from "react"
@@ -19,13 +21,14 @@ import { useToast } from "@/shared/components/ui/Toast/Toast"
 
 import { unlockSounds, type CueSettings } from "../../sounds"
 import { useLiveSessionStore } from "../../store/liveSession.store"
-import { previousFor, roundOf, type LiveExercise, type LivePointer, type LiveSet, type LiveTimer } from "../../store/liveSessionLogic"
+import { previousFor, recordFieldVsPrevious, roundOf, type LiveExercise, type LivePointer, type LiveSet, type LiveTimer } from "../../store/liveSessionLogic"
 import type { Catalog, LoggedSet, SetField, SetValues, Units } from "../../types"
 import { DEFAULT_CATEGORY_ICON } from "../../utils/catalogLabels"
 import { fieldUnit, measureFields, toInputText } from "../../utils/fieldInput"
 import { formatClock, formatSetValues } from "../../utils/format"
 import { COLUMN_LABEL, countdownSeconds, measureSpec } from "../../utils/measures"
 import NumberCell, { LIVE_INPUT_ATTR } from "./NumberCell"
+import RecordMark from "./RecordMark"
 import TimerPanel from "./TimerPanel"
 import styles from "./LiveSession.module.css"
 
@@ -194,6 +197,7 @@ export default function LiveExerciseCard({
                 <tbody>
                     {exercise.sets.map((set, index) => {
                         const previous = previousFor(exercise, set, last)
+                        const recordField = recordFieldVsPrevious(exercise.measure, catalogMeasure, set.values, previous)
                         const isNext = current?.setKey === set.key
                         const label = setLabel(exercise, index, set)
                         const startLabel = isNext && !timer ? timerLabel(set) : null
@@ -234,7 +238,8 @@ export default function LiveExerciseCard({
                                     {spec.columns.map((field) => {
                                         const hint = set.target?.[field] ?? previous?.[field] ?? null
                                         return (
-                                            <td key={field}>
+                                            <td key={field} className={styles.valueCell}>
+                                                {recordField === field && <RecordMark />}
                                                 <NumberCell
                                                     id={inputId(set.key, field)}
                                                     field={field}

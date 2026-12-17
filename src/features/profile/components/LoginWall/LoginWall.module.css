@@ -17,7 +17,6 @@
     backdrop-filter: blur(2px);
 
     padding-bottom: var(--safe-bottom);
-    animation: loginWallFade var(--duration-fast) var(--ease-out);
 }
 
 @media (min-width: 640px) {
@@ -43,8 +42,6 @@
     background: var(--color-surface);
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     box-shadow: var(--shadow-lg, 0 -8px 40px rgba(0, 0, 0, 0.35));
-
-    animation: loginWallUp var(--duration-base) var(--ease-out);
 }
 
 .dialog:focus {
@@ -154,32 +151,5 @@
     background: var(--color-surface-raised);
 }
 
-@keyframes loginWallFade {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
-}
-
-@keyframes loginWallUp {
-    from {
-        opacity: 0;
-        transform: translateY(16px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-    .backdrop,
-    .dialog {
-        animation: none;
-    }
-}
+/* Open and close are motion's (shared/components/ui/Overlay): .backdrop and
+   .dialog carry no entrance keyframes and no transform. */

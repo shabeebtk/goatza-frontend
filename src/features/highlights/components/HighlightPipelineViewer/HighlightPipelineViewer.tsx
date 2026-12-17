@@ -202,6 +202,10 @@ export default function HighlightPipelineViewer({
             /* Remount per player: index, progress and gesture state all belong to
                one reel and must not leak into the next. */
             key={player.username}
+            // No fade: this remounts per player, and the loading and "no clips"
+            // cards around it swap in instantly, so a fade-in would show the
+            // page underneath between two players. Open and close stay instant.
+            fade={false}
             clips={clips}
             owner={{
                 username: player.username,

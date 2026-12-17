@@ -5,7 +5,6 @@
    ============================================================ */
 
 @keyframes onbSpin { to { transform: rotate(360deg); } }
-@keyframes onbFade { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 
 /* ── Loading ──────────────────────────────────────────────────── */
 
@@ -66,7 +65,7 @@
   background: var(--color-surface-raised);
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-lg);
-  animation: onbFade 0.16s var(--ease-out) both;
+  /* Fades in and out through motion (shared/components/ui/Overlay). */
 }
 
 .confirmText {

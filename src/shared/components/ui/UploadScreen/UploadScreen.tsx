@@ -19,12 +19,17 @@
  * once history has settled (whenHistorySettled), because this opens in the
  * tick the composer closes. The screen itself appears at once, so the page is
  * never seen between the two.
+ *
+ * Closing fades it out (shared/components/ui/Overlay) — the backdrop is the
+ * whole screen on a phone and the card fades with it from 768px, the look the
+ * old CSS fade had. Opening on a phone stays instant, for the reason above.
  */
 
 import { Icon } from "@iconify/react"
 import { useEffect, useId, useRef, useState } from "react"
 
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
+import { BackdropTransition, OverlayPresence, useOverlayExiting } from "@/shared/components/ui/Overlay"
 import Portal from "@/shared/components/ui/Portal/Portal"
 import { useBackToClose, whenHistorySettled } from "@/shared/hooks/useBackToClose"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
@@ -121,11 +126,25 @@ export default function UploadScreen() {
     const task = useUploadQueueStore((s) =>
         s.view === "expanded" ? s.tasks.find((t) => t.id === s.focusedTaskId) ?? null : null
     )
-    if (!task) return null
+    const isPhone = useMediaQuery(PHONE)
+
+    // One presence per task shown, keyed by its id, so that `initial` can say
+    // "no entrance" on a phone every time a screen opens: it opens in the tick
+    // the composer closes, and a fade-in would show the page through it. The
+    // key stays on the last task after it goes, so its exit still plays; the
+    // same task coming back mid-exit keeps the key and is restored, and a
+    // DIFFERENT task replaces it at once, as it always did.
+    const [presenceKey, setPresenceKey] = useState<string | null>(() => task?.id ?? null)
+    if (task && task.id !== presenceKey) setPresenceKey(task.id)
+
     return (
-        <Portal>
-            <UploadScreenBody key={task.id} task={task} />
-        </Portal>
+        <OverlayPresence key={presenceKey ?? "none"} initial={!isPhone}>
+            {task && (
+                <Portal key={task.id}>
+                    <UploadScreenBody task={task} />
+                </Portal>
+            )}
+        </OverlayPresence>
     )
 }
 
@@ -134,6 +153,10 @@ function UploadScreenBody({ task }: { task: QueueTask }) {
     const isPhone = useMediaQuery(PHONE)
     const panelRef = useRef<HTMLDivElement | null>(null)
     const minimizeRef = useRef<HTMLButtonElement | null>(null)
+    // True while the fade-out plays: the body is still mounted (so the scroll
+    // lock, chrome-covered and the focus return all wait for the exit), but
+    // the screen is already minimized and must not act again.
+    const exiting = useOverlayExiting()
 
     const [confirming, setConfirming] = useState(false)
     const destination = useTaskDestination(task)
@@ -210,7 +233,7 @@ function UploadScreenBody({ task }: { task: QueueTask }) {
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape") {
                 event.preventDefault()
-                minimize()
+                if (!exiting) minimize()
                 return
             }
             if (event.key !== "Tab") return
@@ -244,7 +267,8 @@ function UploadScreenBody({ task }: { task: QueueTask }) {
 
     return (
         <>
-            <div
+            <BackdropTransition
+                kind="modal"
                 className={styles.backdrop}
                 onClick={(event) => {
                     if (event.target === event.currentTarget) minimize()
@@ -311,34 +335,28 @@ function UploadScreenBody({ task }: { task: QueueTask }) {
                         )}
                     </div>
 
-                    {!opening && (
+                    {/* No "Keep browsing": the Minimize arrow at the top is the
+                        way out, and it runs the same `minimize` (the history
+                        entry is consumed, the bars come back on unmount, the
+                        upload carries on). While it runs, the only action left
+                        here is Cancel; with nothing to offer, no footer. */}
+                    {!opening && (failed || cancellable) && (
                         <footer className={styles.actions}>
                             {failed ? (
                                 <FailureActions task={task} />
                             ) : (
-                                <>
-                                    <button
-                                        type="button"
-                                        className={styles.primaryBtn}
-                                        onClick={minimize}
-                                    >
-                                        Keep browsing
-                                    </button>
-                                    {cancellable && (
-                                        <button
-                                            type="button"
-                                            className={styles.textBtn}
-                                            onClick={() => setConfirming(true)}
-                                        >
-                                            Cancel upload
-                                        </button>
-                                    )}
-                                </>
+                                <button
+                                    type="button"
+                                    className={styles.textBtn}
+                                    onClick={() => setConfirming(true)}
+                                >
+                                    Cancel upload
+                                </button>
                             )}
                         </footer>
                     )}
                 </div>
-            </div>
+            </BackdropTransition>
 
             <ConfirmDialog
                 open={confirming && cancellable}

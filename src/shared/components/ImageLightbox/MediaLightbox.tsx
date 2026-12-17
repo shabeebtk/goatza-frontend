@@ -17,7 +17,9 @@
  * Mount it conditionally (`{open && <MediaLightbox … />}`) rather than passing
  * an `open` prop: the scroll lock, the history entry, the focus capture and
  * the focus return all hang off mount/unmount, which is what makes them
- * impossible to leak.
+ * impossible to leak. Wrap that conditional in `<OverlayPresence>`
+ * (shared/components/ui/Overlay) and the viewer fades out before it goes;
+ * those hooks then let go after the fade.
  *
  * Ways out: the ✕, Esc, the phone's back gesture. NOT a tap on the media —
  * the post viewer does not close on one either, and on a photo viewer a tap
@@ -35,6 +37,7 @@ import {
 import { Icon } from "@iconify/react"
 
 import Portal from "../ui/Portal/Portal"
+import { FadeTransition } from "@/shared/components/ui/Overlay"
 import styles from "./MediaLightbox.module.css"
 import { useBackToClose } from "@/shared/hooks/useBackToClose"
 import { returnFocus } from "@/shared/services/focusReturn"
@@ -431,7 +434,8 @@ export default function MediaLightbox({
 
     return (
         <Portal>
-            <div
+            <FadeTransition
+                rise={false}
                 ref={dialogRef}
                 className={styles.viewer}
                 role="dialog"
@@ -521,7 +525,7 @@ export default function MediaLightbox({
                         <Icon icon="mdi:chevron-right" width={28} height={28} />
                     </button>
                 )}
-            </div>
+            </FadeTransition>
         </Portal>
     )
 }

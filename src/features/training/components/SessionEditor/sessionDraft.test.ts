@@ -261,10 +261,28 @@ describe("validateSessionDraft", () => {
     })
 
     it("lets an edit make a session longer than it first ran", () => {
-        // The server now sets ended_at = start + duration on an edit.
+        // The server now sets ended_at = start + duration on an edit. Started
+        // at 17:00 with "now" 20:00 (India), so 2h 30m still ends in the past.
         const context: ValidateContext = { ...logContext, mode: "edit", exercisesChanged: false }
-        expect(validateSessionDraft(draft({ hours: "1", minutes: "0" }), context)).toEqual({})
-        expect(validateSessionDraft(draft({ hours: "2", minutes: "30" }), context)).toEqual({})
+        expect(validateSessionDraft(draft({ time: "17:00", hours: "1", minutes: "0" }), context)).toEqual({})
+        expect(validateSessionDraft(draft({ time: "17:00", hours: "2", minutes: "30" }), context)).toEqual({})
+    })
+
+    it("refuses a duration that would end later than now, past the server's five-minute grace", () => {
+        const context: ValidateContext = { ...logContext, mode: "edit", exercisesChanged: false }
+        // 18:00 + 2h 30m is 20:30 in India, half an hour after now.
+        expect(validateSessionDraft(draft({ hours: "2", minutes: "30" }), context).duration_seconds).toBe(
+            "That ends later than now."
+        )
+        // 18:00 + 2h 5m ends inside the grace; + 2h 10m does not.
+        expect(validateSessionDraft(draft({ hours: "2", minutes: "5" }), context).duration_seconds).toBeUndefined()
+        expect(validateSessionDraft(draft({ hours: "2", minutes: "10" }), context).duration_seconds).toBe(
+            "That ends later than now."
+        )
+        // Logging a new one follows the same rule.
+        expect(validateSessionDraft(draft({ hours: "2", minutes: "30" }), logContext).duration_seconds).toBe(
+            "That ends later than now."
+        )
     })
 
     it("refuses a start moved later than now on an edit, in the session's zone", () => {
