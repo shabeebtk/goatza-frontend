@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import { Icon } from "@iconify/react"
 import { Button } from "@/shared/components/ui"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import PhotoEditModal from "@/features/profile/components/PhotoEditModal/PhotoEditModal"
 import { useMyProfile } from "@/features/profile/hooks/useProfileQueries"
 import { useOnboardingStore } from "@/features/onboarding/store/onboarding.store"
@@ -104,18 +105,23 @@ export default function PreviewStep({ onNext }: { onNext: () => void }) {
 
       {/* Photo editor: portaled to body + lifted above the onboarding layer, so the
           onboarding modal's transform doesn't trap its position:fixed. */}
+      {/* The presence sits inside the portal: AnimatePresence only keeps
+          elements, and a portal is not one. */}
       {mounted &&
-        photoModal &&
         createPortal(
-          <div className={styles.photoPortal}>
-            <PhotoEditModal
-              type={photoModal}
-              currentSrc={photoModal === "profile" ? profile.profile_photo : profile.cover_photo}
-              username={profile.username}
-              isOwn
-              onClose={closePhoto}
-            />
-          </div>,
+          <OverlayPresence>
+            {photoModal && (
+              <div className={styles.photoPortal}>
+                <PhotoEditModal
+                  type={photoModal}
+                  currentSrc={photoModal === "profile" ? profile.profile_photo : profile.cover_photo}
+                  username={profile.username}
+                  isOwn
+                  onClose={closePhoto}
+                />
+              </div>
+            )}
+          </OverlayPresence>,
           document.body
         )}
     </>

@@ -3,15 +3,8 @@
    Centred card on desktop, bottom sheet below 768px.
    ============================================================ */
 
-@keyframes confirmBackdropIn { from { opacity: 0 } to { opacity: 1 } }
-@keyframes confirmSheetUp {
-  from { opacity: 0; transform: translateY(24px) }
-  to   { opacity: 1; transform: translateY(0) }
-}
-@keyframes confirmCardIn {
-  from { opacity: 0; transform: translateY(8px) scale(0.98) }
-  to   { opacity: 1; transform: translateY(0) scale(1) }
-}
+/* Open and close are motion's (shared/components/ui/Overlay): no keyframes
+   here, and no transform on .panel, which motion owns. */
 
 /* Above every sheet and viewer: this is the question asked ON TOP of one. */
 .backdrop {
@@ -24,7 +17,6 @@
   background: rgba(0, 0, 0, 0.62);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  animation: confirmBackdropIn 0.16s var(--ease-out) both;
 }
 
 .panel {
@@ -38,7 +30,6 @@
   border-top: 1.5px solid var(--color-border);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   box-shadow: var(--shadow-lg);
-  animation: confirmSheetUp 0.22s var(--ease-spring) both;
   outline: none;
 }
 
@@ -53,7 +44,6 @@
     padding-bottom: var(--space-5);
     border: 1.5px solid var(--color-border);
     border-radius: var(--radius-xl);
-    animation-name: confirmCardIn;
   }
 }
 

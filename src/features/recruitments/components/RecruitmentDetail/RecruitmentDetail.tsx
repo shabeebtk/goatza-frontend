@@ -28,8 +28,9 @@
  * why there is no application route to send people to.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import dayjs from "dayjs"
 import relativeTime from "dayjs/plugin/relativeTime"
 import { Icon } from "@iconify/react"
@@ -93,6 +94,8 @@ import type {
   RecruitmentMedia,
 } from "../../services/recruitments.api"
 import styles from "./RecruitmentDetail.module.css"
+import { FadeTransition, OverlayPresence } from "@/shared/components/ui/Overlay"
+import { hasInAppHistory, useSmartBack } from "@/shared/hooks/useSmartBack"
 
 dayjs.extend(relativeTime)
 
@@ -351,14 +354,16 @@ function PosterHero({
         onActivate={setViewerIdx}
         className={styles.posterThumbs}
       />
-      {viewerIdx !== null && (
-        <MediaLightbox
-          media={sorted}
-          startIndex={viewerIdx}
-          label="Recruitment media viewer"
-          onClose={() => setViewerIdx(null)}
-        />
-      )}
+      <OverlayPresence>
+        {viewerIdx !== null && (
+          <MediaLightbox
+            media={sorted}
+            startIndex={viewerIdx}
+            label="Recruitment media viewer"
+            onClose={() => setViewerIdx(null)}
+          />
+        )}
+      </OverlayPresence>
     </div>
   )
 }
@@ -453,7 +458,61 @@ interface RecruitmentDetailProps {
   onEdit?: () => void
 }
 
-export default function RecruitmentDetail({
+/**
+ * The page's ← arrow, for the player's route (/recruitments/<id>). The org's
+ * admin route draws its own BackHeader above the tabs, and the public /r/<id>
+ * page is PublicRecruitmentView with its own header, so neither gets a second.
+ *
+ * Whether there is an app page beneath is read ONCE, on arrival: every sheet
+ * on this page reserves a history entry (useBackToClose), and one opened and
+ * closed grows history.length past the baseline without putting anything of
+ * the app's underneath — useSmartBack alone would then router.back() out of
+ * the site from a trial opened off a shared link or a notification. With
+ * nothing beneath it REPLACES with /home, so back from there cannot land on
+ * the trial again. On a hard load the baseline is not recorded yet when this
+ * effect runs (a page's effects run before its layout's), which reads as
+ * "nothing beneath" — the right answer.
+ */
+function DetailBackButton() {
+  const router = useRouter()
+  const smartBack = useSmartBack("/home")
+  const arrivedWithHistoryRef = useRef<boolean | null>(null)
+  useEffect(() => {
+    if (arrivedWithHistoryRef.current === null) {
+      arrivedWithHistoryRef.current = hasInAppHistory()
+    }
+  }, [])
+
+  return (
+    <div className={styles.backRow}>
+      <button
+        type="button"
+        className={styles.backBtn}
+        aria-label="Go back"
+        onClick={() => {
+          if (arrivedWithHistoryRef.current) smartBack()
+          else router.replace("/home")
+        }}
+      >
+        <Icon icon="mdi:arrow-left" width={22} height={22} />
+      </button>
+    </div>
+  )
+}
+
+export default function RecruitmentDetail(props: RecruitmentDetailProps) {
+  if (props.isOrgView) return <RecruitmentDetailBody {...props} />
+  return (
+    <>
+      {/* Outside the body so it shows in every state — loading, gone, error —
+          and is mounted once, keeping its arrival reading. */}
+      <DetailBackButton />
+      <RecruitmentDetailBody {...props} />
+    </>
+  )
+}
+
+function RecruitmentDetailBody({
   recruitmentId,
   isOrgView = false,
   onEdit,
@@ -709,19 +768,21 @@ export default function RecruitmentDetail({
         {ORG_STATUS_LABEL[orgStatus] ?? orgStatus}
         {canOpenStatusMenu && <Icon icon="mdi:chevron-down" width={14} height={14} />}
       </button>
-      {canOpenStatusMenu && statusMenuOpen && (
-        <StatusChangeMenu
-          open
-          onClose={() => setStatusMenuOpen(false)}
-          recruitmentId={recruitmentId}
-          currentStatus={orgStatus}
-          orgId={r.organization.id}
-          onDelete={() => {
-            setStatusMenuOpen(false)
-            setDeleteOpen(true)
-          }}
-        />
-      )}
+      <OverlayPresence>
+        {canOpenStatusMenu && statusMenuOpen && (
+          <StatusChangeMenu
+            open
+            onClose={() => setStatusMenuOpen(false)}
+            recruitmentId={recruitmentId}
+            currentStatus={orgStatus}
+            orgId={r.organization.id}
+            onDelete={() => {
+              setStatusMenuOpen(false)
+              setDeleteOpen(true)
+            }}
+          />
+        )}
+      </OverlayPresence>
     </div>
   )
 
@@ -1502,16 +1563,23 @@ export default function RecruitmentDetail({
               >
                 <Icon icon="mdi:dots-horizontal" width={18} height={18} />
               </button>
+              {/* Fades and rises like every other menu, and fades out instead
+                  of vanishing; while it does, neither layer takes a tap. */}
+              <OverlayPresence>
               {moreOpen && (
                 <>
                   {/* Click-away layer: a bare menu over a scrolling page is a
-                      menu you cannot dismiss without picking something. */}
-                  <div
+                      menu you cannot dismiss without picking something. A
+                      transition too, so it stops catching taps the moment the
+                      menu starts closing rather than when it has gone. */}
+                  <FadeTransition
+                    key="more-scrim"
+                    rise={false}
                     className={styles.moreScrim}
                     onClick={() => setMoreOpen(false)}
                     aria-hidden="true"
                   />
-                  <div className={styles.moreMenu} role="menu">
+                  <FadeTransition key="more-menu" className={styles.moreMenu} role="menu">
                     <button
                       className={styles.moreItem}
                       role="menuitem"
@@ -1587,9 +1655,10 @@ export default function RecruitmentDetail({
                         Change status
                       </button>
                     )}
-                  </div>
+                  </FadeTransition>
                 </>
               )}
+              </OverlayPresence>
             </div>
           </>
         ) : hasApplied ? (
@@ -1639,42 +1708,50 @@ export default function RecruitmentDetail({
       )}
 
       {/* ── Overlays ── */}
-      {applyOpen && (
-        <ApplyRecruitmentModal recruitment={r} onClose={() => setApplyOpen(false)} />
-      )}
+      <OverlayPresence>
+        {applyOpen && (
+          <ApplyRecruitmentModal recruitment={r} onClose={() => setApplyOpen(false)} />
+        )}
+      </OverlayPresence>
 
-      {deleteOpen && asOrganiser && canDelete && (
-        <DeleteRecruitmentDialog
-          recruitmentId={r.id}
-          orgId={r.organization.id}
-          onClose={() => setDeleteOpen(false)}
-        />
-      )}
+      <OverlayPresence>
+        {deleteOpen && asOrganiser && canDelete && (
+          <DeleteRecruitmentDialog
+            recruitmentId={r.id}
+            orgId={r.organization.id}
+            onClose={() => setDeleteOpen(false)}
+          />
+        )}
+      </OverlayPresence>
 
-      {appSheetOpen && r.my_application && (
-        <ApplicationSheet
-          r={r}
-          onClose={() => setAppSheetOpen(false)}
-          onReapply={onReapply}
-        />
-      )}
+      <OverlayPresence>
+        {appSheetOpen && r.my_application && (
+          <ApplicationSheet
+            r={r}
+            onClose={() => setAppSheetOpen(false)}
+            onReapply={onReapply}
+          />
+        )}
+      </OverlayPresence>
 
-      {reportOpen && (
-        <ReportSheet
-          targetType="recruitment"
-          targetId={r.id}
-          username={r.organization.username}
-          // A recruitment is always org-owned, so the block shortcut points at
-          // the club that published it.
-          blockTarget={{
-            type: "organization",
-            id: r.organization.id,
-            username: r.organization.username,
-            name: r.organization.name,
-          }}
-          onClose={() => setReportOpen(false)}
-        />
-      )}
+      <OverlayPresence>
+        {reportOpen && (
+          <ReportSheet
+            targetType="recruitment"
+            targetId={r.id}
+            username={r.organization.username}
+            // A recruitment is always org-owned, so the block shortcut points at
+            // the club that published it.
+            blockTarget={{
+              type: "organization",
+              id: r.organization.id,
+              username: r.organization.username,
+              name: r.organization.name,
+            }}
+            onClose={() => setReportOpen(false)}
+          />
+        )}
+      </OverlayPresence>
 
       {canShare && (
       <ShareSheet

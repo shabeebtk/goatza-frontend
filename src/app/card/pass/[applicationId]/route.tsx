@@ -38,6 +38,7 @@ import {
 } from "@/features/profile/utils/shareCard/rateLimit"
 import PassCard from "@/features/recruitments/utils/PassCard"
 import type { TrialPass } from "@/features/recruitments/services/announcements.api"
+import { serverApiBase } from "@/shared/services/serverApiBase"
 
 export const runtime = "nodejs"
 
@@ -70,24 +71,41 @@ async function loadPass(
     applicationId: string,
     authorization: string,
 ): Promise<TrialPass | null> {
-    const base = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "")
-    if (!base) return null
+    // serverApiBase, never NEXT_PUBLIC_API_URL as is: in production that is
+    // "/api", and a relative URL is not a URL on the server — every pass came
+    // back as "Couldn't make the image". Every "no" below is the same 404 to
+    // the caller, so the reason is logged (status or error, never the token).
+    const base = serverApiBase()
+    if (!base) {
+        console.error(
+            "[card/pass] No API base URL. Set API_ORIGIN (preferred) or NEXT_PUBLIC_SITE_URL."
+        )
+        return null
+    }
 
     try {
         const response = await fetch(
-            `${base}/recruitments/applications/${applicationId}/pass`,
+            `${base}/recruitments/applications/${encodeURIComponent(applicationId)}/pass`,
             {
                 headers: { Authorization: authorization, "X-Actor-Type": "user" },
                 cache: "no-store",
             },
         )
-        if (!response.ok) return null
+        if (!response.ok) {
+            console.error(
+                `[card/pass] API answered ${response.status} for application ${applicationId}`
+            )
+            return null
+        }
 
         const payload = await response.json()
         return (payload?.data as TrialPass) ?? null
-    } catch {
+    } catch (error) {
         // A backend that is down is not a pass this caller may not see, but
         // there is nothing useful to render either way.
+        console.error(
+            `[card/pass] Fetch failed for application ${applicationId}: ${error instanceof Error ? error.message : String(error)}`
+        )
         return null
     }
 }
@@ -104,6 +122,7 @@ export async function GET(
             headers: {
                 "Content-Type": "text/plain",
                 "Retry-After": String(RETRY_AFTER_SECONDS),
+                "Cache-Control": "no-store",
             },
         })
     }

@@ -2,6 +2,8 @@
 
 import { useEffect } from "react"
 
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
+
 import { useBoostSheetStore } from "../../store/boostSheet.store"
 import BoostSheet from "./BoostSheet"
 
@@ -19,13 +21,17 @@ export default function BoostSheetGate() {
   // with it.
   useEffect(() => close, [close])
 
-  if (!request) return null
-
+  // The presence keeps the sheet mounted while it slides away; its scroll
+  // lock and history entry go after the exit.
   return (
-    <BoostSheet
-      key={`${request.targetType}:${request.targetId}`}
-      request={request}
-      onClose={close}
-    />
+    <OverlayPresence>
+      {request && (
+        <BoostSheet
+          key={`${request.targetType}:${request.targetId}`}
+          request={request}
+          onClose={close}
+        />
+      )}
+    </OverlayPresence>
   )
 }

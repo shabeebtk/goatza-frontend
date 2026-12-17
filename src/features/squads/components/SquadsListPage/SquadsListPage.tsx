@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Icon } from "@iconify/react"
 
 import { BackHeader, Button } from "@/shared/components/ui"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useSquads } from "../../hooks/useSquads"
 import { useSquadPermissions } from "../../hooks/useSquadPermissions"
 import { squadErrorCode } from "../../squadErrors"
@@ -235,7 +236,9 @@ export default function SquadsListPage({ orgId }: { orgId: string }) {
         </>
       )}
 
-      {creating && <NewSquadSheet orgId={orgId} onClose={() => setCreating(false)} />}
+      <OverlayPresence>
+        {creating && <NewSquadSheet orgId={orgId} onClose={() => setCreating(false)} />}
+      </OverlayPresence>
     </div>
   )
 }

@@ -8,6 +8,7 @@ import relativeTime from "dayjs/plugin/relativeTime"
 import { Avatar, Button } from "@/shared/components/ui"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import {
   useApproveSquadRequests,
   useCancelSquadInvite,
@@ -395,16 +396,18 @@ export default function RequestsTab({
         }}
       />
 
-      {reviewing && (
-        <ApproveSheet
-          orgId={orgId}
-          squad={squad}
-          request={reviewingLive ?? reviewing}
-          // An answered request leaves the list, and `chosen` only counts rows
-          // still in it, so nothing needs unselecting here.
-          onClose={() => setReviewing(null)}
-        />
-      )}
+      <OverlayPresence>
+        {reviewing && (
+          <ApproveSheet
+            orgId={orgId}
+            squad={squad}
+            request={reviewingLive ?? reviewing}
+            // An answered request leaves the list, and `chosen` only counts rows
+            // still in it, so nothing needs unselecting here.
+            onClose={() => setReviewing(null)}
+          />
+        )}
+      </OverlayPresence>
     </div>
   )
 }

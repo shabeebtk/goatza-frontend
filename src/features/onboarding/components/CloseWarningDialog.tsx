@@ -2,6 +2,7 @@
 
 import { useId } from "react"
 import { Icon } from "@iconify/react"
+import { BackdropTransition, ModalTransition } from "@/shared/components/ui/Overlay"
 import styles from "./OnboardingModal.module.css"
 
 /**
@@ -10,6 +11,8 @@ import styles from "./OnboardingModal.module.css"
  *  - mustChooseRole: new users who haven't saved a role can't skip — the only way
  *    out is to pick a role first.
  *  - normal: leaving is allowed but discards the current step's unsaved changes.
+ *
+ * OnboardingModal mounts it inside an OverlayPresence, so it fades out too.
  */
 export default function CloseWarningDialog({
   mustChooseRole,
@@ -24,8 +27,8 @@ export default function CloseWarningDialog({
   const descId = useId()
 
   return (
-    <div className={styles.warningBackdrop}>
-      <div
+    <BackdropTransition kind="modal" className={styles.warningBackdrop}>
+      <ModalTransition
         className={styles.warningCard}
         role="alertdialog"
         aria-modal="true"
@@ -80,7 +83,7 @@ export default function CloseWarningDialog({
             </>
           )}
         </div>
-      </div>
-    </div>
+      </ModalTransition>
+    </BackdropTransition>
   )
 }

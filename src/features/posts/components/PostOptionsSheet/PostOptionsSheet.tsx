@@ -11,6 +11,12 @@ import BlockConfirmSheet from "@/features/moderation/components/BlockConfirmShee
 import ReportSheet from "@/features/moderation/components/ReportSheet/ReportSheet"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  OverlayPresence,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 import type { PostMedia } from "../../services/posts.api"
 import { boostResultsHref } from "@/features/boosts/boosts"
 import { useBoostEntryState } from "@/features/boosts/hooks/useBoosts"
@@ -110,14 +116,16 @@ export default function PostOptionsSheet({
   // viewer and closing either first leaves the page in the right state.
   useBodyScrollLock()
 
-  // Close on Escape
+  // Close on Escape — not again while the close animation plays (the caller
+  // mounts this inside an OverlayPresence, so it outlives its own close).
+  const exiting = useOverlayExiting()
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
+      if (e.key === "Escape" && !exiting) onClose()
     }
     document.addEventListener("keydown", handler)
     return () => document.removeEventListener("keydown", handler)
-  }, [onClose])
+  }, [onClose, exiting])
 
   const handleBackdrop = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.target === backdropRef.current) onClose()
@@ -146,7 +154,7 @@ export default function PostOptionsSheet({
   }
 
   return createPortal(
-    <div
+    <BackdropTransition
       ref={backdropRef}
       className={styles.backdrop}
       onClick={handleBackdrop}
@@ -154,7 +162,7 @@ export default function PostOptionsSheet({
       aria-modal="true"
       aria-label="Post options"
     >
-      <div className={styles.sheet}>
+      <SheetTransition modalFrom={640} className={styles.sheet}>
         {/* Drag handle (mobile) */}
         <div className={styles.handle} aria-hidden="true" />
 
@@ -425,46 +433,50 @@ export default function PostOptionsSheet({
             </button>
           </>
         )}
-      </div>
-      {reportOpen && (
-        <ReportSheet
-          targetType="post"
-          targetId={postId}
-          username={author?.username}
-          // The block shortcut acts on the AUTHOR, not the post. Omitted when
-          // the caller never wired an author — the sheet just hides the row.
-          blockTarget={
-            author
-              ? {
-                  type: author.type,
-                  id: author.id,
-                  username: author.username,
-                  name: author.name,
-                }
-              : undefined
-          }
-          // Close the whole options sheet too: the report is filed, and leaving
-          // the menu open behind it invites a second tap on the same row.
-          onClose={() => {
-            setReportOpen(false)
-            onClose()
-          }}
-        />
-      )}
-      {blockOpen && author && (
-        <BlockConfirmSheet
-          targetType={author.type}
-          targetId={author.id}
-          username={author.username}
-          name={author.name}
-          onClose={() => setBlockOpen(false)}
-          // The feed cards are already filtered out by useBlock; closing the
-          // options sheet too leaves the user back on a feed that no longer
-          // contains the post they were looking at.
-          onBlocked={onClose}
-        />
-      )}
-    </div>,
+      </SheetTransition>
+      <OverlayPresence>
+        {reportOpen && (
+          <ReportSheet
+            targetType="post"
+            targetId={postId}
+            username={author?.username}
+            // The block shortcut acts on the AUTHOR, not the post. Omitted when
+            // the caller never wired an author — the sheet just hides the row.
+            blockTarget={
+              author
+                ? {
+                    type: author.type,
+                    id: author.id,
+                    username: author.username,
+                    name: author.name,
+                  }
+                : undefined
+            }
+            // Close the whole options sheet too: the report is filed, and leaving
+            // the menu open behind it invites a second tap on the same row.
+            onClose={() => {
+              setReportOpen(false)
+              onClose()
+            }}
+          />
+        )}
+      </OverlayPresence>
+      <OverlayPresence>
+        {blockOpen && author && (
+          <BlockConfirmSheet
+            targetType={author.type}
+            targetId={author.id}
+            username={author.username}
+            name={author.name}
+            onClose={() => setBlockOpen(false)}
+            // The feed cards are already filtered out by useBlock; closing the
+            // options sheet too leaves the user back on a feed that no longer
+            // contains the post they were looking at.
+            onBlocked={onClose}
+          />
+        )}
+      </OverlayPresence>
+    </BackdropTransition>,
     document.body
   )
 }

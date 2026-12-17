@@ -17,6 +17,7 @@ import { BackHeader, Button } from "@/shared/components/ui"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { whenHistorySettled } from "@/shared/hooks/useBackToClose"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 import { useDeleteExercise, useExercise, useTrainingCatalog } from "../../hooks/useTraining"
 import { useTrainingUnits } from "../../hooks/useTrainingUnits"
@@ -321,52 +322,60 @@ export default function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
                 </div>
             )}
 
-            {overlay === "history" && (
-                <ExerciseHistorySheet
-                    exerciseId={exercise.id}
-                    measure={exercise.measure}
-                    units={units}
-                    today={today}
-                    onClose={() => setOverlay(null)}
-                />
-            )}
-            {overlay === "routine" && <AddToRoutineSheet exercise={exercise} onClose={() => setOverlay(null)} />}
-            {overlay === "menu" && (
-                <TrainingSheet title={exercise.name} onClose={() => setOverlay(null)}>
-                    {(close) => (
-                        <div className={styles.menu}>
-                            <button
-                                type="button"
-                                className={styles.menuItem}
-                                onClick={() => {
-                                    close()
-                                    // Opens once the menu's history entry is gone, so
-                                    // no dead entry is left under the edit sheet.
-                                    whenHistorySettled(() => setOverlay("edit"))
-                                }}
-                            >
-                                <Icon icon="mdi:pencil-outline" width={20} height={20} aria-hidden="true" />
-                                Edit
-                            </button>
-                            <button
-                                type="button"
-                                className={styles.menuItem}
-                                data-tone="danger"
-                                onClick={() => {
-                                    close()
-                                    whenHistorySettled(() => setConfirmDelete(true))
-                                }}
-                            >
-                                <Icon icon="mdi:delete-outline" width={20} height={20} aria-hidden="true" />
-                                Delete
-                            </button>
-                        </div>
-                    )}
-                </TrainingSheet>
-            )}
-            {overlay === "edit" && (
-                <CustomExerciseSheet exercise={exercise} units={units} onClose={() => setOverlay(null)} />
-            )}
+            <OverlayPresence>
+                {overlay === "history" && (
+                    <ExerciseHistorySheet
+                        exerciseId={exercise.id}
+                        measure={exercise.measure}
+                        units={units}
+                        today={today}
+                        onClose={() => setOverlay(null)}
+                    />
+                )}
+            </OverlayPresence>
+            <OverlayPresence>
+                {overlay === "routine" && <AddToRoutineSheet exercise={exercise} onClose={() => setOverlay(null)} />}
+            </OverlayPresence>
+            <OverlayPresence>
+                {overlay === "menu" && (
+                    <TrainingSheet title={exercise.name} onClose={() => setOverlay(null)}>
+                        {(close) => (
+                            <div className={styles.menu}>
+                                <button
+                                    type="button"
+                                    className={styles.menuItem}
+                                    onClick={() => {
+                                        close()
+                                        // Opens once the menu's history entry is gone, so
+                                        // no dead entry is left under the edit sheet.
+                                        whenHistorySettled(() => setOverlay("edit"))
+                                    }}
+                                >
+                                    <Icon icon="mdi:pencil-outline" width={20} height={20} aria-hidden="true" />
+                                    Edit
+                                </button>
+                                <button
+                                    type="button"
+                                    className={styles.menuItem}
+                                    data-tone="danger"
+                                    onClick={() => {
+                                        close()
+                                        whenHistorySettled(() => setConfirmDelete(true))
+                                    }}
+                                >
+                                    <Icon icon="mdi:delete-outline" width={20} height={20} aria-hidden="true" />
+                                    Delete
+                                </button>
+                            </div>
+                        )}
+                    </TrainingSheet>
+                )}
+            </OverlayPresence>
+            <OverlayPresence>
+                {overlay === "edit" && (
+                    <CustomExerciseSheet exercise={exercise} units={units} onClose={() => setOverlay(null)} />
+                )}
+            </OverlayPresence>
 
             {start.dialog}
 

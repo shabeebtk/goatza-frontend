@@ -1,7 +1,6 @@
 import api from "@/core/api/axios"
 
 import type {
-  ProfileViewSettings,
   ProfileViewSummary,
   ProfileViewWindow,
   ProfileViewsFirstPage,
@@ -35,21 +34,5 @@ export const getProfileViewsApi = async (
   const params: Record<string, string | number> = { days }
   if (cursor) params.cursor = cursor
   const res = await api.get("/profile-views", { ...asPerson, params })
-  return res.data.data
-}
-
-export const getProfileViewSettingsApi = async (): Promise<ProfileViewSettings> => {
-  const res = await api.get("/profile-views/settings", asPerson)
-  return res.data.data
-}
-
-export const setPrivateBrowsingApi = async (
-  privateBrowsing: boolean
-): Promise<ProfileViewSettings> => {
-  const res = await api.patch(
-    "/profile-views/settings",
-    { private_browsing: privateBrowsing },
-    asPerson
-  )
   return res.data.data
 }

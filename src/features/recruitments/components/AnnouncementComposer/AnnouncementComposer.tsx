@@ -18,6 +18,11 @@ import { useEffect, useMemo, useState } from "react"
 import { Icon } from "@iconify/react"
 
 import { getApiErrorMessage } from "@/core/api/getApiErrorMessage"
+import {
+    BackdropTransition,
+    OverlayPresence,
+    SheetTransition,
+} from "@/shared/components/ui/Overlay"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { settleViewport } from "@/shared/utils/settleViewport"
 
@@ -125,8 +130,6 @@ export default function AnnouncementComposer({
 
     const { mutate: send, isPending } = useCreateAnnouncement(recruitment.id)
 
-    if (!open) return null
-
     const canSend =
         title.trim().length > 0 && body.trim().length > 0 && !isPending
 
@@ -166,140 +169,146 @@ export default function AnnouncementComposer({
         )
     }
 
+    // Mounted for the life of the page and gated on `open`: the presence keeps
+    // the sheet on screen, with what was typed, while it slides away.
     return (
-        <div
-            className={styles.backdrop}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Post an announcement"
-        >
-            <div className={styles.sheet}>
-                <header className={styles.header}>
-                    <h2 className={styles.heading}>Post an announcement</h2>
-                    <button
-                        className={styles.close}
-                        onClick={onClose}
-                        type="button"
-                        aria-label="Close"
-                        disabled={isPending}
-                    >
-                        <Icon icon="mdi:close" width={18} height={18} />
-                    </button>
-                </header>
-
-                <div className={styles.body}>
-                    <label className={styles.field}>
-                        <span className={styles.label}>
-                            Title
-                            <span className={styles.counter}>
-                                {title.length}/{TITLE_MAX}
-                            </span>
-                        </span>
-                        <input
-                            className={styles.input}
-                            value={title}
-                            onChange={(e) => setTitle(e.target.value.slice(0, TITLE_MAX))}
-                            placeholder="Venue has changed"
-                            disabled={isPending}
-                            autoFocus
-                        />
-                    </label>
-
-                    <label className={styles.field}>
-                        <span className={styles.label}>
-                            Message
-                            <span className={styles.counter}>
-                                {body.length}/{BODY_MAX}
-                            </span>
-                        </span>
-                        <textarea
-                            className={styles.textarea}
-                            value={body}
-                            onChange={(e) => setBody(e.target.value.slice(0, BODY_MAX))}
-                            placeholder="We've moved to Corporation Stadium, Gate 3. Same date and reporting time."
-                            rows={5}
-                            disabled={isPending}
-                        />
-                    </label>
-
-                    <fieldset className={styles.field}>
-                        <legend className={styles.label}>Who gets this</legend>
-                        {AUDIENCES.map((option) => (
-                            <label key={option.value} className={styles.radio}>
-                                <input
-                                    type="radio"
-                                    name="audience"
-                                    checked={audience === option.value}
-                                    onChange={() => setAudience(option.value)}
-                                    disabled={isPending}
-                                />
-                                <span>
-                                    <strong>{option.label}</strong>
-                                    <small>{option.hint}</small>
-                                </span>
-                            </label>
-                        ))}
-                    </fieldset>
-
-                    {canFilterByDate && (
-                        <label className={styles.field}>
-                            <span className={styles.label}>
-                                Only one date{" "}
-                                <span className={styles.optional}>Optional</span>
-                            </span>
-                            <select
-                                className={styles.input}
-                                value={sessionId}
-                                onChange={(e) => setSessionId(e.target.value)}
+        <OverlayPresence>
+            {open && (
+                <BackdropTransition
+                    className={styles.backdrop}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Post an announcement"
+                >
+                    <SheetTransition modalFrom={640} className={styles.sheet}>
+                        <header className={styles.header}>
+                            <h2 className={styles.heading}>Post an announcement</h2>
+                            <button
+                                className={styles.close}
+                                onClick={onClose}
+                                type="button"
+                                aria-label="Close"
                                 disabled={isPending}
                             >
-                                <option value="">Everyone, whichever date</option>
-                                {sessions.map((session) => (
-                                    <option key={session.id} value={session.id}>
-                                        {sessionOptionLabel(session, recruitment)}
-                                    </option>
+                                <Icon icon="mdi:close" width={18} height={18} />
+                            </button>
+                        </header>
+
+                        <div className={styles.body}>
+                            <label className={styles.field}>
+                                <span className={styles.label}>
+                                    Title
+                                    <span className={styles.counter}>
+                                        {title.length}/{TITLE_MAX}
+                                    </span>
+                                </span>
+                                <input
+                                    className={styles.input}
+                                    value={title}
+                                    onChange={(e) => setTitle(e.target.value.slice(0, TITLE_MAX))}
+                                    placeholder="Venue has changed"
+                                    disabled={isPending}
+                                    autoFocus
+                                />
+                            </label>
+
+                            <label className={styles.field}>
+                                <span className={styles.label}>
+                                    Message
+                                    <span className={styles.counter}>
+                                        {body.length}/{BODY_MAX}
+                                    </span>
+                                </span>
+                                <textarea
+                                    className={styles.textarea}
+                                    value={body}
+                                    onChange={(e) => setBody(e.target.value.slice(0, BODY_MAX))}
+                                    placeholder="We've moved to Corporation Stadium, Gate 3. Same date and reporting time."
+                                    rows={5}
+                                    disabled={isPending}
+                                />
+                            </label>
+
+                            <fieldset className={styles.field}>
+                                <legend className={styles.label}>Who gets this</legend>
+                                {AUDIENCES.map((option) => (
+                                    <label key={option.value} className={styles.radio}>
+                                        <input
+                                            type="radio"
+                                            name="audience"
+                                            checked={audience === option.value}
+                                            onChange={() => setAudience(option.value)}
+                                            disabled={isPending}
+                                        />
+                                        <span>
+                                            <strong>{option.label}</strong>
+                                            <small>{option.hint}</small>
+                                        </span>
+                                    </label>
                                 ))}
-                            </select>
-                        </label>
-                    )}
-                </div>
+                            </fieldset>
 
-                <footer className={styles.footer}>
-                    {/* The button never reads "Send" without a number. */}
-                    <p className={styles.count} aria-live="polite">
-                        {countLoading && count === undefined ? (
-                            "Counting recipients…"
-                        ) : count === undefined ? (
-                            "Couldn't count recipients."
-                        ) : (
-                            <>
-                                This will notify <strong>{count}</strong> player
-                                {count === 1 ? "" : "s"}.
-                            </>
-                        )}
-                    </p>
+                            {canFilterByDate && (
+                                <label className={styles.field}>
+                                    <span className={styles.label}>
+                                        Only one date{" "}
+                                        <span className={styles.optional}>Optional</span>
+                                    </span>
+                                    <select
+                                        className={styles.input}
+                                        value={sessionId}
+                                        onChange={(e) => setSessionId(e.target.value)}
+                                        disabled={isPending}
+                                    >
+                                        <option value="">Everyone, whichever date</option>
+                                        {sessions.map((session) => (
+                                            <option key={session.id} value={session.id}>
+                                                {sessionOptionLabel(session, recruitment)}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                            )}
+                        </div>
 
-                    <button
-                        className={styles.send}
-                        onClick={submit}
-                        type="button"
-                        disabled={!canSend || count === undefined}
-                    >
-                        {isPending ? (
-                            "Sending…"
-                        ) : (
-                            <>
-                                Send to {count ?? "…"} player{count === 1 ? "" : "s"}
-                            </>
-                        )}
-                    </button>
+                        <footer className={styles.footer}>
+                            {/* The button never reads "Send" without a number. */}
+                            <p className={styles.count} aria-live="polite">
+                                {countLoading && count === undefined ? (
+                                    "Counting recipients…"
+                                ) : count === undefined ? (
+                                    "Couldn't count recipients."
+                                ) : (
+                                    <>
+                                        This will notify <strong>{count}</strong> player
+                                        {count === 1 ? "" : "s"}.
+                                    </>
+                                )}
+                            </p>
 
-                    <p className={styles.warning}>
-                        <Icon icon="mdi:alert-outline" width={13} height={13} />
-                        Notifications and messages already sent can&apos;t be recalled.
-                    </p>
-                </footer>
-            </div>
-        </div>
+                            <button
+                                className={styles.send}
+                                onClick={submit}
+                                type="button"
+                                disabled={!canSend || count === undefined}
+                            >
+                                {isPending ? (
+                                    "Sending…"
+                                ) : (
+                                    <>
+                                        Send to {count ?? "…"} player{count === 1 ? "" : "s"}
+                                    </>
+                                )}
+                            </button>
+
+                            <p className={styles.warning}>
+                                <Icon icon="mdi:alert-outline" width={13} height={13} />
+                                Notifications and messages already sent can&apos;t be recalled.
+                            </p>
+                        </footer>
+                    </SheetTransition>
+                </BackdropTransition>
+            )}
+        </OverlayPresence>
     )
 }

@@ -7,17 +7,15 @@ import { Icon } from "@iconify/react"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import { useNavigation } from "@/shared/services/navigation.service"
 import { usePostLikes } from "@/features/posts/hooks/usePostLikes"
-import type { PostLike, ReactionType } from "@/features/posts/services/posts.api"
+import type { PostLike } from "@/features/posts/services/posts.api"
+import { reactionMeta } from "@/features/posts/utils/reactions"
 import styles from "./PostLikesModal.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
-
-// Reaction icon + colour, keyed by type (mirrors PostCard / PostActions).
-const REACTION_META: Record<ReactionType, { icon: string; color: string; label: string }> = {
-  like: { icon: "mdi:lightning-bolt", color: "var(--color-brand)", label: "Like" },
-  fire: { icon: "mdi:fire", color: "#FF5E00", label: "Fire" },
-  respect: { icon: "fluent:hand-wave-24-filled", color: "#FFC83D", label: "Respect" },
-  funny: { icon: "fluent:emoji-laugh-24-filled", color: "#FFC83D", label: "Funny" },
-}
+import {
+  BackdropTransition,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 const SKELETON_COUNT = 8
 
@@ -34,7 +32,8 @@ function LikeRow({ like, onNavigate }: { like: PostLike; onNavigate: () => void 
   const { actor, actor_type } = like
   const avatar = actor.profile_photo || actor.logo || undefined
   const initials = (actor.name || actor.username || "?").slice(0, 2).toUpperCase()
-  const meta = REACTION_META[like.type] ?? REACTION_META.like
+  // The one definition the like button and the stats row use too.
+  const meta = reactionMeta(like.type)
 
   return (
     <li className={styles.row}>
@@ -53,7 +52,7 @@ function LikeRow({ like, onNavigate }: { like: PostLike; onNavigate: () => void 
       </Link>
 
       <span className={styles.reaction} title={meta.label} aria-label={meta.label}>
-        <Icon icon={meta.icon} width={22} height={22} color={meta.color} />
+        <Icon icon={meta.icon} width={22} height={22} />
       </span>
     </li>
   )
@@ -79,12 +78,14 @@ export default function PostLikesModal({ postId, totalCount, onClose }: PostLike
   // Lock body scroll while open
   useBodyScrollLock()
 
-  // Close on Escape
+  // Close on Escape — not again while the close animation plays. The parent
+  // mounts this inside an OverlayPresence, so it stays mounted for the exit.
+  const exiting = useOverlayExiting()
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose() }
+    const handler = (e: KeyboardEvent) => { if (e.key === "Escape" && !exiting) onClose() }
     document.addEventListener("keydown", handler)
     return () => document.removeEventListener("keydown", handler)
-  }, [onClose])
+  }, [onClose, exiting])
 
   // Infinite scroll
   const handleObserver = useCallback(
@@ -109,7 +110,7 @@ export default function PostLikesModal({ postId, totalCount, onClose }: PostLike
   }
 
   return createPortal(
-    <div
+    <BackdropTransition
       ref={backdropRef}
       className={styles.backdrop}
       onClick={handleBackdrop}
@@ -117,7 +118,7 @@ export default function PostLikesModal({ postId, totalCount, onClose }: PostLike
       aria-modal="true"
       aria-label="Reactions"
     >
-      <div className={styles.sheet}>
+      <SheetTransition modalFrom={640} className={styles.sheet}>
         <div className={styles.handle} aria-hidden="true" />
 
         {/* ── Header ── */}
@@ -189,8 +190,8 @@ export default function PostLikesModal({ postId, totalCount, onClose }: PostLike
             </div>
           )}
         </div>
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body
   )
 }

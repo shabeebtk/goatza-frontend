@@ -147,15 +147,8 @@
 
 /* ── Mobile bottom sheet ──────────────────────────────────────── */
 
-@keyframes sheetBackdropIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-@keyframes sheetSlideUp {
-    from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: translateY(0); }
-}
+/* Open and close are motion's (shared/components/ui/Overlay): no keyframes
+   here, and no transform on .sheet, which motion owns. */
 
 .sheetBackdrop {
     position: fixed;
@@ -167,7 +160,6 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    animation: sheetBackdropIn 0.2s var(--ease-out) both;
 }
 
 .sheet {
@@ -178,7 +170,6 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    animation: sheetSlideUp 0.28s var(--ease-spring) both;
 }
 
 .sheetHandle {

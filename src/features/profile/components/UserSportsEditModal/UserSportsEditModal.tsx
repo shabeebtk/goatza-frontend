@@ -26,6 +26,7 @@ import styles from "./SportEditModal.module.css"
 import useIsMounted from "@/shared/hooks/useIsMounted"
 import { Input } from "@/shared/components/ui"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import { settleViewport } from "@/shared/utils/settleViewport"
 
 // ── Experience level options ──────────────────────────────────
@@ -219,14 +220,14 @@ export default function SportEditModal({
   if (!mounted) return null
 
   return createPortal(
-    <div
+    <BackdropTransition
       className={styles.backdrop}
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
       role="dialog"
       aria-modal="true"
       aria-label={`${isEditing ? "Edit" : "Add"} ${sport.name}`}
     >
-      <div className={styles.modal}>
+      <SheetTransition modalFrom={640} className={styles.modal}>
 
         {/* ── Header ── */}
         <div className={styles.header}>
@@ -418,8 +419,8 @@ export default function SportEditModal({
           </button>
         </div>
 
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body
   )
 }

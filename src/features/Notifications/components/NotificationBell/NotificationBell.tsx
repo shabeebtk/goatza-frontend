@@ -4,6 +4,7 @@ import { useState, useCallback, useSyncExternalStore } from "react"
 import { Icon } from "@iconify/react"
 import { initFCM } from "@/core/firebase/fcm"
 import api from "@/core/api/axios"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import NotificationHelpSheet from "../NotificationHelpSheet/NotificationHelpSheet"
 import styles from "./NotificationBell.module.css"
 
@@ -191,7 +192,11 @@ export default function NotificationBell({ showLabel = false, className }: Notif
     </button>
   )
 
-  const help = helpOpen && <NotificationHelpSheet onClose={() => setHelpOpen(false)} />
+  const help = (
+    <OverlayPresence>
+      {helpOpen && <NotificationHelpSheet onClose={() => setHelpOpen(false)} />}
+    </OverlayPresence>
+  )
 
   if (!isDenied || !showLabel) {
     return (

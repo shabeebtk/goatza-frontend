@@ -39,6 +39,7 @@ import SessionCard, {
     type SessionCardFormat,
 } from "@/features/training/utils/SessionCard"
 import { cardSchema, type SessionCardData } from "@/features/training/types"
+import { serverApiBase } from "@/shared/services/serverApiBase"
 
 export const runtime = "nodejs"
 
@@ -55,20 +56,46 @@ function bearer(request: NextRequest): string | null {
     return header.toLowerCase().startsWith("bearer ") ? header : null
 }
 
+/**
+ * The card's data, or null for every kind of "no". The caller answers all of
+ * them with the same 404, so the reason is logged here (status or error
+ * message, never the token): that 404 is all the share sheet ever sees, and
+ * "Couldn't make the image" once hid a server that could not build the API
+ * URL at all (see serverApiBase).
+ */
 async function loadCard(sessionId: string, authorization: string): Promise<SessionCardData | null> {
-    const base = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "")
-    if (!base) return null
+    // serverApiBase, never NEXT_PUBLIC_API_URL as is: in production that is
+    // "/api", and a relative URL is not a URL on the server.
+    const base = serverApiBase()
+    if (!base) {
+        console.error(
+            "[card/session] No API base URL. Set API_ORIGIN (preferred) or NEXT_PUBLIC_SITE_URL."
+        )
+        return null
+    }
     try {
         const response = await fetch(`${base}/training/sessions/${encodeURIComponent(sessionId)}/card`, {
             headers: { Authorization: authorization, "X-Actor-Type": "user" },
             cache: "no-store",
         })
-        if (response.status !== 200) return null
+        if (response.status !== 200) {
+            console.error(`[card/session] API answered ${response.status} for session ${sessionId}`)
+            return null
+        }
         const payload = await response.json()
         const parsed = cardSchema.safeParse(payload?.data ?? payload)
-        return parsed.success ? parsed.data : null
-    } catch {
+        if (!parsed.success) {
+            console.error(
+                `[card/session] Unexpected card payload for session ${sessionId}: ${parsed.error.message}`
+            )
+            return null
+        }
+        return parsed.data
+    } catch (error) {
         // A backend that is down has nothing to render either.
+        console.error(
+            `[card/session] Fetch failed for session ${sessionId}: ${error instanceof Error ? error.message : String(error)}`
+        )
         return null
     }
 }

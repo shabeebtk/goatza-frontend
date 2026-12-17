@@ -19,6 +19,7 @@
 import { useEffect, useId, useMemo, useState } from "react"
 import { createPortal } from "react-dom"
 import { Icon } from "@iconify/react"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import Select from "@/shared/components/ui/Select/Select"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { useBackToClose } from "@/shared/hooks/useBackToClose"
@@ -118,13 +119,14 @@ export default function ApplicantFiltersSheet({
   }
 
   return createPortal(
-    <div
+    <BackdropTransition
       className={styles.backdrop}
       onClick={(event) => {
         if (event.target === event.currentTarget) requestClose()
       }}
     >
-      <div
+      <SheetTransition
+        modalFrom={768}
         className={styles.sheet}
         role="dialog"
         aria-modal="true"
@@ -314,8 +316,8 @@ export default function ApplicantFiltersSheet({
             Show results
           </button>
         </div>
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body,
   )
 }

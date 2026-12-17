@@ -5,9 +5,9 @@
    Mirrors EditProfileModal patterns (backdrop, safe areas, spinner).
    ============================================================ */
 
-@keyframes onbBackdropIn { from { opacity: 0; }                                        to { opacity: 1; } }
-@keyframes onbSlideUp    { from { opacity: 0; transform: translateY(20px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
-@keyframes onbPop        { from { opacity: 0; transform: scale(0.92); }                  to { opacity: 1; transform: scale(1); } }
+/* The modal and the close warning open and close through motion
+   (shared/components/ui/Overlay): no keyframes for them here, and no
+   transform on .backdrop, .modal, .warningBackdrop or .warningCard. */
 
 /* ── Backdrop ─────────────────────────────────────────────────── */
 
@@ -21,7 +21,6 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: onbBackdropIn 0.18s var(--ease-out) both;
 }
 
 @media (min-width: 640px) {
@@ -39,7 +38,6 @@
   max-height: 100dvh;
   background: var(--color-surface);
   overflow: hidden;
-  animation: onbSlideUp 0.24s var(--ease-spring) both;
   overscroll-behavior: contain;
 }
 
@@ -258,7 +256,6 @@
   background: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
-  animation: onbBackdropIn 0.14s var(--ease-out) both;
 }
 
 .warningCard {
@@ -274,7 +271,6 @@
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
-  animation: onbPop 0.2s var(--ease-spring) both;
 }
 
 .warningIcon {

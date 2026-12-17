@@ -38,6 +38,12 @@ import MediaLoading from "@/shared/components/ui/MediaLoading/MediaLoading"
 import Select from "@/shared/components/ui/Select/Select"
 import styles from "./CreatePostModal.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  ModalTransition,
+  OverlayPresence,
+  SheetTransition,
+} from "@/shared/components/ui/Overlay"
 import { revealChrome } from "@/shared/hooks/useScrollChrome"
 import { useVideoPreviewFrame, type VideoPreviewFrame } from "@/shared/hooks/useVideoPreviewFrame"
 import { firstFrameSrc, useSuspendPlayback, whenFirstFrame } from "@/shared/media/playback"
@@ -301,16 +307,18 @@ function MediaCarouselPreview({ entries, videoFrame, onRemove, onCropEntry }: {
       )}
     </div>
 
-    {cropId && cropSrc && (
-      <PostImageCropper
-        src={cropSrc}
-        aspect={firstRatio}
-        initialCrop={cropEntry?.crop}
-        initialZoom={cropEntry?.zoom}
-        onCancel={closeCropper}
-        onApply={applyCrop}
-      />
-    )}
+    <OverlayPresence>
+      {cropId && cropSrc && (
+        <PostImageCropper
+          src={cropSrc}
+          aspect={firstRatio}
+          initialCrop={cropEntry?.crop}
+          initialZoom={cropEntry?.zoom}
+          onCancel={closeCropper}
+          onApply={applyCrop}
+        />
+      )}
+    </OverlayPresence>
     </>
   )
 }
@@ -575,15 +583,18 @@ export default function CreatePostModal({
   const charWarning = contentLen > 2800
   const canSubmit   = content.trim().length >= 3
 
+  // The callers mount this inside an OverlayPresence: it slides away (a full
+  // screen on a phone, a card from 640px) and the scroll lock, the playback
+  // suspension and revealChrome all let go once it has gone.
   return (
-    <div
+    <BackdropTransition
       className={styles.backdrop}
       onClick={e => { if (e.target === e.currentTarget) requestClose() }}
       role="dialog"
       aria-modal="true"
       aria-label="Create post"
     >
-      <div className={styles.modal}>
+      <SheetTransition modalFrom={640} className={styles.modal}>
 
         {/* ── Header ── */}
         <div className={styles.header}>
@@ -688,14 +699,16 @@ export default function CreatePostModal({
           {/* Location — full-screen search, portalled above this modal.
               It closes itself on pick and on remove; the toolbar pill above
               keeps its own remove for when the screen isn't open. */}
-          {locationOpen && (
-            <PostLocationPicker
-              value={postLocation}
-              onChange={setPostLocation}
-              onClose={() => setLocationOpen(false)}
-              bias={placeBias}
-            />
-          )}
+          <OverlayPresence>
+            {locationOpen && (
+              <PostLocationPicker
+                value={postLocation}
+                onChange={setPostLocation}
+                onClose={() => setLocationOpen(false)}
+                bias={placeBias}
+              />
+            )}
+          </OverlayPresence>
 
           {/* Media carousel */}
           {entries.length > 0 && (
@@ -767,36 +780,38 @@ export default function CreatePostModal({
           onChange={handleFileChange}
         />
 
-      </div>
+      </SheetTransition>
 
       {/* Discard-changes confirmation */}
-      {confirmDiscard && (
-        <div className={styles.confirmOverlay} onClick={() => setConfirmDiscard(false)}>
-          <div
-            className={styles.confirmDialog}
-            onClick={e => e.stopPropagation()}
-            role="alertdialog"
-            aria-modal="true"
-            aria-label="Discard post"
-          >
-            <span className={styles.confirmIcon}>
-              <Icon icon="mdi:alert-outline" width={26} height={26} />
-            </span>
-            <h3 className={styles.confirmTitle}>Discard this post?</h3>
-            <p className={styles.confirmText}>
-              What you&rsquo;ve written and added here hasn&rsquo;t been posted yet and will be lost.
-            </p>
-            <div className={styles.confirmActions}>
-              <button type="button" className={styles.confirmCancelBtn} onClick={() => setConfirmDiscard(false)}>
-                Keep editing
-              </button>
-              <button type="button" className={styles.confirmDiscardBtn} onClick={() => { setConfirmDiscard(false); onClose() }}>
-                Discard
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+      <OverlayPresence>
+        {confirmDiscard && (
+          <BackdropTransition kind="modal" className={styles.confirmOverlay} onClick={() => setConfirmDiscard(false)}>
+            <ModalTransition
+              className={styles.confirmDialog}
+              onClick={e => e.stopPropagation()}
+              role="alertdialog"
+              aria-modal="true"
+              aria-label="Discard post"
+            >
+              <span className={styles.confirmIcon}>
+                <Icon icon="mdi:alert-outline" width={26} height={26} />
+              </span>
+              <h3 className={styles.confirmTitle}>Discard this post?</h3>
+              <p className={styles.confirmText}>
+                What you&rsquo;ve written and added here hasn&rsquo;t been posted yet and will be lost.
+              </p>
+              <div className={styles.confirmActions}>
+                <button type="button" className={styles.confirmCancelBtn} onClick={() => setConfirmDiscard(false)}>
+                  Keep editing
+                </button>
+                <button type="button" className={styles.confirmDiscardBtn} onClick={() => { setConfirmDiscard(false); onClose() }}>
+                  Discard
+                </button>
+              </div>
+            </ModalTransition>
+          </BackdropTransition>
+        )}
+      </OverlayPresence>
+    </BackdropTransition>
   )
 }

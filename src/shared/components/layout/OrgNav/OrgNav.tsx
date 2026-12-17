@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Icon } from "@iconify/react"
@@ -10,8 +10,13 @@ import { useAuthStore } from "@/store/auth.store"
 import { LOGOUT_CONFIRM, useLogout } from "@/features/auth/hooks/useLogout"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import AccountSwitcher from "@/shared/components/layout/AccountSwitcher/AccountSwitcher"
+import {
+  isDesktopNavWidth,
+  useAccountSwitcherRequest,
+} from "@/shared/components/layout/AccountSwitcher/accountSwitcherRequest"
 import CreateMenu, { type CreateAction } from "@/shared/components/layout/CreateMenu/CreateMenu"
 import CreatePostModal from "@/features/posts/components/CreatePostModal/CreatePostModal"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { usePostComposerStore } from "@/features/posts/store/postComposer.store"
 import CreateRecruitmentTrigger from "@/features/recruitments/components/CreateRecruitmentModal/CreateRecruitmentTrigger"
 import { useUnreadCount } from "@/features/Notifications/hooks/useNotificationQueries"
@@ -223,14 +228,9 @@ function buildSheetSections(
           icon: "mdi:compass-outline",
           iconActive: "mdi:compass",
         },
-        {
-          id: "tournaments",
-          label: "Tournaments",
-          icon: "mdi:trophy-outline",
-          iconActive: "mdi:trophy",
-          disabled: true,
-          comingSoon: true,
-        },
+        // No Tournaments row while it is coming soon: a menu row that leads
+        // nowhere is a dead end (the person's sheet drops it the same way,
+        // config/navigation.ts isOffered).
         {
           // The org's followers/following list — its network page. It needs
           // the handle, so it waits (dimmed) until the session has it.
@@ -241,13 +241,9 @@ function buildSheetSections(
           iconActive: "mdi:account-network",
           disabled: !orgUsername,
         },
-        {
-          id: "org_profile",
-          label: "Org profile",
-          href: `${base}/profile`,
-          icon: "mdi:office-building-outline",
-          iconActive: "mdi:office-building",
-        },
+        // No "Org profile" row: it is the bottom bar's last tab, right under
+        // this sheet (the person's sheet leaves out Profile and Messages for
+        // the same reason). Desktop's More panel keeps it — no bottom bar there.
       ],
     },
   ]
@@ -523,6 +519,13 @@ export default function OrgNav({ orgId }: { orgId: string }) {
     return () => window.removeEventListener("resize", onResize)
   }, [])
 
+  // A page asked for the switcher (the notifications' "+N"). On a desktop it
+  // is this dropdown; on a phone MobileNavSheet answers the same request.
+  const openDropdownOnRequest = useCallback(() => {
+    if (isDesktopNavWidth()) setDropdownOpen(true)
+  }, [])
+  useAccountSwitcherRequest(openDropdownOnRequest)
+
   // One logout path for the whole app (the user nav uses the same hook);
   // AccountSwitcher closes its own dropdown / sheet after calling it.
   const handleLogout = useLogout()
@@ -657,15 +660,7 @@ export default function OrgNav({ orgId }: { orgId: string }) {
       icon: "mdi:cog-outline",
       active: pathname.startsWith(`${orgBase(orgId)}/settings`),
     },
-    {
-      kind: "link",
-      id: "tournaments",
-      label: "Tournaments",
-      href: "/tournaments",
-      icon: "mdi:trophy-outline",
-      disabled: true,
-      comingSoon: true,
-    },
+    // Tournaments is left out while it is coming soon (see the sheet above).
   ]
 
   // Says what this person is here, and never decides anything.
@@ -950,21 +945,25 @@ export default function OrgNav({ orgId }: { orgId: string }) {
         onCancel={() => setLogoutAsk(false)}
       />
 
-      {(postModalOpen || editDraft) && currentOrg?.username && (
-        <CreatePostModal
-          // A draft to edit starts a fresh composer, seeded with it.
-          key={editDraft ? "edit" : "new"}
-          username={currentOrg.username}
-          userAvatarUrl={currentOrg.logo || undefined}
-          userInitials={currentOrg.name?.slice(0, 2).toUpperCase() || "OR"}
-          displayName={currentOrg.name}
-          initialDraft={editDraft ?? undefined}
-          onClose={() => {
-            setPostModalOpen(false)
-            clearEditDraft()
-          }}
-        />
-      )}
+      {/* The composer slides away before it unmounts, as in AppNav; Post
+          opens the upload screen underneath it in the same tick. */}
+      <OverlayPresence>
+        {(postModalOpen || editDraft) && currentOrg?.username && (
+          <CreatePostModal
+            // A draft to edit starts a fresh composer, seeded with it.
+            key={editDraft ? "edit" : "new"}
+            username={currentOrg.username}
+            userAvatarUrl={currentOrg.logo || undefined}
+            userInitials={currentOrg.name?.slice(0, 2).toUpperCase() || "OR"}
+            displayName={currentOrg.name}
+            initialDraft={editDraft ?? undefined}
+            onClose={() => {
+              setPostModalOpen(false)
+              clearEditDraft()
+            }}
+          />
+        )}
+      </OverlayPresence>
 
       {/* Recruitment modal — controlled by the create menu. CreateRecruitmentTrigger
           keeps its org-actor guard, so it self-renders null for non-org actors.

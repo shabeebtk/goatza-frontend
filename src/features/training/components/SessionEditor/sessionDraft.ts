@@ -10,7 +10,8 @@
  *
  * The server's rules, mirrored so most mistakes never leave the phone:
  * - the date is within the last 365 days and not after today (training zone);
- * - a start is not in the future (logged, or moved on an edit); the duration
+ * - a start is not in the future (logged, or moved on an edit), nor is its end
+ *   (start + duration); the duration
  *   is 1 min – 12 h. An edit may lengthen a session or move its start: the
  *   server then sets ended_at = started_at + duration (corrections after the
  *   fact), so there is no "longer than it ran" rule;
@@ -326,6 +327,13 @@ export const validateSessionDraft = (draft: SessionDraft, context: ValidateConte
     const duration = durationOf(draft)
     if (duration <= 0) errors.duration_seconds = "Enter how long you trained."
     else if (duration > EDITOR_LIMITS.durationMaxSeconds) errors.duration_seconds = "At most 12 hours."
+    else if (!errors.local_date && !errors.started_at) {
+        // The server refuses an end (start + duration) in the future too, with
+        // the same grace. The slot is the start rounded DOWN, so an untouched
+        // session never trips this.
+        const end = instantFromLocal(draft.date, draft.time, context.timeZone).getTime() + duration * 1000
+        if (end > (context.now ?? Date.now()) + FUTURE_GRACE_MS) errors.duration_seconds = "That ends later than now."
+    }
 
     if (draft.name.trim().length > EDITOR_LIMITS.nameMax) errors.name = `At most ${EDITOR_LIMITS.nameMax} characters.`
     if (draft.notes.length > EDITOR_LIMITS.notesMax) errors.notes = `At most ${EDITOR_LIMITS.notesMax} characters.`

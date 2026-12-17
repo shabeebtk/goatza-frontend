@@ -4,6 +4,7 @@ import { useEffect } from "react"
 
 import { useAuthStore } from "@/store/auth.store"
 import { useLegalConsentStore } from "../store/legalConsent.store"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import LegalConsentModal from "./LegalConsentModal/LegalConsentModal"
 
 /**
@@ -51,7 +52,12 @@ export default function LegalConsentGate() {
     if (!isAuthenticated && open) clear()
   }, [isAuthenticated, open, clear])
 
-  if (!open || !isAuthenticated) return null
-
-  return <LegalConsentModal />
+  // The modal slides away once accepted (its scroll lock and focus trap go
+  // after the exit). initial={false}: a gate remounted by a hop between route
+  // groups finds the modal already up, and it must not play its entrance again.
+  return (
+    <OverlayPresence initial={false}>
+      {open && isAuthenticated && <LegalConsentModal />}
+    </OverlayPresence>
+  )
 }

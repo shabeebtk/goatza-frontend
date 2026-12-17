@@ -33,6 +33,39 @@
   .page { animation: none; }
 }
 
+/* ── Back arrow (the player's route only) ──────────────────────
+   Its own row above the page, so it never fights the poster's carousel
+   controls; the same 40px round button as BackHeader. */
+
+.backRow {
+  display: flex;
+  align-items: center;
+  margin: calc(var(--space-2) * -1) 0 var(--space-2) calc(var(--space-2) * -1);
+}
+
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--duration-fast, 0.15s) ease;
+}
+
+.backBtn:hover { background: var(--color-surface-raised); }
+
+.backBtn:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
 /* ── Poster ─────────────────────────────────────────────────── */
 
 .posterCol { min-width: 0; }

@@ -93,6 +93,14 @@ import { useVisualViewport } from "@/shared/hooks/useVisualViewport"
 import { useFocusedFieldVisible } from "@/shared/hooks/useFocusedFieldVisible"
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
 import { useBackToClose, type BackToClose } from "@/shared/hooks/useBackToClose"
+import {
+    BackdropTransition,
+    FadeTransition,
+    ModalTransition,
+    OverlayPresence,
+    SheetTransition,
+    useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 import { BENEFIT_ICON_OPTIONS, VISIBILITY_LABEL } from "../../recruitmentCopy"
 import TypePicker from "./TypePicker"
 import type { RecruitmentTemplate } from "./templates"
@@ -915,34 +923,36 @@ function AgeCategoryBuilder({
               </>
             )}
 
-            {confirmClear && (
-                <div className={styles.confirmOverlay} onClick={() => setConfirmClear(false)}>
-                    <div
-                        className={styles.confirmDialog}
-                        onClick={e => e.stopPropagation()}
-                        role="alertdialog"
-                        aria-modal="true"
-                        aria-label="Discard age groups"
-                    >
-                        <span className={styles.confirmIcon}>
-                            <Icon icon="mdi:alert-outline" width={26} height={26} />
-                        </span>
-                        <h3 className={styles.confirmTitle}>Discard the age groups?</h3>
-                        <p className={styles.confirmText}>
-                            Switching to &ldquo;Open to all ages&rdquo; removes the{" "}
-                            {categories.length} group{categories.length > 1 ? "s" : ""} you&rsquo;ve set up.
-                        </p>
-                        <div className={styles.confirmActions}>
-                            <button type="button" className={styles.confirmCancelBtn} onClick={() => setConfirmClear(false)}>
-                                Keep groups
-                            </button>
-                            <button type="button" className={styles.confirmDiscardBtn} onClick={discardGroups}>
-                                Discard
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <OverlayPresence>
+                {confirmClear && (
+                    <BackdropTransition kind="modal" className={styles.confirmOverlay} onClick={() => setConfirmClear(false)}>
+                        <ModalTransition
+                            className={styles.confirmDialog}
+                            onClick={e => e.stopPropagation()}
+                            role="alertdialog"
+                            aria-modal="true"
+                            aria-label="Discard age groups"
+                        >
+                            <span className={styles.confirmIcon}>
+                                <Icon icon="mdi:alert-outline" width={26} height={26} />
+                            </span>
+                            <h3 className={styles.confirmTitle}>Discard the age groups?</h3>
+                            <p className={styles.confirmText}>
+                                Switching to &ldquo;Open to all ages&rdquo; removes the{" "}
+                                {categories.length} group{categories.length > 1 ? "s" : ""} you&rsquo;ve set up.
+                            </p>
+                            <div className={styles.confirmActions}>
+                                <button type="button" className={styles.confirmCancelBtn} onClick={() => setConfirmClear(false)}>
+                                    Keep groups
+                                </button>
+                                <button type="button" className={styles.confirmDiscardBtn} onClick={discardGroups}>
+                                    Discard
+                                </button>
+                            </div>
+                        </ModalTransition>
+                    </BackdropTransition>
+                )}
+            </OverlayPresence>
         </div>
     )
 }
@@ -1590,16 +1600,18 @@ function MediaPreview({ entries, onRemove, onCropEntry, disabled }: {
             )}
         </div>
 
-        {cropId && cropSrc && (
-            <PostImageCropper
-                src={cropSrc}
-                aspect={aspect}
-                initialCrop={cropEntry?.crop}
-                initialZoom={cropEntry?.zoom}
-                onCancel={closeCropper}
-                onApply={applyCrop}
-            />
-        )}
+        <OverlayPresence>
+            {cropId && cropSrc && (
+                <PostImageCropper
+                    src={cropSrc}
+                    aspect={aspect}
+                    initialCrop={cropEntry?.crop}
+                    initialZoom={cropEntry?.zoom}
+                    onCancel={closeCropper}
+                    onApply={applyCrop}
+                />
+            )}
+        </OverlayPresence>
         </>
     )
 }
@@ -2301,9 +2313,12 @@ export default function CreateRecruitmentModal({
     // place picker and the other overlays that stack above capture Escape
     // and stop it, so a press inside them never reaches this.
     const backdropRef = useRef<HTMLDivElement>(null)
+    // The trigger mounts the wizard inside an OverlayPresence: while it slides
+    // away Esc must not ask "Discard?" or close it a second time.
+    const exiting = useOverlayExiting()
     useEffect(() => {
         const handler = (e: KeyboardEvent) => {
-            if (e.key !== "Escape" || e.defaultPrevented) return
+            if (e.key !== "Escape" || e.defaultPrevented || exiting) return
             const target = e.target instanceof Element ? e.target : null
             const owner = target?.closest('[aria-modal="true"]')
             if (owner && !backdropRef.current?.contains(owner)) return
@@ -3637,15 +3652,17 @@ export default function CreateRecruitmentModal({
                                             this modal. It closes itself on a
                                             pick; the pill keeps its own
                                             remove. */}
-                                        {locationOpenFor === row.key && (
-                                            <PostLocationPicker
-                                                value={row.location}
-                                                onChange={place => pickSessionLocation(row.key, place)}
-                                                onClose={() => setLocationOpenFor(null)}
-                                                disabled={isSubmitting}
-                                                bias={placeBias}
-                                            />
-                                        )}
+                                        <OverlayPresence>
+                                            {locationOpenFor === row.key && (
+                                                <PostLocationPicker
+                                                    value={row.location}
+                                                    onChange={place => pickSessionLocation(row.key, place)}
+                                                    onClose={() => setLocationOpenFor(null)}
+                                                    disabled={isSubmitting}
+                                                    bias={placeBias}
+                                                />
+                                            )}
+                                        </OverlayPresence>
 
                                         <div className={styles.sessionExtras}>
                                             <input
@@ -3829,15 +3846,17 @@ export default function CreateRecruitmentModal({
                 {/* Full-screen search, portalled above this modal.
                     It closes itself on pick; the pill above keeps
                     its own remove. */}
-                {locationOpen && (
-                    <PostLocationPicker
-                        value={location}
-                        onChange={pickLocation}
-                        onClose={() => setLocationOpen(false)}
-                        disabled={isSubmitting}
-                        bias={placeBias}
-                    />
-                )}
+                <OverlayPresence>
+                    {locationOpen && (
+                        <PostLocationPicker
+                            value={location}
+                            onChange={pickLocation}
+                            onClose={() => setLocationOpen(false)}
+                            disabled={isSubmitting}
+                            bias={placeBias}
+                        />
+                    )}
+                </OverlayPresence>
             </div>
 
             {/* Venue details */}
@@ -4353,7 +4372,7 @@ export default function CreateRecruitmentModal({
     const onTypeScreen = screen === "type"
 
     return (
-        <div
+        <BackdropTransition
             className={styles.backdrop}
             ref={backdropRef}
             onClick={e => { if (e.target === e.currentTarget && composing) requestClose() }}
@@ -4362,7 +4381,7 @@ export default function CreateRecruitmentModal({
             aria-label={isEdit ? "Edit recruitment" : "Create recruitment"}
         >
             <BackGuard key={backEpoch} onBack={handleBackGesture} controlRef={backRef} />
-            <div className={styles.modal}>
+            <SheetTransition modalFrom={640} className={styles.modal}>
                 {/* Header */}
                 <div className={styles.header}>
                     <div className={styles.headerLeft}>
@@ -4455,27 +4474,31 @@ export default function CreateRecruitmentModal({
                 )}
 
                 {/* Narrow: the preview as a sheet over the form. */}
-                {!isWide && previewSheetOpen && !onTypeScreen && (
-                    <div className={styles.previewSheet} id="recruitment-preview-sheet" role="region" aria-label="Preview">
-                        <div className={styles.previewSheetHead}>
-                            <span className={styles.previewColTitle}>
-                                <Icon icon="mdi:eye-outline" width={14} height={14} />
-                                Preview
-                            </span>
-                            <button type="button" className={styles.closeBtn} onClick={() => setPreviewSheetOpen(false)} aria-label="Close preview">
-                                <Icon icon="mdi:chevron-down" width={22} height={22} />
-                            </button>
-                        </div>
-                        <div className={styles.previewSheetBody}>
-                            <RecruitmentPreview
-                                recruitment={livePreview}
-                                dateLabel={typeCfg.hasTrialDate ? typeCfg.dateLabel : null}
-                                onJump={target => { setPreviewSheetOpen(false); jumpToField(PREVIEW_JUMP_FIELD[target]) }}
-                                compact
-                            />
-                        </div>
-                    </div>
-                )}
+                {/* A fade, not a slide: it covers the body area only, and sliding
+                    up from below would pass over the footer. */}
+                <OverlayPresence>
+                    {!isWide && previewSheetOpen && !onTypeScreen && (
+                        <FadeTransition className={styles.previewSheet} id="recruitment-preview-sheet" role="region" aria-label="Preview">
+                            <div className={styles.previewSheetHead}>
+                                <span className={styles.previewColTitle}>
+                                    <Icon icon="mdi:eye-outline" width={14} height={14} />
+                                    Preview
+                                </span>
+                                <button type="button" className={styles.closeBtn} onClick={() => setPreviewSheetOpen(false)} aria-label="Close preview">
+                                    <Icon icon="mdi:chevron-down" width={22} height={22} />
+                                </button>
+                            </div>
+                            <div className={styles.previewSheetBody}>
+                                <RecruitmentPreview
+                                    recruitment={livePreview}
+                                    dateLabel={typeCfg.hasTrialDate ? typeCfg.dateLabel : null}
+                                    onJump={target => { setPreviewSheetOpen(false); jumpToField(PREVIEW_JUMP_FIELD[target]) }}
+                                    compact
+                                />
+                            </div>
+                        </FadeTransition>
+                    )}
+                </OverlayPresence>
                 </div>
 
                 {/* ── Full-sheet upload / publishing / done overlay ── */}
@@ -4543,27 +4566,29 @@ export default function CreateRecruitmentModal({
                                     >
                                         <Icon icon={publishMenuOpen ? "mdi:chevron-down" : "mdi:chevron-up"} width={16} height={16} />
                                     </button>
-                                    {publishMenuOpen && (
-                                        <div className={styles.publishMenu} role="menu" aria-label="Who can see this" data-field="visibility">
-                                            {VISIBILITY_OPTIONS.map(o => (
-                                                <button
-                                                    key={o.value}
-                                                    type="button"
-                                                    role="menuitemradio"
-                                                    aria-checked={visibility === o.value}
-                                                    className={`${styles.publishMenuItem} ${visibility === o.value ? styles.publishMenuItemActive : ""}`}
-                                                    onClick={() => { setVisibility(o.value); clearFieldError("visibility"); setPublishMenuOpen(false) }}
-                                                >
-                                                    <Icon icon={o.icon} width={16} height={16} />
-                                                    <span className={styles.publishMenuText}>
-                                                        <span>{isEdit && !isDraftRecord ? VISIBILITY_LABEL[o.value] : o.label}</span>
-                                                        <span className={styles.publishMenuHint}>{o.hint}</span>
-                                                    </span>
-                                                    {visibility === o.value && <Icon icon="mdi:check" width={14} height={14} />}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    )}
+                                    <OverlayPresence>
+                                        {publishMenuOpen && (
+                                            <FadeTransition className={styles.publishMenu} role="menu" aria-label="Who can see this" data-field="visibility">
+                                                {VISIBILITY_OPTIONS.map(o => (
+                                                    <button
+                                                        key={o.value}
+                                                        type="button"
+                                                        role="menuitemradio"
+                                                        aria-checked={visibility === o.value}
+                                                        className={`${styles.publishMenuItem} ${visibility === o.value ? styles.publishMenuItemActive : ""}`}
+                                                        onClick={() => { setVisibility(o.value); clearFieldError("visibility"); setPublishMenuOpen(false) }}
+                                                    >
+                                                        <Icon icon={o.icon} width={16} height={16} />
+                                                        <span className={styles.publishMenuText}>
+                                                            <span>{isEdit && !isDraftRecord ? VISIBILITY_LABEL[o.value] : o.label}</span>
+                                                            <span className={styles.publishMenuHint}>{o.hint}</span>
+                                                        </span>
+                                                        {visibility === o.value && <Icon icon="mdi:check" width={14} height={14} />}
+                                                    </button>
+                                                ))}
+                                            </FadeTransition>
+                                        )}
+                                    </OverlayPresence>
                                 </div>
                             ) : (
                                 <button className={styles.nextBtn} onClick={goNext} disabled={isSubmitting} type="button">
@@ -4573,67 +4598,71 @@ export default function CreateRecruitmentModal({
                         </div>
                     )}
                 </div>
-            </div>
+            </SheetTransition>
 
             <input ref={fileInputRef} type="file" hidden multiple accept="image/*" onChange={handleFileChange} />
 
             {/* Cancel the upload in flight — the draft stays */}
-            {confirmCancel && phase === "uploading" && (
-                <div className={styles.confirmOverlay} onClick={() => setConfirmCancel(false)}>
-                    <div
-                        className={styles.confirmDialog}
-                        onClick={e => e.stopPropagation()}
-                        role="alertdialog"
-                        aria-modal="true"
-                        aria-label="Cancel upload"
-                    >
-                        <span className={styles.confirmIcon}>
-                            <Icon icon="mdi:cloud-off-outline" width={26} height={26} />
-                        </span>
-                        <h3 className={styles.confirmTitle}>Cancel upload?</h3>
-                        <p className={styles.confirmText}>
-                            The photos uploaded so far will be thrown away. Everything you&rsquo;ve filled in stays.
-                        </p>
-                        <div className={styles.confirmActions}>
-                            <button type="button" className={styles.confirmCancelBtn} onClick={() => setConfirmCancel(false)}>
-                                Keep uploading
-                            </button>
-                            <button type="button" className={styles.confirmDiscardBtn} onClick={cancelUpload}>
-                                Cancel upload
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <OverlayPresence>
+                {confirmCancel && phase === "uploading" && (
+                    <BackdropTransition kind="modal" className={styles.confirmOverlay} onClick={() => setConfirmCancel(false)}>
+                        <ModalTransition
+                            className={styles.confirmDialog}
+                            onClick={e => e.stopPropagation()}
+                            role="alertdialog"
+                            aria-modal="true"
+                            aria-label="Cancel upload"
+                        >
+                            <span className={styles.confirmIcon}>
+                                <Icon icon="mdi:cloud-off-outline" width={26} height={26} />
+                            </span>
+                            <h3 className={styles.confirmTitle}>Cancel upload?</h3>
+                            <p className={styles.confirmText}>
+                                The photos uploaded so far will be thrown away. Everything you&rsquo;ve filled in stays.
+                            </p>
+                            <div className={styles.confirmActions}>
+                                <button type="button" className={styles.confirmCancelBtn} onClick={() => setConfirmCancel(false)}>
+                                    Keep uploading
+                                </button>
+                                <button type="button" className={styles.confirmDiscardBtn} onClick={cancelUpload}>
+                                    Cancel upload
+                                </button>
+                            </div>
+                        </ModalTransition>
+                    </BackdropTransition>
+                )}
+            </OverlayPresence>
 
             {/* Discard-changes confirmation */}
-            {confirmDiscard && (
-                <div className={styles.confirmOverlay} onClick={() => setConfirmDiscard(false)}>
-                    <div
-                        className={styles.confirmDialog}
-                        onClick={e => e.stopPropagation()}
-                        role="alertdialog"
-                        aria-modal="true"
-                        aria-label="Discard unsaved changes"
-                    >
-                        <span className={styles.confirmIcon}>
-                            <Icon icon="mdi:alert-outline" width={26} height={26} />
-                        </span>
-                        <h3 className={styles.confirmTitle}>{isEdit ? "Discard changes?" : "Discard this recruitment?"}</h3>
-                        <p className={styles.confirmText}>
-                            The details you&rsquo;ve entered haven&rsquo;t been saved yet and will be lost.
-                        </p>
-                        <div className={styles.confirmActions}>
-                            <button type="button" className={styles.confirmCancelBtn} onClick={() => setConfirmDiscard(false)}>
-                                Keep editing
-                            </button>
-                            <button type="button" className={styles.confirmDiscardBtn} onClick={() => { setConfirmDiscard(false); closeNow() }}>
-                                Discard
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-        </div>
+            <OverlayPresence>
+                {confirmDiscard && (
+                    <BackdropTransition kind="modal" className={styles.confirmOverlay} onClick={() => setConfirmDiscard(false)}>
+                        <ModalTransition
+                            className={styles.confirmDialog}
+                            onClick={e => e.stopPropagation()}
+                            role="alertdialog"
+                            aria-modal="true"
+                            aria-label="Discard unsaved changes"
+                        >
+                            <span className={styles.confirmIcon}>
+                                <Icon icon="mdi:alert-outline" width={26} height={26} />
+                            </span>
+                            <h3 className={styles.confirmTitle}>{isEdit ? "Discard changes?" : "Discard this recruitment?"}</h3>
+                            <p className={styles.confirmText}>
+                                The details you&rsquo;ve entered haven&rsquo;t been saved yet and will be lost.
+                            </p>
+                            <div className={styles.confirmActions}>
+                                <button type="button" className={styles.confirmCancelBtn} onClick={() => setConfirmDiscard(false)}>
+                                    Keep editing
+                                </button>
+                                <button type="button" className={styles.confirmDiscardBtn} onClick={() => { setConfirmDiscard(false); closeNow() }}>
+                                    Discard
+                                </button>
+                            </div>
+                        </ModalTransition>
+                    </BackdropTransition>
+                )}
+            </OverlayPresence>
+        </BackdropTransition>
     )
 }

@@ -27,19 +27,12 @@
   border: 1px solid var(--color-border);
   border-bottom: none;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  animation: sheetUp 0.24s var(--ease-out) both;
 }
 
 .sheet:focus { outline: none; }
 
-@keyframes sheetUp {
-  from { transform: translateY(16px); opacity: 0; }
-  to   { transform: translateY(0);    opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sheet { animation: none; }
-}
+/* Open and close are motion's (shared/components/ui/Overlay): no entrance
+   keyframes here, and no transform on the panel, which motion owns. */
 
 @media (min-width: 640px) {
   .backdrop { align-items: center; }

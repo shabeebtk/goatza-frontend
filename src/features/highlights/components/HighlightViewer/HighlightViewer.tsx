@@ -29,6 +29,13 @@ import styles from "./HighlightViewer.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { useHtmlFlag } from "@/shared/hooks/useHtmlFlag"
 import { useSuspendPlayback } from "@/shared/media/playback"
+import {
+    BackdropTransition,
+    FadeTransition,
+    ModalTransition,
+    OverlayPresence,
+    useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 export type HighlightViewerOwner = {
     username: string
@@ -59,6 +66,13 @@ type HighlightViewerProps = {
     headerActions?: React.ReactNode
     /** Covers the video — used for the between-players interstitial. */
     interstitial?: React.ReactNode
+    /**
+     * Fade in and out (default; the caller mounts it in an OverlayPresence).
+     * False in pipeline mode: HighlightPipelineViewer remounts the viewer for
+     * every player, and a fade-in there would show the page underneath
+     * between two players.
+     */
+    fade?: boolean
 }
 
 /** How long a press must last to mean "pause" rather than "tap". */
@@ -77,6 +91,7 @@ export default function HighlightViewer({
     onPrevExhausted,
     headerActions,
     interstitial,
+    fade = true,
 }: HighlightViewerProps) {
     const { show: showToast } = useToast()
     const [index, setIndex] = useState(() =>
@@ -138,7 +153,23 @@ export default function HighlightViewer({
         []
     )
 
+    // Fading out: a clip that ends now, a late key or a failed load must not
+    // close it again or roll on to the next player behind the reader's back.
+    const exiting = useOverlayExiting()
+    // Re-opened mid-fade: motion brings back THIS element with the new
+    // startIndex, so start on that clip as a fresh mount would.
+    const [wasExiting, setWasExiting] = useState(exiting)
+    if (wasExiting !== exiting) {
+        setWasExiting(exiting)
+        if (!exiting) {
+            setIndex(Math.min(Math.max(startIndex, 0), Math.max(clips.length - 1, 0)))
+            setProgress(0)
+            setPaused(false)
+        }
+    }
+
     const goNext = useCallback(() => {
+        if (exiting) return
         if (safeIndex >= clips.length - 1) {
             // Pipeline mode rolls onto the next applicant; otherwise we're done.
             if (onExhausted) onExhausted()
@@ -146,15 +177,16 @@ export default function HighlightViewer({
             return
         }
         go(safeIndex + 1)
-    }, [clips.length, go, onClose, onExhausted, safeIndex])
+    }, [clips.length, go, onClose, onExhausted, safeIndex, exiting])
 
     const goPrev = useCallback(() => {
+        if (exiting) return
         if (safeIndex <= 0) {
             onPrevExhausted?.()
             return
         }
         go(safeIndex - 1)
-    }, [go, onPrevExhausted, safeIndex])
+    }, [go, onPrevExhausted, safeIndex, exiting])
 
     // ── mount effects: scroll lock, focus trap, keyboard ───────
 
@@ -176,6 +208,7 @@ export default function HighlightViewer({
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
+            if (exiting) return
             switch (e.key) {
                 case "Escape":
                     e.preventDefault()
@@ -224,7 +257,7 @@ export default function HighlightViewer({
 
         document.addEventListener("keydown", onKey)
         return () => document.removeEventListener("keydown", onKey)
-    }, [goNext, goPrev, onClose, toggleMuted])
+    }, [goNext, goPrev, onClose, toggleMuted, exiting])
 
     // Nothing left to show (last clip deleted) → leave.
     useEffect(() => {
@@ -396,13 +429,10 @@ export default function HighlightViewer({
         : undefined
 
     return createPortal(
-        <div
-            className={styles.backdrop}
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Highlights of ${owner.name || owner.username}`}
-            ref={dialogRef}
-            tabIndex={-1}
+        <ViewerRoot
+            fade={fade}
+            rootRef={dialogRef}
+            label={`Highlights of ${owner.name || owner.username}`}
         >
             <div className={styles.stage}>
                 {/* ── Segmented progress ── */}
@@ -464,40 +494,42 @@ export default function HighlightViewer({
                                 <Icon icon="mdi:dots-vertical" width={20} height={20} />
                             </button>
 
-                            {menuOpen && (
-                                <div className={styles.menu} role="menu">
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className={styles.menuItem}
-                                        onClick={placeholder}
-                                    >
-                                        <Icon icon="mdi:pencil-outline" width={16} height={16} />
-                                        Edit title
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className={styles.menuItem}
-                                        onClick={placeholder}
-                                    >
-                                        <Icon icon="mdi:eye-outline" width={16} height={16} />
-                                        Change visibility
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className={`${styles.menuItem} ${styles.menuItemDanger}`}
-                                        onClick={() => {
-                                            setMenuOpen(false)
-                                            setConfirmDelete(true)
-                                        }}
-                                    >
-                                        <Icon icon="mdi:trash-can-outline" width={16} height={16} />
-                                        Delete clip
-                                    </button>
-                                </div>
-                            )}
+                            <OverlayPresence>
+                                {menuOpen && (
+                                    <FadeTransition className={styles.menu} role="menu">
+                                        <button
+                                            type="button"
+                                            role="menuitem"
+                                            className={styles.menuItem}
+                                            onClick={placeholder}
+                                        >
+                                            <Icon icon="mdi:pencil-outline" width={16} height={16} />
+                                            Edit title
+                                        </button>
+                                        <button
+                                            type="button"
+                                            role="menuitem"
+                                            className={styles.menuItem}
+                                            onClick={placeholder}
+                                        >
+                                            <Icon icon="mdi:eye-outline" width={16} height={16} />
+                                            Change visibility
+                                        </button>
+                                        <button
+                                            type="button"
+                                            role="menuitem"
+                                            className={`${styles.menuItem} ${styles.menuItemDanger}`}
+                                            onClick={() => {
+                                                setMenuOpen(false)
+                                                setConfirmDelete(true)
+                                            }}
+                                        >
+                                            <Icon icon="mdi:trash-can-outline" width={16} height={16} />
+                                            Delete clip
+                                        </button>
+                                    </FadeTransition>
+                                )}
+                            </OverlayPresence>
                         </div>
                     )}
 
@@ -608,34 +640,81 @@ export default function HighlightViewer({
                 </button>
             </div>
 
-            {confirmDelete && (
-                <div className={styles.confirmBackdrop}>
-                    <div className={styles.confirmCard}>
-                        <h3 className={styles.confirmTitle}>Delete this clip?</h3>
-                        <p className={styles.confirmText}>
-                            It will be removed from your highlights. This frees a slot
-                            towards your 10.
-                        </p>
-                        <div className={styles.confirmActions}>
-                            <button
-                                type="button"
-                                className={styles.confirmKeep}
-                                onClick={() => setConfirmDelete(false)}
-                            >
-                                Keep
-                            </button>
-                            <button
-                                type="button"
-                                className={styles.confirmDelete}
-                                onClick={onConfirmDelete}
-                            >
-                                Delete
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-        </div>,
+            <OverlayPresence>
+                {confirmDelete && (
+                    <BackdropTransition kind="modal" className={styles.confirmBackdrop}>
+                        <ModalTransition className={styles.confirmCard}>
+                            <h3 className={styles.confirmTitle}>Delete this clip?</h3>
+                            <p className={styles.confirmText}>
+                                It will be removed from your highlights. This frees a slot
+                                towards your 10.
+                            </p>
+                            <div className={styles.confirmActions}>
+                                <button
+                                    type="button"
+                                    className={styles.confirmKeep}
+                                    onClick={() => setConfirmDelete(false)}
+                                >
+                                    Keep
+                                </button>
+                                <button
+                                    type="button"
+                                    className={styles.confirmDelete}
+                                    onClick={onConfirmDelete}
+                                >
+                                    Delete
+                                </button>
+                            </div>
+                        </ModalTransition>
+                    </BackdropTransition>
+                )}
+            </OverlayPresence>
+        </ViewerRoot>,
         document.body
+    )
+}
+
+/**
+ * The full-screen root: a plain fade in and out (the caller mounts the viewer
+ * in an OverlayPresence, so it stays up — scroll lock, chrome flag, focus —
+ * until the fade has finished), or a plain div when `fade` is off.
+ */
+function ViewerRoot({
+    fade,
+    rootRef,
+    label,
+    children,
+}: {
+    fade: boolean
+    rootRef: React.RefObject<HTMLDivElement | null>
+    label: string
+    children: React.ReactNode
+}) {
+    if (!fade) {
+        return (
+            <div
+                className={styles.backdrop}
+                role="dialog"
+                aria-modal="true"
+                aria-label={label}
+                ref={rootRef}
+                tabIndex={-1}
+            >
+                {children}
+            </div>
+        )
+    }
+    return (
+        <FadeTransition
+            rise={false}
+            className={styles.backdrop}
+            role="dialog"
+            aria-modal="true"
+            aria-label={label}
+            ref={rootRef}
+            tabIndex={-1}
+        >
+            {children}
+        </FadeTransition>
     )
 }

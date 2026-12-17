@@ -66,6 +66,7 @@ import {
   type PlaceSuggestion,
 } from "@/shared/services/places.service"
 import PoweredByGoogle from "@/shared/components/PoweredByGoogle/PoweredByGoogle"
+import { FadeTransition, OverlayPresence } from "@/shared/components/ui/Overlay"
 import styles from "./LocationPicker.module.css"
 
 // Cost rules, not UX preferences — see the header.
@@ -471,45 +472,49 @@ export default function LocationPicker({
         </p>
       )}
 
-      {/* ── Dropdown ── */}
-      {open && results.length > 0 && (
-        <div ref={dropdownRef} className={`${styles.dropdown} ${openUp ? styles.dropdownUp : ""}`}>
-          <ul
-            ref={listRef}
-            id={listId}
-            className={styles.dropdownList}
-            role="listbox"
-            aria-label="Location suggestions"
-          >
-            {results.map((city, i) => (
-              <li
-                key={city.place_id}
-                role="option"
-                aria-selected={i === highlightIdx}
-                className={`${styles.dropdownItem} ${i === highlightIdx ? styles.dropdownItemHighlight : ""}`}
-                onMouseDown={(e) => { e.preventDefault(); void handleSelect(city) }}
-                onMouseEnter={() => setHighlightIdx(i)}
-              >
-                <span className={styles.dropdownIcon} aria-hidden="true">
-                  <Icon icon="mdi:city-variant-outline" width={14} height={14} />
-                </span>
-                <span className={styles.dropdownLabel}>{city.label}</span>
-              </li>
-            ))}
-          </ul>
+      {/* ── Dropdown ── (fades out through OverlayPresence, as the menus do) */}
+      <OverlayPresence>
+        {open && results.length > 0 && (
+          <FadeTransition ref={dropdownRef} className={`${styles.dropdown} ${openUp ? styles.dropdownUp : ""}`}>
+            <ul
+              ref={listRef}
+              id={listId}
+              className={styles.dropdownList}
+              role="listbox"
+              aria-label="Location suggestions"
+            >
+              {results.map((city, i) => (
+                <li
+                  key={city.place_id}
+                  role="option"
+                  aria-selected={i === highlightIdx}
+                  className={`${styles.dropdownItem} ${i === highlightIdx ? styles.dropdownItemHighlight : ""}`}
+                  onMouseDown={(e) => { e.preventDefault(); void handleSelect(city) }}
+                  onMouseEnter={() => setHighlightIdx(i)}
+                >
+                  <span className={styles.dropdownIcon} aria-hidden="true">
+                    <Icon icon="mdi:city-variant-outline" width={14} height={14} />
+                  </span>
+                  <span className={styles.dropdownLabel}>{city.label}</span>
+                </li>
+              ))}
+            </ul>
 
-          {/* Required wherever predictions are shown. */}
-          <PoweredByGoogle />
-        </div>
-      )}
+            {/* Required wherever predictions are shown. */}
+            <PoweredByGoogle />
+          </FadeTransition>
+        )}
+      </OverlayPresence>
 
       {/* Empty state */}
-      {open && !busy && query.trim().length >= MIN_QUERY_LENGTH && results.length === 0 && !fetchError && (
-        <div className={`${styles.dropdownEmpty} ${openUp ? styles.dropdownUp : ""}`}>
-          <Icon icon="mdi:map-search-outline" width={16} height={16} />
-          No towns found for &ldquo;{query}&rdquo;. Try a nearby town.
-        </div>
-      )}
+      <OverlayPresence>
+        {open && !busy && query.trim().length >= MIN_QUERY_LENGTH && results.length === 0 && !fetchError && (
+          <FadeTransition className={`${styles.dropdownEmpty} ${openUp ? styles.dropdownUp : ""}`}>
+            <Icon icon="mdi:map-search-outline" width={16} height={16} />
+            No towns found for &ldquo;{query}&rdquo;. Try a nearby town.
+          </FadeTransition>
+        )}
+      </OverlayPresence>
     </div>
   )
 }

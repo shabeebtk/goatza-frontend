@@ -7,6 +7,7 @@ import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import Button from "@/shared/components/ui/Button/Button"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { MAX_FEATURED_PLAYERS, usePlayers, useRemovePlayer, useReorderPlayers } from "../../hooks/usePeople"
 import { moveId } from "../../hooks/reorder"
 import { pageErrorSentence } from "../../pageErrors"
@@ -138,47 +139,53 @@ export default function PlayersTab({ orgId, noun }: { orgId: string; noun: strin
         </>
       )}
 
-      {open?.kind === "menu" && (
-        <ActionsSheet
-          title={open.player.user.name}
-          onClose={() => setOpen(null)}
-          actions={[
-            {
-              id: "highlight",
-              label: open.player.highlight ? "Edit highlight" : "Add a highlight",
-              icon: "mdi:star-outline",
-              onSelect: () => setOpen({ kind: "highlight", player: open.player }),
-            },
-            {
-              id: "up",
-              label: "Move up",
-              icon: "mdi:arrow-up",
-              disabled: open.index === 0 || reorder.isPending,
-              onSelect: () => move(open.player, -1),
-            },
-            {
-              id: "down",
-              label: "Move down",
-              icon: "mdi:arrow-down",
-              disabled: open.index === players.length - 1 || reorder.isPending,
-              onSelect: () => move(open.player, 1),
-            },
-            {
-              id: "remove",
-              label: "Remove from page",
-              icon: "mdi:account-remove-outline",
-              tone: "danger",
-              onSelect: () => setRemoving(open.player),
-            },
-          ]}
-        />
-      )}
+      <OverlayPresence>
+        {open?.kind === "menu" && (
+          <ActionsSheet
+            title={open.player.user.name}
+            onClose={() => setOpen(null)}
+            actions={[
+              {
+                id: "highlight",
+                label: open.player.highlight ? "Edit highlight" : "Add a highlight",
+                icon: "mdi:star-outline",
+                onSelect: () => setOpen({ kind: "highlight", player: open.player }),
+              },
+              {
+                id: "up",
+                label: "Move up",
+                icon: "mdi:arrow-up",
+                disabled: open.index === 0 || reorder.isPending,
+                onSelect: () => move(open.player, -1),
+              },
+              {
+                id: "down",
+                label: "Move down",
+                icon: "mdi:arrow-down",
+                disabled: open.index === players.length - 1 || reorder.isPending,
+                onSelect: () => move(open.player, 1),
+              },
+              {
+                id: "remove",
+                label: "Remove from page",
+                icon: "mdi:account-remove-outline",
+                tone: "danger",
+                onSelect: () => setRemoving(open.player),
+              },
+            ]}
+          />
+        )}
+      </OverlayPresence>
 
-      {open?.kind === "highlight" && (
-        <HighlightSheet orgId={orgId} player={open.player} onClose={() => setOpen(null)} />
-      )}
+      <OverlayPresence>
+        {open?.kind === "highlight" && (
+          <HighlightSheet orgId={orgId} player={open.player} onClose={() => setOpen(null)} />
+        )}
+      </OverlayPresence>
 
-      {open?.kind === "add" && <AddPlayersSheet orgId={orgId} noun={noun} onClose={() => setOpen(null)} />}
+      <OverlayPresence>
+        {open?.kind === "add" && <AddPlayersSheet orgId={orgId} noun={noun} onClose={() => setOpen(null)} />}
+      </OverlayPresence>
 
       <ConfirmDialog
         open={removing !== null}

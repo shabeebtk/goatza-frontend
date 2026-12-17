@@ -14,6 +14,12 @@ import SuccessStep from "../steps/SuccessStep"
 import CloseWarningDialog from "./CloseWarningDialog"
 import styles from "./OnboardingModal.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  OverlayPresence,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 /**
  * The onboarding shell: fullscreen sheet on mobile, centered card on desktop.
@@ -34,6 +40,9 @@ export default function OnboardingModal() {
   const currentStep = steps[Math.min(stepIndex, steps.length - 1)]
 
   const [showWarning, setShowWarning] = useState(false)
+  // True while the modal slides away (OnboardingGate's presence): Esc must not
+  // reopen the warning on a modal that is already leaving.
+  const exiting = useOverlayExiting()
 
   const containerRef = useRef<HTMLDivElement>(null)
   useFocusTrap(containerRef, true)
@@ -48,6 +57,7 @@ export default function OnboardingModal() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return
+      if (exiting) return
       // Defer to a nested editor (e.g. the photo cropper) that owns Escape itself.
       if (useOnboardingStore.getState().nestedOpen) return
       e.stopPropagation()
@@ -57,7 +67,7 @@ export default function OnboardingModal() {
     window.addEventListener("keydown", onKeyDown, true)
     return () => window.removeEventListener("keydown", onKeyDown, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showWarning])
+  }, [showWarning, exiting])
 
   const requestClose = () => {
     // On Success onboarding is already complete — just close, no warning.
@@ -104,14 +114,14 @@ export default function OnboardingModal() {
   }
 
   return (
-    <div
+    <BackdropTransition
       className={styles.backdrop}
       onClick={handleBackdrop}
       role="dialog"
       aria-modal="true"
       aria-label="Set up your profile"
     >
-      <div className={styles.modal} ref={containerRef}>
+      <SheetTransition modalFrom={640} className={styles.modal} ref={containerRef}>
         {/* ── Header: progress + back + close ── */}
         <div className={styles.header}>
           <button
@@ -161,14 +171,16 @@ export default function OnboardingModal() {
         <div className={styles.content}>{renderStep()}</div>
 
         {/* ── Close warning ── */}
-        {showWarning && (
-          <CloseWarningDialog
-            mustChooseRole={mustChooseRole}
-            onKeepSetup={handleKeepSetup}
-            onSkip={handleSkip}
-          />
-        )}
-      </div>
-    </div>
+        <OverlayPresence>
+          {showWarning && (
+            <CloseWarningDialog
+              mustChooseRole={mustChooseRole}
+              onKeepSetup={handleKeepSetup}
+              onSkip={handleSkip}
+            />
+          )}
+        </OverlayPresence>
+      </SheetTransition>
+    </BackdropTransition>
   )
 }

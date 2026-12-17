@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Icon } from "@iconify/react"
 import { Button, Input } from "@/shared/components/ui"
+import { FadeTransition, OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useSportsList, useMyUserSports, useUpdateUserSport } from "@/features/profile/hooks/useSportsQueries"
 import type { Sport, UserSport, SportAttributePayload } from "@/features/profile/services/sports.api"
 import { useOnboardingStore } from "@/features/onboarding/store/onboarding.store"
@@ -321,29 +322,31 @@ function SportsForm({
       </div>
 
       {/* ── Switch confirm (only when there's something to lose) ── */}
-      {pendingSport && (
-        <div className={styles.confirm} role="alertdialog" aria-label="Change sport">
-          <p className={styles.confirmText}>
-            Changing sport resets your positions &amp; attributes.
-          </p>
-          <div className={styles.confirmActions}>
-            <button
-              type="button"
-              className={styles.confirmGhost}
-              onClick={() => setPendingSport(null)}
-            >
-              Keep {activeSport?.name}
-            </button>
-            <button
-              type="button"
-              className={styles.confirmPrimary}
-              onClick={() => applySport(pendingSport)}
-            >
-              Change sport
-            </button>
-          </div>
-        </div>
-      )}
+      <OverlayPresence>
+        {pendingSport && (
+          <FadeTransition className={styles.confirm} role="alertdialog" aria-label="Change sport">
+            <p className={styles.confirmText}>
+              Changing sport resets your positions &amp; attributes.
+            </p>
+            <div className={styles.confirmActions}>
+              <button
+                type="button"
+                className={styles.confirmGhost}
+                onClick={() => setPendingSport(null)}
+              >
+                Keep {activeSport?.name}
+              </button>
+              <button
+                type="button"
+                className={styles.confirmPrimary}
+                onClick={() => applySport(pendingSport)}
+              >
+                Change sport
+              </button>
+            </div>
+          </FadeTransition>
+        )}
+      </OverlayPresence>
 
       {activeSport && (
         <>

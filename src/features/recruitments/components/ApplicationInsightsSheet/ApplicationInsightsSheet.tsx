@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react"
 import { Icon } from "@iconify/react"
 
 import Button from "@/shared/components/ui/Button/Button"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import Portal from "@/shared/components/ui/Portal/Portal"
 import { useBackToClose, whenHistorySettled } from "@/shared/hooks/useBackToClose"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
@@ -96,13 +97,14 @@ export default function ApplicationInsightsSheet({
 
   return (
     <Portal>
-      <div
+      <BackdropTransition
         className={styles.backdrop}
         onClick={(event) => {
           if (event.target === event.currentTarget) requestClose()
         }}
       >
-        <div
+        <SheetTransition
+          modalFrom={768}
           className={styles.sheet}
           role="dialog"
           aria-modal="true"
@@ -121,8 +123,8 @@ export default function ApplicationInsightsSheet({
           <p className={styles.footer}>
             Clubs never see whether you use Pro, and Pro never changes your place in their list.
           </p>
-        </div>
-      </div>
+        </SheetTransition>
+      </BackdropTransition>
     </Portal>
   )
 }

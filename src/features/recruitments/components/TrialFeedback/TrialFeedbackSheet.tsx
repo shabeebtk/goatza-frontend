@@ -28,6 +28,11 @@ import { createPortal } from "react-dom"
 import { Icon } from "@iconify/react"
 
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 import { getApiErrorMessage } from "@/core/api/getApiErrorMessage"
 import StarRating from "../StarRating/StarRating"
 import { useSubmitTrialFeedback } from "../../hooks/useRecruitments"
@@ -101,17 +106,20 @@ export default function TrialFeedbackSheet({
   const panelRef = useRef<HTMLDivElement>(null)
 
   useBodyScrollLock()
+  // The prompt mounts this inside an OverlayPresence; while the sheet slides
+  // away Esc must not call onClose a second time.
+  const exiting = useOverlayExiting()
 
   // ESCAPE, and FOCUS INTO the sheet on open. Without the move, focus stays on
   // the prompt row behind the backdrop and a keyboard user's next Tab walks
   // the page underneath.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !isPending) onClose()
+      if (e.key === "Escape" && !isPending && !exiting) onClose()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [onClose, isPending])
+  }, [onClose, isPending, exiting])
 
   useEffect(() => {
     // The panel itself, not the first control: landing on "No, I couldn't"
@@ -190,14 +198,15 @@ export default function TrialFeedbackSheet({
         : "Choose a rating to submit."
 
   return createPortal(
-    <div
+    <BackdropTransition
       className={styles.backdrop}
       onClick={backdropClose}
       role="dialog"
       aria-modal="true"
       aria-label="How did the trial go?"
     >
-      <div
+      <SheetTransition
+        modalFrom={640}
         className={styles.panel}
         ref={panelRef}
         tabIndex={-1}
@@ -385,8 +394,8 @@ export default function TrialFeedbackSheet({
             )}
           </>
         )}
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body
   )
 }

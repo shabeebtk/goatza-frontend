@@ -5,6 +5,7 @@ import { Icon } from "@iconify/react"
 
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import Button from "@/shared/components/ui/Button/Button"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { MAX_COACHES, useCoaches, useReorderCoaches, useUpdateCoach } from "../../hooks/usePeople"
 import { moveId } from "../../hooks/reorder"
 import type { Coach } from "../../types"
@@ -138,13 +139,19 @@ export default function CoachesTab({ orgId }: { orgId: string }) {
         </>
       )}
 
-      {open?.kind === "add-member" && (
-        <AddMemberCoachSheet orgId={orgId} candidates={candidates} onClose={() => setOpen(null)} />
-      )}
-      {open?.kind === "add-other" && <CoachFormSheet orgId={orgId} onClose={() => setOpen(null)} />}
-      {open?.kind === "edit" && editing && (
-        <EditCoachSheet orgId={orgId} coach={editing} onClose={() => setOpen(null)} />
-      )}
+      <OverlayPresence>
+        {open?.kind === "add-member" && (
+          <AddMemberCoachSheet orgId={orgId} candidates={candidates} onClose={() => setOpen(null)} />
+        )}
+      </OverlayPresence>
+      <OverlayPresence>
+        {open?.kind === "add-other" && <CoachFormSheet orgId={orgId} onClose={() => setOpen(null)} />}
+      </OverlayPresence>
+      <OverlayPresence>
+        {open?.kind === "edit" && editing && (
+          <EditCoachSheet orgId={orgId} coach={editing} onClose={() => setOpen(null)} />
+        )}
+      </OverlayPresence>
     </div>
   )
 }

@@ -2,20 +2,8 @@
    bottom sheet below 768px, a dialog from 768px. The backdrop is the scrim
    token rather than a colour of its own. */
 
-@keyframes backdropIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes sheetUp {
-  from { transform: translateY(100%); }
-  to   { transform: translateY(0); }
-}
-
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to   { opacity: 1; transform: scale(1); }
-}
+/* Open and close are motion's (shared/components/ui/Overlay): no keyframes
+   here, and no transform on .sheet, which motion owns. */
 
 .backdrop {
   position: fixed;
@@ -32,7 +20,6 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: backdropIn 0.18s var(--ease-out) both;
 }
 
 .sheet {
@@ -43,7 +30,6 @@
   display: flex;
   flex-direction: column;
   max-height: min(88dvh, 100%);
-  animation: sheetUp 0.26s var(--ease-spring) both;
 }
 
 .handle {
@@ -117,7 +103,6 @@
     max-width: 460px;
     max-height: 80vh;
     border-radius: var(--radius-xl);
-    animation: popIn 0.22s var(--ease-spring) both;
   }
 
   .handle {

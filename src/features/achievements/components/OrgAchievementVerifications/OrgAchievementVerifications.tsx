@@ -28,6 +28,7 @@ import { useToast } from "@/shared/components/ui/Toast/Toast"
 
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import { FadeTransition, OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useNavigation } from "@/shared/services/navigation.service"
 import {
     ACHIEVEMENT_LEVEL_LABELS,
@@ -68,7 +69,8 @@ function ProofLightbox({
     useBodyScrollLock()
 
     return (
-        <div
+        <FadeTransition
+            rise={false}
             className={styles.lightbox}
             onClick={onClose}
             role="dialog"
@@ -86,7 +88,7 @@ function ProofLightbox({
             </button>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className={styles.lightboxImage} src={src} alt={alt} />
-        </div>
+        </FadeTransition>
     )
 }
 
@@ -580,13 +582,15 @@ export default function OrgAchievementVerifications() {
                 </div>
             )}
 
-            {proof && (
-                <ProofLightbox
-                    src={proof.src}
-                    alt={proof.alt}
-                    onClose={() => setProof(null)}
-                />
-            )}
+            <OverlayPresence>
+                {proof && (
+                    <ProofLightbox
+                        src={proof.src}
+                        alt={proof.alt}
+                        onClose={() => setProof(null)}
+                    />
+                )}
+            </OverlayPresence>
         </>
     )
 }

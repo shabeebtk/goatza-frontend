@@ -431,7 +431,8 @@
 
   color: var(--color-text-primary);
 
-  animation: joinStickyUp 0.24s var(--ease-out) both;
+  /* Slides up and down through motion (shared/components/ui/Overlay), which
+     owns its transform. */
 }
 
 .stickyCta > * {
@@ -439,28 +440,11 @@
   margin-inline: auto;
 }
 
-@keyframes joinStickyUp {
-  from {
-    opacity: 0;
-    transform: translateY(100%);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 /* Desktop has the whole pitch in one or two screens and a CTA that is never
    far — the bar is a phone affordance and stays one. */
 @media (min-width: 640px) {
   .stickyCta {
     display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stickyCta {
-    animation: none;
   }
 }
 

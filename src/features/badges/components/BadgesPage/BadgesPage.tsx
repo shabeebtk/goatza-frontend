@@ -24,6 +24,7 @@ import Link from "next/link"
 import { Icon } from "@iconify/react"
 
 import { BackHeader } from "@/shared/components/ui"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 import { progressLine, tierCounts, TIERS_HIGH_FIRST, tierWord } from "../../badgeFormat"
 import { useMarkBadgesSeen, useMyBadges, useUpdateBadgeSettings } from "../../hooks/useBadges"
@@ -185,7 +186,9 @@ export default function BadgesPage() {
                 </section>
             ))}
 
-            {openBadge && <BadgeSheet badge={openBadge} onClose={() => setOpenKey(null)} />}
+            <OverlayPresence>
+                {openBadge && <BadgeSheet badge={openBadge} onClose={() => setOpenKey(null)} />}
+            </OverlayPresence>
         </div>
     )
 }

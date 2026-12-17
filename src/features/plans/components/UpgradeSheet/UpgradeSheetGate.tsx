@@ -2,6 +2,8 @@
 
 import { useEffect } from "react"
 
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
+
 import { useUpgradeSheetStore } from "../../store/upgradeSheet.store"
 import UpgradeSheet from "./UpgradeSheet"
 
@@ -21,7 +23,11 @@ export default function UpgradeSheetGate() {
   // the last one's refusal.
   useEffect(() => close, [close])
 
-  if (!payload) return null
-
-  return <UpgradeSheet payload={payload} onClose={close} />
+  // The presence keeps the sheet mounted while it slides away; its scroll
+  // lock and history entry go after the exit.
+  return (
+    <OverlayPresence>
+      {payload && <UpgradeSheet payload={payload} onClose={close} />}
+    </OverlayPresence>
+  )
 }

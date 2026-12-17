@@ -4,20 +4,8 @@
    Visual language mirrors the AccountSwitcher / CreateMenu dropdown+sheet.
    ============================================================ */
 
-@keyframes statusDropDown {
-  from { opacity: 0; transform: translateY(-8px) scale(0.97); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes statusSheetBackdropIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes statusSheetSlideUp {
-  from { opacity: 0; transform: translateY(28px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
+/* Open and close are motion's (shared/components/ui/Overlay): no entrance
+   keyframes here, and no transform on the panel, which motion owns. */
 
 @keyframes statusSpin {
   to { transform: rotate(360deg); }
@@ -44,7 +32,6 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   overflow: hidden;
-  animation: statusDropDown 0.2s var(--ease-spring) both;
   z-index: 300;
 }
 
@@ -269,7 +256,6 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: statusSheetBackdropIn 0.2s var(--ease-out) both;
 }
 
 @media (min-width: 768px) {
@@ -285,7 +271,6 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  animation: statusSheetSlideUp 0.28s var(--ease-spring) both;
 }
 
 .sheetHandle {

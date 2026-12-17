@@ -15,6 +15,12 @@ import {
 import Select from "@/shared/components/ui/Select/Select"
 import styles from "./RecruitmentFilters.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  OverlayPresence,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 type TextKey = "search" | "city"
 
@@ -123,6 +129,29 @@ function buildChips(
   return chips
 }
 
+/**
+ * The sheet's scroll lock and Escape, rendered INSIDE the sheet so they stay
+ * for as long as it is on screen: the lock is released after the slide-away,
+ * not when it starts, and Esc does nothing while it plays.
+ */
+function SheetEffects({ onClose }: { onClose: () => void }) {
+  useBodyScrollLock()
+  const exiting = useOverlayExiting()
+
+  useEffect(() => {
+    if (exiting) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+    }
+  }, [onClose, exiting])
+
+  return null
+}
+
 export default function RecruitmentFilters({
   draft,
   committed,
@@ -166,20 +195,6 @@ export default function RecruitmentFilters({
     setSheetOpen(true)
   }
   const closeSheet = () => setSheetOpen(false)
-
-  // Lock body scroll + close on Escape while the sheet is open.
-  useBodyScrollLock(sheetOpen)
-
-  useEffect(() => {
-    if (!sheetOpen) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSheetOpen(false)
-    }
-    window.addEventListener("keydown", onKey)
-    return () => {
-      window.removeEventListener("keydown", onKey)
-    }
-  }, [sheetOpen])
 
   // Positions only exist inside a sport. Two lookups: the desktop/sheet select
   // follows whichever sport is being edited, the chips follow what is applied.
@@ -393,191 +408,194 @@ export default function RecruitmentFilters({
       )}
 
       {/* ── Mobile bottom sheet ── */}
-      {sheetOpen && (
-        <div
-          className={styles.sheetBackdrop}
-          onClick={closeSheet}
-          role="presentation"
-        >
-          <div
-            className={styles.sheet}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Filter recruitments"
-            onClick={(e) => e.stopPropagation()}
+      <OverlayPresence>
+        {sheetOpen && (
+          <BackdropTransition
+            className={styles.sheetBackdrop}
+            onClick={closeSheet}
+            role="presentation"
           >
-            <div className={styles.sheetHandle} aria-hidden="true" />
-            <div className={styles.sheetHeader}>
-              <h2 className={styles.sheetTitle}>Filters</h2>
-              <button
-                type="button"
-                className={styles.sheetClose}
-                onClick={closeSheet}
-                aria-label="Close filters"
-              >
-                <Icon icon="mdi:close" width={20} height={20} />
-              </button>
-            </div>
-
-            <div className={styles.sheetBody}>
-              <div className={styles.sheetField}>
-                <label className={styles.sheetLabel} htmlFor="sheet-sport">
-                  Sport
-                </label>
-                <Select
-                  id="sheet-sport"
-                  className={styles.fieldSelect}
-                  value={sheetDraft.sport_id}
-                  onChange={(sport_id) => patchSheet({ sport_id })}
-                  sheetTitle="Sport"
-                  options={[
-                    { value: "", label: "All sports" },
-                    ...sports.map((s) => ({ value: s.id, label: s.name })),
-                  ]}
-                />
+            <SheetEffects onClose={closeSheet} />
+            <SheetTransition
+              className={styles.sheet}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Filter recruitments"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className={styles.sheetHandle} aria-hidden="true" />
+              <div className={styles.sheetHeader}>
+                <h2 className={styles.sheetTitle}>Filters</h2>
+                <button
+                  type="button"
+                  className={styles.sheetClose}
+                  onClick={closeSheet}
+                  aria-label="Close filters"
+                >
+                  <Icon icon="mdi:close" width={20} height={20} />
+                </button>
               </div>
 
-              <div className={styles.sheetField}>
-                <label className={styles.sheetLabel} htmlFor="sheet-position">
-                  Position
-                </label>
-                <Select
-                  id="sheet-position"
-                  className={styles.fieldSelect}
-                  value={sheetDraft.positionId}
-                  onChange={(positionId) => patchSheet({ positionId })}
-                  disabled={!sheetDraft.sport_id}
-                  sheetTitle="Position"
-                  options={[
-                    {
-                      value: "",
-                      label: sheetDraft.sport_id ? "Any position" : "Pick a sport first",
-                    },
-                    ...sheetPositions.map((p) => ({ value: p.id, label: p.name })),
-                  ]}
-                />
-              </div>
-
-              <div className={styles.sheetField}>
-                <label className={styles.sheetLabel} htmlFor="sheet-type">
-                  Recruitment type
-                </label>
-                <Select
-                  id="sheet-type"
-                  className={styles.fieldSelect}
-                  searchable={false}
-                  value={sheetDraft.recruitment_type}
-                  onChange={(value) =>
-                    patchSheet({
-                      recruitment_type: value as DiscoveryFilters["recruitment_type"],
-                    })
-                  }
-                  sheetTitle="Recruitment type"
-                  options={[
-                    { value: "", label: "All types" },
-                    ...RECRUITMENT_TYPE_OPTIONS.map((o) => ({
-                      value: o.value,
-                      label: o.label,
-                    })),
-                  ]}
-                />
-              </div>
-
-              <div className={styles.sheetField}>
-                <label className={styles.sheetLabel} htmlFor="sheet-city">
-                  City
-                </label>
-                <input
-                  id="sheet-city"
-                  type="text"
-                  className={styles.fieldInput}
-                  placeholder="Any city"
-                  value={sheetDraft.city}
-                  onChange={(e) => patchSheet({ city: e.target.value })}
-                />
-              </div>
-
-              {canFilterByDistance && (
+              <div className={styles.sheetBody}>
                 <div className={styles.sheetField}>
-                  <label className={styles.sheetLabel} htmlFor="sheet-distance">
-                    Distance
+                  <label className={styles.sheetLabel} htmlFor="sheet-sport">
+                    Sport
                   </label>
                   <Select
-                    id="sheet-distance"
+                    id="sheet-sport"
                     className={styles.fieldSelect}
-                    searchable={false}
-                    value={sheetDraft.distanceKm}
-                    onChange={(distanceKm) => patchSheet({ distanceKm })}
-                    sheetTitle="Distance"
+                    value={sheetDraft.sport_id}
+                    onChange={(sport_id) => patchSheet({ sport_id })}
+                    sheetTitle="Sport"
                     options={[
-                      { value: "", label: "Any distance" },
-                      ...DISTANCE_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
+                      { value: "", label: "All sports" },
+                      ...sports.map((s) => ({ value: s.id, label: s.name })),
                     ]}
                   />
                 </div>
-              )}
 
-              <div className={styles.sheetField}>
-                <label className={styles.sheetLabel} htmlFor="sheet-birth">
-                  Birth year
+                <div className={styles.sheetField}>
+                  <label className={styles.sheetLabel} htmlFor="sheet-position">
+                    Position
+                  </label>
+                  <Select
+                    id="sheet-position"
+                    className={styles.fieldSelect}
+                    value={sheetDraft.positionId}
+                    onChange={(positionId) => patchSheet({ positionId })}
+                    disabled={!sheetDraft.sport_id}
+                    sheetTitle="Position"
+                    options={[
+                      {
+                        value: "",
+                        label: sheetDraft.sport_id ? "Any position" : "Pick a sport first",
+                      },
+                      ...sheetPositions.map((p) => ({ value: p.id, label: p.name })),
+                    ]}
+                  />
+                </div>
+
+                <div className={styles.sheetField}>
+                  <label className={styles.sheetLabel} htmlFor="sheet-type">
+                    Recruitment type
+                  </label>
+                  <Select
+                    id="sheet-type"
+                    className={styles.fieldSelect}
+                    searchable={false}
+                    value={sheetDraft.recruitment_type}
+                    onChange={(value) =>
+                      patchSheet({
+                        recruitment_type: value as DiscoveryFilters["recruitment_type"],
+                      })
+                    }
+                    sheetTitle="Recruitment type"
+                    options={[
+                      { value: "", label: "All types" },
+                      ...RECRUITMENT_TYPE_OPTIONS.map((o) => ({
+                        value: o.value,
+                        label: o.label,
+                      })),
+                    ]}
+                  />
+                </div>
+
+                <div className={styles.sheetField}>
+                  <label className={styles.sheetLabel} htmlFor="sheet-city">
+                    City
+                  </label>
+                  <input
+                    id="sheet-city"
+                    type="text"
+                    className={styles.fieldInput}
+                    placeholder="Any city"
+                    value={sheetDraft.city}
+                    onChange={(e) => patchSheet({ city: e.target.value })}
+                  />
+                </div>
+
+                {canFilterByDistance && (
+                  <div className={styles.sheetField}>
+                    <label className={styles.sheetLabel} htmlFor="sheet-distance">
+                      Distance
+                    </label>
+                    <Select
+                      id="sheet-distance"
+                      className={styles.fieldSelect}
+                      searchable={false}
+                      value={sheetDraft.distanceKm}
+                      onChange={(distanceKm) => patchSheet({ distanceKm })}
+                      sheetTitle="Distance"
+                      options={[
+                        { value: "", label: "Any distance" },
+                        ...DISTANCE_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
+                      ]}
+                    />
+                  </div>
+                )}
+
+                <div className={styles.sheetField}>
+                  <label className={styles.sheetLabel} htmlFor="sheet-birth">
+                    Birth year
+                  </label>
+                  <Select
+                    id="sheet-birth"
+                    className={styles.fieldSelect}
+                    value={sheetDraft.birthYear}
+                    onChange={(birthYear) => patchSheet({ birthYear })}
+                    sheetTitle="Birth year"
+                    placeholder="Any birth year"
+                    options={birthYearChoices(sheetDraft.birthYear)}
+                  />
+                </div>
+
+                <div className={styles.sheetField}>
+                  <span className={styles.sheetLabel}>Open to</span>
+                  <GenderChips
+                    value={sheetDraft.gender}
+                    onChange={(gender) => patchSheet({ gender })}
+                  />
+                </div>
+
+                <label className={styles.sheetCheckbox}>
+                  <input
+                    type="checkbox"
+                    checked={sheetDraft.forMe}
+                    onChange={(e) => patchSheet({ forMe: e.target.checked })}
+                  />
+                  <span>Only trials open to my age group</span>
                 </label>
-                <Select
-                  id="sheet-birth"
-                  className={styles.fieldSelect}
-                  value={sheetDraft.birthYear}
-                  onChange={(birthYear) => patchSheet({ birthYear })}
-                  sheetTitle="Birth year"
-                  placeholder="Any birth year"
-                  options={birthYearChoices(sheetDraft.birthYear)}
-                />
+
+                <label className={styles.sheetCheckbox}>
+                  <input
+                    type="checkbox"
+                    checked={sheetDraft.goatza}
+                    onChange={(e) => patchSheet({ goatza: e.target.checked })}
+                  />
+                  <span>Only recruitments you can apply to via Goatza</span>
+                </label>
               </div>
 
-              <div className={styles.sheetField}>
-                <span className={styles.sheetLabel}>Open to</span>
-                <GenderChips
-                  value={sheetDraft.gender}
-                  onChange={(gender) => patchSheet({ gender })}
-                />
+              <div className={styles.sheetActions}>
+                <button
+                  type="button"
+                  className={styles.sheetClear}
+                  onClick={clearSheet}
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  className={styles.sheetApply}
+                  onClick={applySheet}
+                >
+                  Apply filters
+                </button>
               </div>
-
-              <label className={styles.sheetCheckbox}>
-                <input
-                  type="checkbox"
-                  checked={sheetDraft.forMe}
-                  onChange={(e) => patchSheet({ forMe: e.target.checked })}
-                />
-                <span>Only trials open to my age group</span>
-              </label>
-
-              <label className={styles.sheetCheckbox}>
-                <input
-                  type="checkbox"
-                  checked={sheetDraft.goatza}
-                  onChange={(e) => patchSheet({ goatza: e.target.checked })}
-                />
-                <span>Only recruitments you can apply to via Goatza</span>
-              </label>
-            </div>
-
-            <div className={styles.sheetActions}>
-              <button
-                type="button"
-                className={styles.sheetClear}
-                onClick={clearSheet}
-              >
-                Clear
-              </button>
-              <button
-                type="button"
-                className={styles.sheetApply}
-                onClick={applySheet}
-              >
-                Apply filters
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </SheetTransition>
+          </BackdropTransition>
+        )}
+      </OverlayPresence>
     </div>
   )
 }

@@ -17,6 +17,7 @@ import { useQueryClient } from "@tanstack/react-query"
 
 import { useFocusTrap } from "@/features/onboarding/hooks/useFocusTrap"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import Portal from "@/shared/components/ui/Portal/Portal"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { useBackToClose } from "@/shared/hooks/useBackToClose"
@@ -151,13 +152,14 @@ export default function BoostSheet({
 
   return (
     <Portal>
-      <div
+      <BackdropTransition
         className={styles.backdrop}
         onClick={(event) => {
           if (event.target === event.currentTarget) requestClose()
         }}
       >
-        <div
+        <SheetTransition
+          modalFrom={768}
           ref={sheetRef}
           className={styles.sheet}
           role="dialog"
@@ -344,8 +346,8 @@ export default function BoostSheet({
               </button>
             )}
           </footer>
-        </div>
-      </div>
+        </SheetTransition>
+      </BackdropTransition>
     </Portal>
   )
 }

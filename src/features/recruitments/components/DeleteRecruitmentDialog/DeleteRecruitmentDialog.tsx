@@ -16,11 +16,15 @@
  * Centred card from 768px, bottom sheet below — the split StatusChangeMenu
  * and Select use. It has a text field, so it follows the VISIBLE area
  * (useVisualViewport) and Delete keeps the keyboard up while tapped.
+ *
+ * The caller mounts it inside an OverlayPresence, so it slides away before
+ * the scroll lock and the history entry are released.
  */
 
 import { useEffect, useId, useState } from "react"
 import { createPortal } from "react-dom"
 import { Icon } from "@iconify/react"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { useBackToClose } from "@/shared/hooks/useBackToClose"
@@ -225,13 +229,14 @@ export default function DeleteRecruitmentDialog({
   }
 
   return createPortal(
-    <div
+    <BackdropTransition
       className={styles.backdrop}
       onClick={(event) => {
         if (event.target === event.currentTarget) close()
       }}
     >
-      <div
+      <SheetTransition
+        modalFrom={768}
         className={styles.sheet}
         role="dialog"
         aria-modal="true"
@@ -247,8 +252,8 @@ export default function DeleteRecruitmentDialog({
           </h2>
           {content}
         </div>
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body,
   )
 }

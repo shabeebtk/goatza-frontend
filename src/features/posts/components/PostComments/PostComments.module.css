@@ -2,20 +2,8 @@
   to { transform: rotate(360deg); }
 }
 
-@keyframes backdropIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes sheetUp {
-  from { opacity: 0; transform: translateY(32px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes popIn {
-  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
-  to   { opacity: 1; transform: translateY(0)   scale(1);    }
-}
+/* .backdrop and .sheet open and close through motion
+   (shared/components/ui/Overlay): no entrance keyframes, no transform. */
 
 .spin {
   animation: spin 1s linear infinite;
@@ -40,7 +28,6 @@
   display: flex;
   align-items: flex-end;        /* mobile: sheet from bottom */
   justify-content: center;
-  animation: backdropIn 0.18s var(--ease-out) both;
 }
 
 @media (min-width: 640px) {
@@ -63,7 +50,6 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: sheetUp 0.26s var(--ease-spring) both;
 }
 
 @media (min-width: 640px) {
@@ -74,7 +60,6 @@
     min-height: 440px;      /* don't collapse to a tiny popup on desktop */
     max-height: 80vh;
     border-radius: var(--radius-xl);
-    animation: popIn 0.22s var(--ease-spring) both;
   }
 }
 

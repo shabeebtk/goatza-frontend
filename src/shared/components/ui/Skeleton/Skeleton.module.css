@@ -1,0 +1,57 @@
+/* The app's one placeholder. The colours are the ones the per-feature copies
+   already used (surface-raised with a border-coloured highlight), so a screen
+   that moves to this does not change tone. */
+
+/* Crosses in the first 60%, then rests off to the right until the next pass. */
+@keyframes sweep {
+  0%   { transform: translateX(-100%); }
+  60%  { transform: translateX(100%); }
+  100% { transform: translateX(100%); }
+}
+
+.skeleton {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+}
+
+/* One soft band of light crossing the block, then a pause before the next.
+   transform only, so it runs on the compositor and never repaints the page. */
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--color-border) 50%,
+    transparent 100%
+  );
+  opacity: 0.7;
+  transform: translateX(-100%);
+  animation: sweep 1.8s ease-in-out infinite;
+}
+
+/* Something that will be brand coloured: your own chat bubble. */
+.brand {
+  background: var(--color-brand-subtle);
+}
+
+.brand::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--color-brand-muted) 50%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+    display: none;
+  }
+}

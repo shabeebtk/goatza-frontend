@@ -17,6 +17,7 @@ import { useShareLink } from "@/features/squads/hooks/useShareLink"
 import Button from "@/shared/components/ui/Button/Button"
 import Select from "@/shared/components/ui/Select/Select"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { ORG_PERMISSIONS } from "@/shared/permissions/orgPermissions"
 import { STATUS_LABELS } from "../../enquiryFormat"
 import { useInbox, useUpdateEnquiry } from "../../hooks/useEnquiries"
@@ -304,18 +305,20 @@ function Inbox({ orgId, status: requested }: { orgId: string; status: EnquirySta
         )}
       </div>
 
-      {downloadOpen && (
-        <EnquiryDownloadSheet
-          orgId={orgId}
-          filters={{
-            status: due ? null : status,
-            program_id: programId || undefined,
-            location_id: locationId || undefined,
-          }}
-          summary={downloadSummary}
-          onClose={() => setDownloadOpen(false)}
-        />
-      )}
+      <OverlayPresence>
+        {downloadOpen && (
+          <EnquiryDownloadSheet
+            orgId={orgId}
+            filters={{
+              status: due ? null : status,
+              program_id: programId || undefined,
+              location_id: locationId || undefined,
+            }}
+            summary={downloadSummary}
+            onClose={() => setDownloadOpen(false)}
+          />
+        )}
+      </OverlayPresence>
     </PageEditorLayout>
   )
 }

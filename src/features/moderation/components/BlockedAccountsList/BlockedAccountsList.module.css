@@ -186,15 +186,8 @@
    rendered UNDER the bottom tab bar on mobile.
    ============================================================ */
 
-@keyframes unblockSheetUp {
-  from { transform: translateY(100%); }
-  to   { transform: translateY(0); }
-}
-
-@keyframes unblockBackdropIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
+/* The sheet opens and closes through motion (shared/components/ui/Overlay):
+   no keyframes here, and no transform on .sheetBackdrop or .sheet. */
 
 .sheetBackdrop {
   position: fixed;
@@ -206,7 +199,6 @@
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  animation: unblockBackdropIn 0.18s var(--ease-out) both;
   padding: 0;
 }
 
@@ -222,7 +214,6 @@
   /* The sheet sits ABOVE the nav, so it only owes the safe area — not the
      nav height. Padding is on the sheet, never on the buttons' row. */
   padding: 0 var(--space-4) calc(var(--space-5) + var(--safe-bottom));
-  animation: unblockSheetUp 0.26s var(--ease-spring) both;
 }
 
 @media (min-width: 640px) {
@@ -233,7 +224,6 @@
   .sheet {
     border-radius: var(--radius-lg);
     padding: var(--space-5) var(--space-5) var(--space-5);
-    animation: none;
   }
 }
 

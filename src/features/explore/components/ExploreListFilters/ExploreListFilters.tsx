@@ -9,6 +9,12 @@ import type { Sport } from "@/features/profile/services/sports.api"
 import type { PlaceResult } from "@/shared/services/places.service"
 import styles from "./ExploreListFilters.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  OverlayPresence,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 // ── Values (URL-synced by the page) ───────────────────────────
 
@@ -105,6 +111,29 @@ function PositionSelect({
   )
 }
 
+/**
+ * The sheet's scroll lock and Escape, rendered INSIDE the sheet so they stay
+ * for as long as it is on screen: the lock is released after the slide-away,
+ * not when it starts, and Esc does nothing while it plays.
+ */
+function SheetEffects({ onClose }: { onClose: () => void }) {
+  useBodyScrollLock()
+  const exiting = useOverlayExiting()
+
+  useEffect(() => {
+    if (exiting) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+    }
+  }, [onClose, exiting])
+
+  return null
+}
+
 // ── Filters ───────────────────────────────────────────────────
 
 interface ExploreListFiltersProps {
@@ -134,20 +163,6 @@ export default function ExploreListFilters({
     setSheetOpen(true)
   }
   const closeSheet = () => setSheetOpen(false)
-
-  // Body-scroll lock + Escape close while the sheet is open.
-  useBodyScrollLock(sheetOpen)
-
-  useEffect(() => {
-    if (!sheetOpen) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSheetOpen(false)
-    }
-    window.addEventListener("keydown", onKey)
-    return () => {
-      window.removeEventListener("keydown", onKey)
-    }
-  }, [sheetOpen])
 
   const sportOptions = useMemo(
     () => [
@@ -286,78 +301,81 @@ export default function ExploreListFilters({
       )}
 
       {/* ── Mobile bottom sheet ── */}
-      {sheetOpen && (
-        <div className={styles.sheetBackdrop} onClick={closeSheet} role="presentation">
-          <div
-            className={styles.sheet}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Filters"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className={styles.sheetHandle} aria-hidden="true" />
-            <div className={styles.sheetHeader}>
-              <h2 className={styles.sheetTitle}>Filters</h2>
-              <button
-                type="button"
-                className={styles.sheetClose}
-                onClick={closeSheet}
-                aria-label="Close filters"
-              >
-                <Icon icon="mdi:close" width={20} height={20} />
-              </button>
-            </div>
-
-            <div className={styles.sheetBody}>
-              <div className={styles.sheetField}>
-                <span className={styles.sheetLabel}>Sport</span>
-                {renderSportControl(draft, patchDraft)}
+      <OverlayPresence>
+        {sheetOpen && (
+          <BackdropTransition className={styles.sheetBackdrop} onClick={closeSheet} role="presentation">
+            <SheetEffects onClose={closeSheet} />
+            <SheetTransition
+              className={styles.sheet}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Filters"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className={styles.sheetHandle} aria-hidden="true" />
+              <div className={styles.sheetHeader}>
+                <h2 className={styles.sheetTitle}>Filters</h2>
+                <button
+                  type="button"
+                  className={styles.sheetClose}
+                  onClick={closeSheet}
+                  aria-label="Close filters"
+                >
+                  <Icon icon="mdi:close" width={20} height={20} />
+                </button>
               </div>
 
-              {showPosition && (
+              <div className={styles.sheetBody}>
                 <div className={styles.sheetField}>
-                  <span className={styles.sheetLabel}>Position</span>
-                  <PositionSelect
-                    sportId={draft.sportId}
-                    value={draft.positionId}
-                    onChange={(positionId) => patchDraft({ positionId })}
+                  <span className={styles.sheetLabel}>Sport</span>
+                  {renderSportControl(draft, patchDraft)}
+                </div>
+
+                {showPosition && (
+                  <div className={styles.sheetField}>
+                    <span className={styles.sheetLabel}>Position</span>
+                    <PositionSelect
+                      sportId={draft.sportId}
+                      value={draft.positionId}
+                      onChange={(positionId) => patchDraft({ positionId })}
+                    />
+                  </div>
+                )}
+
+                <div className={styles.sheetField}>
+                  <span className={styles.sheetLabel}>Location</span>
+                  <LocationPicker
+                    value={toCity(draft)}
+                    onChange={(city) => patchDraft(cityPatch(city, draft.radius))}
+                    placeholder="Any location"
                   />
                 </div>
-              )}
 
-              <div className={styles.sheetField}>
-                <span className={styles.sheetLabel}>Location</span>
-                <LocationPicker
-                  value={toCity(draft)}
-                  onChange={(city) => patchDraft(cityPatch(city, draft.radius))}
-                  placeholder="Any location"
-                />
+                {draft.cityLabel && (
+                  <div className={styles.sheetField}>
+                    <span className={styles.sheetLabel}>Radius</span>
+                    <Select
+                      options={RADIUS_OPTIONS}
+                      value={draft.radius || DEFAULT_RADIUS}
+                      onChange={(radius) => patchDraft({ radius })}
+                      aria-label="Search radius"
+                    />
+                  </div>
+                )}
               </div>
 
-              {draft.cityLabel && (
-                <div className={styles.sheetField}>
-                  <span className={styles.sheetLabel}>Radius</span>
-                  <Select
-                    options={RADIUS_OPTIONS}
-                    value={draft.radius || DEFAULT_RADIUS}
-                    onChange={(radius) => patchDraft({ radius })}
-                    aria-label="Search radius"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className={styles.sheetActions}>
-              <button type="button" className={styles.sheetClear} onClick={clearSheet}>
-                Clear
-              </button>
-              <button type="button" className={styles.sheetApply} onClick={applySheet}>
-                Apply filters
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+              <div className={styles.sheetActions}>
+                <button type="button" className={styles.sheetClear} onClick={clearSheet}>
+                  Clear
+                </button>
+                <button type="button" className={styles.sheetApply} onClick={applySheet}>
+                  Apply filters
+                </button>
+              </div>
+            </SheetTransition>
+          </BackdropTransition>
+        )}
+      </OverlayPresence>
     </div>
   )
 }

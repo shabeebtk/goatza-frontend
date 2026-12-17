@@ -25,6 +25,133 @@
   color: var(--color-brand);
 }
 
+/* ── The open / closed header ─────────────────────────────────
+   The whole row is the button: a 44 px target, the title on the left, the
+   total unread and the chevron on the right. */
+
+.heading {
+  margin: 0;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  margin-block: calc(var(--space-2) * -1);
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
+}
+
+.titleIcon {
+  flex-shrink: 0;
+  color: var(--color-brand);
+}
+
+.toggleText {
+  flex: 1;
+  min-width: 0;
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.chevronOpen { transform: rotate(180deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron { transition: none; }
+}
+
+/* Both states in one wrapper (see the component). The clip hides what is
+   outside the animating height; its inline padding keeps a focus ring at the
+   edge of a row from being cut off. Inline only: vertical padding would
+   stay behind when the height reaches 0. */
+.bodyWrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.clip {
+  overflow: hidden;
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+
+/* ── Closed: one row of avatars ─────────────────────────────── */
+
+.strip {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-1) 0 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.strip::-webkit-scrollbar { display: none; }
+
+/* A 44 px target around a 36 px avatar, the count inside its corner. */
+.stripBtn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-full);
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stripBtn:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+}
+
+.stripCount {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 4px;
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 0 2px var(--color-surface);
+  background: var(--color-error);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+
 .body {
   margin: 0;
   font-size: var(--text-sm);

@@ -9,6 +9,7 @@ import relativeTime from "dayjs/plugin/relativeTime"
 import isToday from "dayjs/plugin/isToday"
 import isYesterday from "dayjs/plugin/isYesterday"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import Skeleton from "@/shared/components/ui/Skeleton/Skeleton"
 import {
   useConversations,
   useConversationsUnreadSummary,
@@ -59,16 +60,30 @@ function getUnreadLabel(count: number): string {
 
 // ── Skeleton row ──────────────────────────────────────────────
 
-function ConversationSkeleton() {
+// Fixed, not random: the same eight shapes on the server and the client, and
+// on every visit. Varied so the column reads as a list of names, not a grid.
+const SKELETON_NAME_WIDTHS = ["55%", "42%", "63%", "48%", "60%", "40%", "52%", "65%"]
+const SKELETON_PREVIEW_WIDTHS = ["78%", "62%", "70%", "84%", "58%", "74%", "66%", "80%"]
+
+/** How many placeholder rows: about a phone screen's worth. */
+const SKELETON_ROWS = 8
+
+/**
+ * A conversation row before its data: the same 48 px avatar, padding and
+ * border as ConversationRow, so the list does not move when the real rows
+ * replace these.
+ */
+function ConversationSkeleton({ index }: { index: number }) {
+  const i = index % SKELETON_NAME_WIDTHS.length
   return (
-    <div className={styles.skeleton}>
-      <div className={styles.skeletonAvatar} />
+    <div className={styles.skeleton} aria-hidden="true">
+      <Skeleton circle width={48} height={48} />
       <div className={styles.skeletonContent}>
         <div className={styles.skeletonTop}>
-          <div className={styles.skeletonName} />
-          <div className={styles.skeletonTime} />
+          <Skeleton width={SKELETON_NAME_WIDTHS[i]} height={12} />
+          <Skeleton width={36} height={9} />
         </div>
-        <div className={styles.skeletonPreview} />
+        <Skeleton width={SKELETON_PREVIEW_WIDTHS[i]} height={10} />
       </div>
     </div>
   )
@@ -207,9 +222,6 @@ function SearchResultRow({
       <div className={styles.rowContent}>
         <div className={styles.rowTop}>
           <span className={styles.rowName}>{displayName}</span>
-          {target.type === "organization" && (
-            <span className={styles.orgTag}>Org</span>
-          )}
         </div>
         <div className={styles.rowBottom}>
           <span className={styles.rowPreview}>{subtitle}</span>
@@ -380,7 +392,7 @@ export default function ConversationsList() {
             </div>
           ) : searchLoading ? (
             Array.from({ length: 6 }).map((_, i) => (
-              <ConversationSkeleton key={i} />
+              <ConversationSkeleton key={i} index={i} />
             ))
           ) : searchGroups.length === 0 ? (
             <div className={styles.empty}>
@@ -409,15 +421,15 @@ export default function ConversationsList() {
         </div>
       ) : (
         /* ── Conversation list ── */
-        <div className={styles.list} role="tabpanel">
+        <div className={styles.list} role="tabpanel" aria-busy={isLoading}>
           {isError ? (
             <div className={styles.errorState}>
               <Icon icon="mdi:alert-circle-outline" width={32} height={32} />
               <p>Couldn&apos;t load conversations.</p>
             </div>
           ) : isLoading ? (
-            Array.from({ length: 7 }).map((_, i) => (
-              <ConversationSkeleton key={i} />
+            Array.from({ length: SKELETON_ROWS }).map((_, i) => (
+              <ConversationSkeleton key={i} index={i} />
             ))
           ) : !conversations || conversations.length === 0 ? (
             <EmptyState tab={tab} />

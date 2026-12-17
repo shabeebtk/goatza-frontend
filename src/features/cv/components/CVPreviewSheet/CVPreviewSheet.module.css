@@ -1,0 +1,155 @@
+/* CVPreviewSheet — the owner's CV, full screen, under a slim preview bar. */
+
+/* Same band as the post viewer: a full-screen layer over the nav, under every
+   sheet it can open (the QR and Contact sheets and the media player are
+   1000). */
+.root {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-post-viewer);
+
+    display: flex;
+    flex-direction: column;
+
+    background: var(--color-bg);
+    outline: none;
+}
+
+.bar {
+    flex: 0 0 auto;
+
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+
+    min-height: 48px;
+    padding: var(--safe-top) var(--space-2) 0 var(--space-4);
+
+    background: var(--color-cta-bg);
+    color: #ffffff;
+}
+
+.barTitle {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semi);
+    letter-spacing: var(--tracking-wide);
+}
+
+.barTitle svg {
+    flex: 0 0 auto;
+    color: var(--color-poster-accent);
+}
+
+.barTitle span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.close {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: var(--radius-full);
+
+    background: transparent;
+    color: #ffffff;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.close:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.close:focus-visible {
+    outline: 2px solid var(--color-poster-accent);
+    outline-offset: -2px;
+}
+
+/* The scroll container. The insets tell the CV that this bar, not the
+   public page's nav, is above it, and that there is no bottom nav. */
+.body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+
+    --cv-top-inset: 0px;
+    --cv-bottom-inset: var(--safe-bottom);
+}
+
+/* ── Couldn't reach the API ─────────────────────────────────── */
+
+.state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--space-3);
+
+    max-width: 420px;
+    margin: 0 auto;
+    padding: var(--space-12) var(--space-5);
+    color: var(--color-text-muted);
+}
+
+.stateText {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+}
+
+.retry {
+    height: 44px;
+    padding: 0 var(--space-6);
+    border-radius: var(--radius-full);
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text-primary);
+
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semi);
+    cursor: pointer;
+}
+
+.retry:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* ── Print ─────────────────────────────────────────────────────
+   "Save as PDF" inside the preview: globals.css's [data-print-root] rule
+   hides the settings page and pins this layer to the top of the sheet; the
+   bar carries data-print-hide. What is left here is undoing the full-screen
+   box, so the CV flows onto as many pages as it needs. */
+@media print {
+    .root {
+        bottom: auto;
+        height: auto;
+        z-index: auto;
+        display: block;
+        background: #ffffff;
+    }
+
+    .body {
+        overflow: visible;
+        height: auto;
+    }
+}

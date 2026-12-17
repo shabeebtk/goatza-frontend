@@ -30,6 +30,12 @@ import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { qrShape } from "@/features/profile/utils/shareCard/qr"
 import styles from "./CVQrSheet.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  OverlayPresence,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 /** Module-level so useSyncExternalStore doesn't resubscribe every render. */
 const subscribeToNothing = () => () => {}
@@ -92,6 +98,8 @@ function CVQrSheetInner({ onClose, url, name }: Omit<CVQrSheetProps, "open">) {
   // ── Modal mechanics (mirrors ShareCardSheet) ───────────────
 
   useBodyScrollLock()
+  // True while the close animation plays: Esc must not call onClose twice.
+  const exiting = useOverlayExiting()
 
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null
@@ -101,20 +109,21 @@ function CVQrSheetInner({ onClose, url, name }: Omit<CVQrSheetProps, "open">) {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
+      if (e.key === "Escape" && !exiting) onClose()
     }
     document.addEventListener("keydown", handler)
     return () => document.removeEventListener("keydown", handler)
-  }, [onClose])
+  }, [onClose, exiting])
 
   return createPortal(
-    <div
+    <BackdropTransition
       className={styles.backdrop}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div
+      <SheetTransition
+        modalFrom={560}
         ref={sheetRef}
         className={styles.sheet}
         role="dialog"
@@ -175,8 +184,8 @@ function CVQrSheetInner({ onClose, url, name }: Omit<CVQrSheetProps, "open">) {
             </button>
           )}
         </div>
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body
   )
 }
@@ -191,7 +200,12 @@ export default function CVQrSheet({ open, ...rest }: CVQrSheetProps) {
 
   // Gated rather than hidden, so the symbol is only encoded once the sheet is
   // actually opened.
-  if (!open || !mounted) return null
+  if (!mounted) return null
 
-  return <CVQrSheetInner {...rest} />
+  // OverlayPresence keeps the inner sheet mounted while it slides away.
+  return (
+    <OverlayPresence>
+      {open && <CVQrSheetInner {...rest} />}
+    </OverlayPresence>
+  )
 }

@@ -3,8 +3,10 @@
 /**
  * The finish step, inside /training/live: back returns to the session (one
  * history entry, useGuardedBack). The summary (computed here, the server's
- * replaces it after saving), the name, the duration (at most the elapsed
- * time + 1 min), how it felt, and notes.
+ * replaces it after saving), the name, Start and End (a date and a time each,
+ * pre-filled with the Start and Finish taps in the training zone; the
+ * duration under them is read-only; the rules are finishTimes.ts), how it
+ * felt, and notes. Save stays disabled while Start / End break a rule.
  *
  * "Save session" puts the session in the outbox FIRST, then sends it through
  * the runner's lock (sendNow), so it is never sent twice at once:
@@ -25,19 +27,25 @@ import { useVisualViewport } from "@/shared/hooks/useVisualViewport"
 import { settleViewport } from "@/shared/utils/settleViewport"
 import { useAuthStore } from "@/store/auth.store"
 
+import { useNow } from "../../hooks/useNow"
 import { useTrainingUnits } from "../../hooks/useTrainingUnits"
 import { computeLocalStats } from "../../stats"
 import { buildSessionPayload, type LiveSession } from "../../store/liveSessionLogic"
 import { useOutboxStore } from "../../store/outbox.store"
 import { sendNow } from "../../store/outboxSync"
 import type { SessionSaved } from "../../types"
-import { formatHighlight, plural } from "../../utils/format"
-import { trainingTimeZone } from "../../utils/localDate"
+import { formatDuration, formatHighlight, plural } from "../../utils/format"
+import { localDateIn, trainingTimeZone } from "../../utils/localDate"
 import type { LocalSummary } from "../SessionDone/SessionDone"
+import { earliestStartDate, prefillFinishTimes, resolveFinishTimes, type FinishTimes } from "./finishTimes"
 import styles from "./LiveSession.module.css"
 
 const NOTES_MAX = 1000
-const DURATION_MAX_SECONDS = 43_200
+
+// The exact time for the check at the Save tap. Read through a module-level
+// function: the React Compiler's purity rule flags a bare Date.now() anywhere
+// in the component, even inside an event handler that never runs in render.
+const clockNow = () => Date.now()
 
 export const FEELS = [
     { value: 1, label: "Rough", icon: "mdi:emoticon-sick-outline" },
@@ -65,13 +73,26 @@ export default function FinishStep({
     const userId = useAuthStore((s) => s.user?.id ?? null)
     const { units, settings } = useTrainingUnits()
 
-    const elapsed = Math.max(0, Math.round((finishedAt - session.startedAt) / 1000))
-    const maxSeconds = Math.min(elapsed + 60, DURATION_MAX_SECONDS)
+    const timeZone = trainingTimeZone(settings)
+    // Re-checked every 30 s, so "in the future" / "2 days ago" stay true on a
+    // screen left open; save checks again with the exact time.
+    const now = useNow(30_000)
 
     const [name, setName] = useState(session.name)
-    const [hours, setHours] = useState(String(Math.floor(Math.min(elapsed, maxSeconds) / 3600)))
-    const [minutes, setMinutes] = useState(String(Math.floor((Math.min(elapsed, maxSeconds) % 3600) / 60)))
-    const [durationEdited, setDurationEdited] = useState(false)
+    // The boxes, what they were pre-filled with, and the zone they are read
+    // in. The training settings may land after the first render: while the
+    // player hasn't touched a box, a new zone pre-fills them again (adjusted
+    // while rendering, not in an effect); once touched, they keep their zone.
+    const [when, setWhen] = useState(() => {
+        const initial = prefillFinishTimes(session.startedAt, finishedAt, timeZone)
+        return { zone: timeZone, initial, times: initial }
+    })
+    if (when.zone !== timeZone && when.times === when.initial) {
+        const initial = prefillFinishTimes(session.startedAt, finishedAt, timeZone)
+        setWhen({ zone: timeZone, initial, times: initial })
+    }
+    const setTime = (key: keyof FinishTimes, value: string) =>
+        setWhen((prev) => ({ ...prev, times: { ...prev.times, [key]: value } }))
     const [feel, setFeel] = useState<number | null>(null)
     const [notes, setNotes] = useState("")
     const [saving, setSaving] = useState(false)
@@ -88,25 +109,31 @@ export default function FinishStep({
     )
     const highlight = formatHighlight(stats.highlight, units)
 
-    const typedSeconds = (Number(hours) || 0) * 3600 + (Number(minutes) || 0) * 60
-    const durationSeconds = durationEdited ? typedSeconds : Math.min(elapsed, maxSeconds)
-    const durationError =
-        durationEdited && (typedSeconds <= 0 || typedSeconds > maxSeconds)
-            ? typedSeconds <= 0
-                ? "Enter how long you trained."
-                : "That's longer than this session has run."
-            : null
+    const resolve = (at: number) =>
+        resolveFinishTimes({
+            times: when.times,
+            initial: when.initial,
+            startedAt: session.startedAt,
+            finishedAt,
+            timeZone: when.zone,
+            now: at,
+        })
+    const resolved = resolve(now)
+    const invalid = !resolved.valid
 
     const save = async () => {
-        if (saving || durationError || !userId) return
+        if (saving || !userId) return
+        // Checked again at the tap: `now` may be 30 s old.
+        const final = resolve(clockNow())
+        if (!final.valid || final.startedAt == null || final.endedAt == null) return
         setSaving(true)
         setError(null)
         void settleViewport()
-        const timeZone = trainingTimeZone(settings)
-        const payload = buildSessionPayload(session, finishedAt, {
+        const payload = buildSessionPayload(session, final.endedAt, {
             name,
-            durationSeconds,
-            timeZone,
+            durationSeconds: final.durationSeconds,
+            timeZone: when.zone,
+            startedAt: final.startedAt,
             feel,
             notes: notes.slice(0, NOTES_MAX),
         })
@@ -175,45 +202,36 @@ export default function FinishStep({
                     />
                 </label>
 
-                <fieldset className={styles.sheetField}>
-                    <legend className={styles.sheetLabel}>Duration</legend>
-                    <div className={styles.duration}>
-                        <label className={styles.durationPart}>
-                            <input
-                                className={styles.sheetInput}
-                                inputMode="numeric"
-                                value={hours}
-                                aria-label="Hours"
-                                aria-invalid={durationError ? true : undefined}
-                                onChange={(event) => {
-                                    setHours(event.target.value.replace(/\D/g, "").slice(0, 2))
-                                    setDurationEdited(true)
-                                }}
-                            />
-                            <span>h</span>
-                        </label>
-                        <label className={styles.durationPart}>
-                            <input
-                                className={styles.sheetInput}
-                                inputMode="numeric"
-                                value={minutes}
-                                aria-label="Minutes"
-                                aria-invalid={durationError ? true : undefined}
-                                onChange={(event) => {
-                                    const value = event.target.value.replace(/\D/g, "").slice(0, 2)
-                                    setMinutes(Number(value) > 59 ? "59" : value)
-                                    setDurationEdited(true)
-                                }}
-                            />
-                            <span>min</span>
-                        </label>
-                    </div>
-                    {durationError ? (
-                        <span className={styles.fieldError}>{durationError}</span>
-                    ) : (
-                        <span className={styles.counter}>You can shorten it if you forgot to finish.</span>
-                    )}
-                </fieldset>
+                <WhenField
+                    id="finish-start"
+                    legend="Start"
+                    date={when.times.startDate}
+                    time={when.times.startTime}
+                    minDate={earliestStartDate(when.zone, now)}
+                    maxDate={localDateIn(when.zone, now)}
+                    error={resolved.errors.start}
+                    disabled={saving}
+                    onDate={(value) => setTime("startDate", value)}
+                    onTime={(value) => setTime("startTime", value)}
+                />
+                <WhenField
+                    id="finish-end"
+                    legend="End"
+                    date={when.times.endDate}
+                    time={when.times.endTime}
+                    minDate={earliestStartDate(when.zone, now)}
+                    maxDate={localDateIn(when.zone, now)}
+                    error={resolved.errors.end}
+                    disabled={saving}
+                    onDate={(value) => setTime("endDate", value)}
+                    onTime={(value) => setTime("endTime", value)}
+                />
+                <p className={styles.whenDuration} aria-live="polite">
+                    <span className={styles.sheetLabel}>Duration</span>
+                    <span className={styles.whenDurationValue}>
+                        {resolved.valid ? formatDuration(resolved.durationSeconds) : "—"}
+                    </span>
+                </p>
 
                 <fieldset className={styles.sheetField}>
                     <legend className={styles.sheetLabel}>How did it feel?</legend>
@@ -259,10 +277,73 @@ export default function FinishStep({
             </div>
 
             <footer className={styles.finishFooter}>
-                <Button fullWidth size="lg" loading={saving} disabled={Boolean(durationError)} onClick={() => void save()}>
+                <Button fullWidth size="lg" loading={saving} disabled={invalid} onClick={() => void save()}>
                     Save session
                 </Button>
             </footer>
         </div>
+    )
+}
+
+/** One of Start / End: the native date and time inputs (as the match diary uses), and its error. */
+function WhenField({
+    id,
+    legend,
+    date,
+    time,
+    minDate,
+    maxDate,
+    error,
+    disabled,
+    onDate,
+    onTime,
+}: {
+    id: string
+    legend: string
+    date: string
+    time: string
+    minDate: string
+    maxDate: string
+    error: string | null
+    disabled: boolean
+    onDate: (value: string) => void
+    onTime: (value: string) => void
+}) {
+    const errorId = `${id}-error`
+    return (
+        <fieldset className={styles.sheetField}>
+            <legend className={styles.sheetLabel}>{legend}</legend>
+            <div className={styles.when}>
+                <input
+                    id={`${id}-date`}
+                    type="date"
+                    className={`${styles.sheetInput} ${styles.whenDate}`}
+                    value={date}
+                    min={minDate}
+                    max={maxDate}
+                    disabled={disabled}
+                    aria-label={`${legend} date`}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? errorId : undefined}
+                    onChange={(event) => onDate(event.target.value)}
+                />
+                <input
+                    id={`${id}-time`}
+                    type="time"
+                    className={`${styles.sheetInput} ${styles.whenTime}`}
+                    value={time}
+                    disabled={disabled}
+                    aria-label={`${legend} time`}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? errorId : undefined}
+                    onChange={(event) => onTime(event.target.value)}
+                />
+            </div>
+            {error && (
+                <span id={errorId} className={styles.fieldError}>
+                    {error}
+                </span>
+            )}
+        </fieldset>
     )
 }

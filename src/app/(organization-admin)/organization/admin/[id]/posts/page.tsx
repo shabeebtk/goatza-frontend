@@ -4,6 +4,7 @@ import { use, useState } from "react"
 import { BackHeader } from "@/shared/components/ui"
 import PostsList from "@/features/posts/components/PostsList/PostsList.tsx"
 import CreatePostModal from "@/features/posts/components/CreatePostModal/CreatePostModal"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useAuthStore } from "@/store/auth.store"
 
 export default function UserPostsPage({
@@ -35,15 +36,17 @@ export default function UserPostsPage({
         onCreatePost={() => setPostModalOpen(true)}
       />
 
-      {postModalOpen && (
-        <CreatePostModal
-          username={organization.username}
-          userAvatarUrl={organization.logo}
-          userInitials={organization.name?.slice(0, 2).toUpperCase()}
-          displayName={organization.name}
-          onClose={() => setPostModalOpen(false)}
-        />
-      )}
+      <OverlayPresence>
+        {postModalOpen && (
+          <CreatePostModal
+            username={organization.username}
+            userAvatarUrl={organization.logo}
+            userInitials={organization.name?.slice(0, 2).toUpperCase()}
+            displayName={organization.name}
+            onClose={() => setPostModalOpen(false)}
+          />
+        )}
+      </OverlayPresence>
     </div>
   )
 }

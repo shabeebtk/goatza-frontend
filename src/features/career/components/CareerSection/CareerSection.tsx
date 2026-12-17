@@ -17,6 +17,7 @@
  */
 
 import { useEffect, useRef, useState } from "react"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import Link from "next/link"
 import { Icon } from "@iconify/react"
 
@@ -352,12 +353,14 @@ export default function CareerSection({ userId, username, isOwn }: CareerSection
                 )}
             </div>
 
-            {form && canManage && (
-                <CareerEntryModal
-                    entry={form.mode === "edit" ? form.entry : undefined}
-                    onClose={() => setForm(null)}
-                />
-            )}
+            <OverlayPresence>
+                {form && canManage && (
+                    <CareerEntryModal
+                        entry={form.mode === "edit" ? form.entry : undefined}
+                        onClose={() => setForm(null)}
+                    />
+                )}
+            </OverlayPresence>
         </>
     )
 }

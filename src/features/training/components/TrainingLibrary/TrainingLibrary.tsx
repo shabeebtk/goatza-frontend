@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation"
 import { Icon } from "@iconify/react"
 
 import { BackHeader, Button, Select } from "@/shared/components/ui"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useLoadMoreSentinel } from "@/features/posts/hooks/useLoadMoreSentinel"
 
 import { useExercises, useTrainingCatalog, useTrainingHome, useTrainingSettings } from "../../hooks/useTraining"
@@ -260,24 +261,28 @@ export default function TrainingLibrary() {
                 )}
             </div>
 
-            {filtersOpen && (
-                <LibraryFiltersSheet
-                    state={state}
-                    catalog={catalog}
-                    sportIds={sportId ? [sportId] : playerSportIds(catalog)}
-                    onboarded={onboarded}
-                    onApply={(next) => apply(next)}
-                    onClose={() => setFiltersOpen(false)}
-                />
-            )}
+            <OverlayPresence>
+                {filtersOpen && (
+                    <LibraryFiltersSheet
+                        state={state}
+                        catalog={catalog}
+                        sportIds={sportId ? [sportId] : playerSportIds(catalog)}
+                        onboarded={onboarded}
+                        onApply={(next) => apply(next)}
+                        onClose={() => setFiltersOpen(false)}
+                    />
+                )}
+            </OverlayPresence>
 
-            {createOpen && (
-                <CustomExerciseSheet
-                    units={units}
-                    onClose={() => setCreateOpen(false)}
-                    onCreated={(exercise) => router.push(`/training/exercises/${exercise.id}`)}
-                />
-            )}
+            <OverlayPresence>
+                {createOpen && (
+                    <CustomExerciseSheet
+                        units={units}
+                        onClose={() => setCreateOpen(false)}
+                        onCreated={(exercise) => router.push(`/training/exercises/${exercise.id}`)}
+                    />
+                )}
+            </OverlayPresence>
         </div>
     )
 }

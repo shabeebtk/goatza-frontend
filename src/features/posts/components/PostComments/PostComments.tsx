@@ -12,6 +12,7 @@ import { Icon } from "@iconify/react"
 import { useBackToClose } from "@/shared/hooks/useBackToClose"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { useVisualViewport } from "@/shared/hooks/useVisualViewport"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import CommentsThread from "./CommentsThread"
 import styles from "./PostComments.module.css"
 
@@ -40,7 +41,8 @@ export default function PostComments({ postId, commentsCount, isPostOwner = fals
   // the keys rather than under them. See PostComments.module.css.
   useVisualViewport()
 
-  // Close on Escape
+  // Close on Escape. requestClose is a no-op while the close animation plays
+  // (useBackToClose is presence-aware), so a second Esc cannot close twice.
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === "Escape") requestClose() }
     document.addEventListener("keydown", handler)
@@ -52,7 +54,7 @@ export default function PostComments({ postId, commentsCount, isPostOwner = fals
   }
 
   return createPortal(
-    <div
+    <BackdropTransition
       ref={backdropRef}
       className={styles.backdrop}
       onClick={handleBackdrop}
@@ -60,7 +62,7 @@ export default function PostComments({ postId, commentsCount, isPostOwner = fals
       aria-modal="true"
       aria-label="Comments"
     >
-      <div className={styles.sheet}>
+      <SheetTransition modalFrom={640} className={styles.sheet}>
         {/* Drag handle (mobile) */}
         <div className={styles.handle} aria-hidden="true" />
 
@@ -82,8 +84,8 @@ export default function PostComments({ postId, commentsCount, isPostOwner = fals
             </header>
           )}
         />
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body
   )
 }

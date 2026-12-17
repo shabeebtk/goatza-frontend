@@ -28,6 +28,7 @@ import { useEffect, useRef, useState } from "react"
 import { Icon } from "@iconify/react"
 
 import Portal from "@/shared/components/ui/Portal/Portal"
+import { OverlayPresence, SheetTransition } from "@/shared/components/ui/Overlay"
 import { Badge, Button } from "@/shared/components/ui"
 
 import { useWaitlistProgress } from "../hooks/useWaitlistStats"
@@ -219,22 +220,26 @@ export default function JoinIntro({ onRegister }: { onRegister: () => void }) {
         Through <Portal>, because `.page` clips on the x axis and a clipping
         ancestor is the containing block for a fixed child: left in place, the
         bar pins to the bottom of the PAGE and scrolls off with it.
+
+        It slides up and back down like a sheet (shared/components/ui/Overlay).
       */}
-      {pinned && (
-        <Portal>
-          <div className={styles.stickyCta} aria-hidden="true">
-            <Button
-              variant="brand"
-              size="lg"
-              fullWidth
-              onClick={onRegister}
-              tabIndex={-1}
-            >
-              Register as a player
-            </Button>
-          </div>
-        </Portal>
-      )}
+      <OverlayPresence>
+        {pinned && (
+          <Portal>
+            <SheetTransition className={styles.stickyCta} aria-hidden="true">
+              <Button
+                variant="brand"
+                size="lg"
+                fullWidth
+                onClick={onRegister}
+                tabIndex={-1}
+              >
+                Register as a player
+              </Button>
+            </SheetTransition>
+          </Portal>
+        )}
+      </OverlayPresence>
     </section>
   )
 }

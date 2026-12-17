@@ -2,15 +2,8 @@
    MessageActions — long press (touch) / ⋯ on hover (desktop)
    ============================================================ */
 
-@keyframes maFade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes maPop {
-  from { opacity: 0; transform: scale(0.96); }
-  to   { opacity: 1; transform: scale(1); }
-}
+/* .backdrop and .menu open and close through motion
+   (shared/components/ui/Overlay): no keyframes, no transform on .menu. */
 
 .wrap {
   position: relative;
@@ -68,7 +61,6 @@
   position: fixed;
   inset: 0;
   z-index: 1200;
-  animation: maFade 0.12s var(--ease-out) both;
 }
 
 .menu {
@@ -80,7 +72,6 @@
   background: var(--color-surface);
   border: 1.5px solid var(--color-border);
   box-shadow: var(--shadow-lg);
-  animation: maPop 0.14s var(--ease-out) both;
 }
 
 .item {

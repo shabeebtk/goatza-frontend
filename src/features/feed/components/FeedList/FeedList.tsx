@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useCallback, type ReactNode } from "react"
+import { useEffect, useMemo, useCallback, type ReactNode } from "react"
 import { Icon } from "@iconify/react"
 import LoadMoreError from "@/features/posts/components/LoadMoreError/LoadMoreError"
 import PostCard from "@/features/posts/components/PostCard/PostCard"
@@ -8,6 +8,7 @@ import PostViewerProvider from "@/features/posts/components/PostViewer/PostViewe
 import { useLoadMoreSentinel } from "@/features/posts/hooks/useLoadMoreSentinel"
 import type { FetchPostsParams } from "@/features/posts/services/posts.api"
 import { dedupePosts } from "@/features/posts/utils/dedupePosts"
+import { preloadReactionIcons } from "@/features/posts/utils/reactions"
 import { useFeedList } from "../../hooks/useFeedQueries"
 import { useImpressionTracker } from "../../hooks/useImpressionTracker"
 import styles from "./FeedList.module.css"
@@ -65,6 +66,10 @@ export default function FeedList({ top }: { top?: ReactNode } = {}) {
         hasNextPage,
         fetchNextPage,
     } = useFeedList()
+
+    // The reaction emoji are fetched on first render; ask for all four now,
+    // while the feed loads, so the picker never opens on empty boxes.
+    useEffect(() => preloadReactionIcons(), [])
 
     // Independent of the pagination observer below: different threshold,
     // different job. See useImpressionTracker. markSeen is what the

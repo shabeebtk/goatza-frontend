@@ -57,6 +57,11 @@ import {
 import type { Sport, UserSport } from "@/features/profile/services/sports.api"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import Portal from "@/shared/components/ui/Portal/Portal"
+import {
+    BackdropTransition,
+    SheetTransition,
+    useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 import Select from "@/shared/components/ui/Select/Select"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
@@ -381,6 +386,8 @@ export default function MatchEntrySheet({
     )
 
     const ready = !sportsLoading && !mySportsLoading
+    // True while the close animation plays: Esc must not ask to close again.
+    const exiting = useOverlayExiting()
 
     const loadingRef = useRef<HTMLDivElement | null>(null)
 
@@ -392,7 +399,7 @@ export default function MatchEntrySheet({
     useEffect(() => {
         if (ready) return
         const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === "Escape") close()
+            if (event.key === "Escape" && !exiting) close()
         }
         window.addEventListener("keydown", onKeyDown)
         return () => window.removeEventListener("keydown", onKeyDown)
@@ -429,13 +436,14 @@ export default function MatchEntrySheet({
                     {/* Dismissible even while loading: if the catalog request
                         hangs there has to be a way out that isn't reloading the
                         app. */}
-                    <div
+                    <BackdropTransition
                         className={styles.backdrop}
                         onClick={(event) => {
                             if (event.target === event.currentTarget) close()
                         }}
                     >
-                        <div
+                        <SheetTransition
+                            modalFrom={768}
                             ref={loadingRef}
                             tabIndex={-1}
                             className={styles.sheet}
@@ -462,8 +470,8 @@ export default function MatchEntrySheet({
                                 />
                                 Loading…
                             </div>
-                        </div>
-                    </div>
+                        </SheetTransition>
+                    </BackdropTransition>
                 </Portal>
             )}
         </>
@@ -493,6 +501,7 @@ function MatchEntryForm({
     interceptBackRef: RefObject<(() => boolean) | null>
 }) {
     const toast = useToast()
+    const exiting = useOverlayExiting()
     const existingId = entry?.id ?? fixture?.id ?? null
     const isEdit = existingId !== null
     /** True when the sheet was OPENED on a fixture — not when it now shows one. */
@@ -696,8 +705,9 @@ function MatchEntryForm({
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key !== "Escape") return
-            // The confirm answers its own Esc: the sheet underneath stays.
-            if (confirmingClose) return
+            // The confirm answers its own Esc: the sheet underneath stays. And
+            // a sheet already sliding away has nothing left to ask.
+            if (confirmingClose || exiting) return
             event.stopPropagation()
             requestClose()
         }
@@ -966,13 +976,14 @@ function MatchEntryForm({
 
     return (
         <Portal>
-            <div
+            <BackdropTransition
                 className={styles.backdrop}
                 onClick={(event) => {
                     if (event.target === event.currentTarget) requestClose()
                 }}
             >
-                <div
+                <SheetTransition
+                    modalFrom={768}
                     ref={sheetRef}
                     tabIndex={-1}
                     className={styles.sheet}
@@ -1887,8 +1898,8 @@ function MatchEntryForm({
                             </button>
                         </div>
                     </form>
-                </div>
-            </div>
+                </SheetTransition>
+            </BackdropTransition>
 
             {/* ── Discard guard ──
                 A form filled in on a bus is not something to throw away on a

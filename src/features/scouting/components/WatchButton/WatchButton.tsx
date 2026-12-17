@@ -7,6 +7,7 @@ import { Icon } from "@iconify/react"
 import { isPlanError } from "@/features/plans/planErrors"
 import Button from "@/shared/components/ui/Button/Button"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { whenHistorySettled } from "@/shared/hooks/useBackToClose"
 import { useAuthStore } from "@/store/auth.store"
@@ -151,61 +152,65 @@ export default function WatchButton({
         {watching ? "Watching" : "Watch"}
       </Button>
 
-      {sheet === "lists" && (
-        <ScoutSheet title={`Watch ${playerName}`} onClose={() => setSheet(null)}>
-          {() => (
-            <div className={styles.rows} role="group" aria-label="Your lists">
-              {(overview.data?.lists ?? [])
-                .slice()
-                .sort((a, b) => a.order - b.order)
-                .map((list) => {
-                  const item = items.find((row) => row.list_id === list.id)
-                  const checked = !!item
-                  const busy = pendingList === list.id
-                  return (
-                    <button
-                      key={list.id}
-                      type="button"
-                      role="checkbox"
-                      aria-checked={checked}
-                      className={styles.row}
-                      disabled={busy || pendingList === "all"}
-                      onClick={() => (item ? void uncheck(item) : addTo(list.id))}
-                    >
-                      <span className={`${styles.box} ${checked ? styles.boxOn : ""}`} aria-hidden="true">
-                        {checked && <Icon icon="mdi:check" width={16} height={16} />}
-                      </span>
-                      <span className={styles.rowLabel}>{list.name}</span>
-                      {busy && (
-                        <Icon icon="mdi:loading" width={18} height={18} className={styles.spin} aria-hidden="true" />
-                      )}
-                    </button>
-                  )
-                })}
-            </div>
-          )}
-        </ScoutSheet>
-      )}
+      <OverlayPresence>
+        {sheet === "lists" && (
+          <ScoutSheet title={`Watch ${playerName}`} onClose={() => setSheet(null)}>
+            {() => (
+              <div className={styles.rows} role="group" aria-label="Your lists">
+                {(overview.data?.lists ?? [])
+                  .slice()
+                  .sort((a, b) => a.order - b.order)
+                  .map((list) => {
+                    const item = items.find((row) => row.list_id === list.id)
+                    const checked = !!item
+                    const busy = pendingList === list.id
+                    return (
+                      <button
+                        key={list.id}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={checked}
+                        className={styles.row}
+                        disabled={busy || pendingList === "all"}
+                        onClick={() => (item ? void uncheck(item) : addTo(list.id))}
+                      >
+                        <span className={`${styles.box} ${checked ? styles.boxOn : ""}`} aria-hidden="true">
+                          {checked && <Icon icon="mdi:check" width={16} height={16} />}
+                        </span>
+                        <span className={styles.rowLabel}>{list.name}</span>
+                        {busy && (
+                          <Icon icon="mdi:loading" width={18} height={18} className={styles.spin} aria-hidden="true" />
+                        )}
+                      </button>
+                    )
+                  })}
+              </div>
+            )}
+          </ScoutSheet>
+        )}
+      </OverlayPresence>
 
-      {sheet === "remove" && (
-        <ScoutSheet title={playerName} onClose={() => setSheet(null)}>
-          {(close) => (
-            <div className={styles.rows}>
-              <button
-                type="button"
-                className={`${styles.row} ${styles.danger}`}
-                onClick={() => {
-                  close()
-                  whenHistorySettled(() => setAsk({ kind: "all" }))
-                }}
-              >
-                <Icon icon="mdi:bookmark-remove-outline" width={20} height={20} aria-hidden="true" />
-                <span className={styles.rowLabel}>Remove from watchlist</span>
-              </button>
-            </div>
-          )}
-        </ScoutSheet>
-      )}
+      <OverlayPresence>
+        {sheet === "remove" && (
+          <ScoutSheet title={playerName} onClose={() => setSheet(null)}>
+            {(close) => (
+              <div className={styles.rows}>
+                <button
+                  type="button"
+                  className={`${styles.row} ${styles.danger}`}
+                  onClick={() => {
+                    close()
+                    whenHistorySettled(() => setAsk({ kind: "all" }))
+                  }}
+                >
+                  <Icon icon="mdi:bookmark-remove-outline" width={20} height={20} aria-hidden="true" />
+                  <span className={styles.rowLabel}>Remove from watchlist</span>
+                </button>
+              </div>
+            )}
+          </ScoutSheet>
+        )}
+      </OverlayPresence>
 
       <ConfirmDialog
         open={ask !== null}

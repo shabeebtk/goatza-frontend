@@ -22,6 +22,11 @@ import { useOrgPhotoUpload, type OrgPhotoType } from "../../hooks/useOrgPhotoUpl
 import OrgPhotoCropSheet from "../OrgPhotoCropSheet/OrgPhotoCropSheet"
 import styles from "./OrgPhotoEditModal.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  OverlayPresence,
+  SheetTransition,
+} from "@/shared/components/ui/Overlay"
 import { ensureDecodableImage } from "@/shared/services/imageVariants"
 import { checkRawImageSize, isImageFile } from "@/shared/constants/media"
 
@@ -110,14 +115,14 @@ export default function OrgPhotoEditModal({
 
   return (
     <>
-      <div
+      <BackdropTransition
         className={styles.backdrop}
         onClick={handleBackdrop}
         role="dialog"
         aria-modal="true"
         aria-label={`${LABELS[type]} editor`}
       >
-        <div className={styles.modal}>
+        <SheetTransition modalFrom={640} className={styles.modal}>
 
           {/* ── Header ── */}
           <div className={styles.header}>
@@ -201,19 +206,21 @@ export default function OrgPhotoEditModal({
               onChange={handleFileChange}
             />
           )}
-        </div>
-      </div>
+        </SheetTransition>
+      </BackdropTransition>
 
       {/* A sibling, not a child: it is portalled anyway, and keeping it out of
           the backdrop keeps its clicks away from the backdrop's handler. */}
-      {cropFile && (
-        <OrgPhotoCropSheet
-          type={type}
-          file={cropFile}
-          onCancel={() => setCropFile(null)}
-          onDone={handleCropped}
-        />
-      )}
+      <OverlayPresence>
+        {cropFile && (
+          <OrgPhotoCropSheet
+            type={type}
+            file={cropFile}
+            onCancel={() => setCropFile(null)}
+            onDone={handleCropped}
+          />
+        )}
+      </OverlayPresence>
     </>
   )
 }

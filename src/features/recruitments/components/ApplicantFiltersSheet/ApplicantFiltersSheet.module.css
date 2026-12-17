@@ -6,20 +6,8 @@
    read as one system.
    ============================================================ */
 
-@keyframes backdropIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes sheetUp {
-  from { transform: translateY(100%); }
-  to   { transform: translateY(0); }
-}
-
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to   { opacity: 1; transform: scale(1); }
-}
+/* Open and close are motion's (shared/components/ui/Overlay): no entrance
+   keyframes here, and no transform on the panel, which motion owns. */
 
 /* The visible area, not the layout viewport — City is a text field, and
    with the keyboard up `inset: 0` would put Show results under the keys. */
@@ -36,7 +24,6 @@
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  animation: backdropIn 0.18s var(--ease-out) both;
 }
 
 @media (min-width: 768px) {
@@ -54,7 +41,6 @@
   overflow: hidden;
   background: var(--color-surface);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  animation: sheetUp 0.26s var(--ease-spring) both;
 }
 
 @media (min-width: 768px) {
@@ -62,7 +48,6 @@
     max-width: 520px;
     max-height: 86vh;
     border-radius: var(--radius-xl);
-    animation: popIn 0.22s var(--ease-spring) both;
   }
 }
 
@@ -276,7 +261,3 @@
 
 .applyBtn:active { transform: scale(0.98); }
 
-@media (prefers-reduced-motion: reduce) {
-  .backdrop,
-  .sheet { animation: none; }
-}

@@ -36,7 +36,6 @@
     justify-content: center;
     padding: var(--space-6);
     background: rgba(0, 0, 0, 0.62);
-    animation: screenFade var(--duration-base) var(--ease-out);
   }
 
   .panel {
@@ -52,14 +51,8 @@
   }
 }
 
-@keyframes screenFade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
+/* .backdrop fades in (from 768px) and out through motion
+   (shared/components/ui/Overlay); no keyframes for it here. */
 
 /* ── Top row ─────────────────────────────────────────────────── */
 
@@ -120,6 +113,12 @@
 
 /* Centred while it fits, scrolling from the top when it does not —
    `justify-content: center` would put the top out of reach. */
+/* No footer (publishing, done): the body is last, so it clears the home
+   indicator itself. */
+.body:last-child {
+  padding-bottom: calc(var(--space-4) + var(--safe-bottom));
+}
+
 .body::before {
   content: "";
   margin-top: auto;
@@ -455,7 +454,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .backdrop,
   .doneMark,
   .spinner {
     animation: none;

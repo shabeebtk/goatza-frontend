@@ -24,11 +24,19 @@
  *   Which answer it was is remembered first, in a ref: the hook only calls
  *   back when the pop has landed.
  *
- * A centred card on desktop, a bottom sheet below 768px.
+ * A centred card on desktop, a bottom sheet below 768px. It opens and closes
+ * through the shared overlay transitions (shared/components/ui/Overlay): the
+ * body stays mounted while it slides away, so the scroll lock and the focus
+ * return happen after the exit, not before it.
  */
 
 import { useEffect, useId, useRef } from "react"
 import Portal from "@/shared/components/ui/Portal/Portal"
+import {
+  BackdropTransition,
+  OverlayPresence,
+  SheetTransition,
+} from "@/shared/components/ui/Overlay"
 import { useBackToClose } from "@/shared/hooks/useBackToClose"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { returnFocus } from "@/shared/services/focusReturn"
@@ -54,11 +62,14 @@ export default function ConfirmDialog({ open, ...rest }: ConfirmDialogProps) {
   // The body mounts only while open, so the scroll lock and the history entry
   // belong to one asking of one question — no `enabled` flags threaded
   // through hooks that would otherwise run for the life of the page.
-  if (!open) return null
   return (
-    <Portal>
-      <ConfirmDialogBody {...rest} />
-    </Portal>
+    <OverlayPresence>
+      {open && (
+        <Portal>
+          <ConfirmDialogBody {...rest} />
+        </Portal>
+      )}
+    </OverlayPresence>
   )
 }
 
@@ -146,13 +157,14 @@ function ConfirmDialogBody({
   })
 
   return (
-    <div
+    <BackdropTransition
       className={styles.backdrop}
       onClick={(event) => {
         if (event.target === event.currentTarget) answer("cancel")
       }}
     >
-      <div
+      <SheetTransition
+        modalFrom={768}
         ref={panelRef}
         className={styles.panel}
         role="alertdialog"
@@ -181,7 +193,7 @@ function ConfirmDialogBody({
             {confirmLabel}
           </button>
         </div>
-      </div>
-    </div>
+      </SheetTransition>
+    </BackdropTransition>
   )
 }

@@ -32,6 +32,13 @@ import type {
 } from "../../services/conversations.api"
 import styles from "./ShareSheet.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import { useBackToClose } from "@/shared/hooks/useBackToClose"
+import {
+  BackdropTransition,
+  OverlayPresence,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 // The backend caps conversation_ids and recipients at 10 each; capping the
 // whole selection at 10 keeps us inside both without splitting the call.
@@ -217,9 +224,6 @@ function CandidateRow({
         <span className={styles.rowText}>
           <span className={styles.rowNameLine}>
             <span className={styles.rowName}>{candidate.name}</span>
-            {candidate.actorType === "organization" && (
-              <span className={styles.orgTag}>Org</span>
-            )}
           </span>
           <span className={styles.rowSub}>@{candidate.username}</span>
         </span>
@@ -258,6 +262,8 @@ function ShareSheetInner({
 }: Omit<ShareSheetProps, "open">) {
   const toast = useToast()
   const titleId = useId()
+  // True while the close animation plays: Esc must not call onClose twice.
+  const exiting = useOverlayExiting()
   const backdropRef = useRef<HTMLDivElement>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
 
@@ -315,6 +321,12 @@ function ShareSheetInner({
   // ── Body scroll lock ───────────────────────────────────────
   useBodyScrollLock()
 
+  // ── Back closes it ─────────────────────────────────────────
+  // Like every other sheet, it reserves a history entry, so the phone's back
+  // gesture closes the sheet (with its exit) instead of leaving the page under
+  // it. Every way out goes through requestClose, which gives the entry back.
+  const { requestClose } = useBackToClose(onClose)
+
   // ── Visible area ───────────────────────────────────────────
   // The sheet has two text inputs; with the keyboard up, `inset: 0` and `vh`
   // would leave its footer under the keyboard. The backdrop follows
@@ -338,7 +350,7 @@ function ShareSheetInner({
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose()
+        if (!exiting) requestClose()
         return
       }
       if (e.key !== "Tab") return
@@ -370,10 +382,10 @@ function ShareSheetInner({
 
     document.addEventListener("keydown", handler)
     return () => document.removeEventListener("keydown", handler)
-  }, [onClose])
+  }, [requestClose, exiting])
 
   const handleBackdrop = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === backdropRef.current) onClose()
+    if (e.target === backdropRef.current) requestClose()
   }
 
   const toggle = useCallback(
@@ -484,7 +496,7 @@ function ShareSheetInner({
               position: "top-center",
               duration: 4000,
             })
-            onClose()
+            requestClose()
             return
           }
 
@@ -513,7 +525,7 @@ function ShareSheetInner({
             position: "top-center",
             duration: failures.length ? 5000 : 2500,
           })
-          onClose()
+          requestClose()
         },
         onError: (err) => {
           toast.show({
@@ -591,12 +603,13 @@ function ShareSheetInner({
   )
 
   return createPortal(
-    <div
+    <BackdropTransition
       ref={backdropRef}
       className={styles.backdrop}
       onClick={handleBackdrop}
     >
-      <div
+      <SheetTransition
+        modalFrom={640}
         ref={sheetRef}
         className={styles.sheet}
         role="dialog"
@@ -614,7 +627,7 @@ function ShareSheetInner({
           <button
             type="button"
             className={styles.closeBtn}
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close share sheet"
           >
             <Icon icon="mdi:close" width={20} height={20} />
@@ -773,8 +786,8 @@ function ShareSheetInner({
             )}
           </button>
         </div>
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body
   )
 }
@@ -797,7 +810,14 @@ export default function ShareSheet({ open, ...rest }: ShareSheetProps) {
     () => false
   )
 
-  if (!open || !mounted) return null
+  if (!mounted) return null
 
-  return <ShareSheetInner {...rest} />
+  // OverlayPresence keeps the inner sheet mounted while it slides away; the
+  // query and selection state still reset on every open, because each open
+  // mounts a fresh inner component.
+  return (
+    <OverlayPresence>
+      {open && <ShareSheetInner {...rest} />}
+    </OverlayPresence>
+  )
 }

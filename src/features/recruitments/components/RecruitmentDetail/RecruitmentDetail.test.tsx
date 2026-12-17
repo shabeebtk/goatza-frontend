@@ -46,6 +46,28 @@ vi.mock("next/link", () => ({
     ),
 }))
 
+// The player's route draws a ← arrow (DetailBackButton) that reads the router
+// and whether there is an app page beneath. Both are pinned here so a test can
+// choose: plain mocks, set per test below.
+const nav = vi.hoisted(() => ({
+    replace: vi.fn(),
+    push: vi.fn(),
+    back: vi.fn(),
+    smartBack: vi.fn(),
+    hasInAppHistory: vi.fn(() => false),
+}))
+
+vi.mock("next/navigation", () => ({
+    useRouter: () => ({ replace: nav.replace, push: nav.push, back: nav.back }),
+    usePathname: () => "/recruitments/rec-1",
+    useSearchParams: () => new URLSearchParams(),
+}))
+
+vi.mock("@/shared/hooks/useSmartBack", () => ({
+    useSmartBack: () => nav.smartBack,
+    hasInAppHistory: () => nav.hasInAppHistory(),
+}))
+
 vi.mock("@/shared/services/navigation.service", () => ({
     useNavigation: () => ({ toProfile: (u: string) => `/org/${u}` }),
 }))
@@ -611,5 +633,71 @@ describe("RecruitmentDetail — a link to one that is gone", () => {
         )
 
         expect(screen.getByText("Failed to load recruitment details.")).toBeTruthy()
+    })
+})
+
+describe("RecruitmentDetail — the back arrow", () => {
+    const back = () => screen.queryByRole("button", { name: "Go back" })
+
+    it("goes back when the page was reached from inside the app", () => {
+        nav.hasInAppHistory.mockReturnValue(true)
+        renderDetail()
+
+        fireEvent.click(back() as HTMLElement)
+
+        expect(nav.smartBack).toHaveBeenCalledTimes(1)
+        expect(nav.replace).not.toHaveBeenCalled()
+    })
+
+    it("replaces with Home when there is nothing of the app beneath (a shared link)", () => {
+        nav.hasInAppHistory.mockReturnValue(false)
+        renderDetail()
+
+        fireEvent.click(back() as HTMLElement)
+
+        expect(nav.replace).toHaveBeenCalledWith("/home")
+        expect(nav.smartBack).not.toHaveBeenCalled()
+    })
+
+    it("reads the history once, on arrival, so a sheet's entry later cannot change the answer", () => {
+        nav.hasInAppHistory.mockReturnValue(false)
+        renderDetail()
+        // A sheet opened and closed since: history grew past the baseline.
+        nav.hasInAppHistory.mockReturnValue(true)
+
+        fireEvent.click(back() as HTMLElement)
+
+        expect(nav.replace).toHaveBeenCalledWith("/home")
+        expect(nav.smartBack).not.toHaveBeenCalled()
+    })
+
+    it("is there while it loads and when the trial is gone, so there is always a way out", () => {
+        detailQuery.mockReturnValue({ data: undefined, isLoading: true, isError: false })
+        const { unmount } = render(
+            <ToastProvider>
+                <RecruitmentDetail recruitmentId="rec-1" />
+            </ToastProvider>
+        )
+        expect(back()).toBeTruthy()
+        unmount()
+
+        detailQuery.mockReturnValue({
+            data: undefined,
+            isLoading: false,
+            isError: true,
+            error: { response: { status: 404 } },
+        })
+        render(
+            <ToastProvider>
+                <RecruitmentDetail recruitmentId="rec-1" />
+            </ToastProvider>
+        )
+        expect(back()).toBeTruthy()
+    })
+
+    it("is not drawn in the organisation's own view, which has its BackHeader", () => {
+        renderDetail({ status: "active", applications_count: 14 }, { isOrgView: true })
+
+        expect(back()).toBeNull()
     })
 })

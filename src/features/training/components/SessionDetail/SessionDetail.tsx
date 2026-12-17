@@ -22,6 +22,7 @@ import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { isUnavailableError } from "@/shared/components/UnavailableState/UnavailableState"
 import { whenHistorySettled } from "@/shared/hooks/useBackToClose"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 import { useDeleteSession, useSession, useTrainingCatalog } from "../../hooks/useTraining"
 import { useTrainingUnits } from "../../hooks/useTrainingUnits"
@@ -253,27 +254,29 @@ function SessionRead({ session, units, today }: { session: Detail; units: Units;
                 </section>
             </div>
 
-            {menu && (
-                <TrainingSheet title="Session" onClose={() => setMenu(false)}>
-                    {(close) => (
-                        <div className={styles.menu}>
-                            <button
-                                type="button"
-                                className={styles.menuItem}
-                                data-tone="danger"
-                                disabled={remove.isPending}
-                                onClick={() => {
-                                    close()
-                                    whenHistorySettled(() => setAsking(true))
-                                }}
-                            >
-                                <Icon icon="mdi:delete-outline" width={20} height={20} aria-hidden="true" />
-                                Delete session
-                            </button>
-                        </div>
-                    )}
-                </TrainingSheet>
-            )}
+            <OverlayPresence>
+                {menu && (
+                    <TrainingSheet title="Session" onClose={() => setMenu(false)}>
+                        {(close) => (
+                            <div className={styles.menu}>
+                                <button
+                                    type="button"
+                                    className={styles.menuItem}
+                                    data-tone="danger"
+                                    disabled={remove.isPending}
+                                    onClick={() => {
+                                        close()
+                                        whenHistorySettled(() => setAsking(true))
+                                    }}
+                                >
+                                    <Icon icon="mdi:delete-outline" width={20} height={20} aria-hidden="true" />
+                                    Delete session
+                                </button>
+                            </div>
+                        )}
+                    </TrainingSheet>
+                )}
+            </OverlayPresence>
 
             <ConfirmDialog
                 open={asking}

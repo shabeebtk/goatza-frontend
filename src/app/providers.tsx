@@ -23,7 +23,17 @@ export default function Providers({ children }: { children: ReactNode }) {
       if (document.visibilityState === "visible") trackOpenedOncePerDay()
     }
     document.addEventListener("visibilitychange", onVisible)
-    return () => document.removeEventListener("visibilitychange", onVisible)
+
+    // iOS Safari only applies :active on touch when something has a
+    // touchstart listener; without one the press states in globals.css (and
+    // every module's :active) never show on an iPhone. A passive no-op on the
+    // document is the standard switch, and costs nothing per tap.
+    const enableActive = () => {}
+    document.addEventListener("touchstart", enableActive, { passive: true })
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible)
+      document.removeEventListener("touchstart", enableActive)
+    }
   }, [])
 
   return <QueryProvider>{children}</QueryProvider>

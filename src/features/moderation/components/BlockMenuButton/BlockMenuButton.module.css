@@ -6,11 +6,6 @@
    place relative to their trigger.
    ============================================================ */
 
-@keyframes blockMenuIn {
-  from { opacity: 0; transform: translateY(-4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
 .wrap {
   position: relative;
   display: inline-flex;
@@ -59,7 +54,8 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg, 0 8px 32px rgba(0, 0, 0, 0.28));
 
-  animation: blockMenuIn var(--duration-fast) var(--ease-out);
+  /* Opens and closes through motion (shared/components/ui/Overlay), which
+     owns its opacity and transform. */
 }
 
 .item {

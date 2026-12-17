@@ -4,20 +4,8 @@
    (the photo is the subject, like every other cropper here).
    ============================================================ */
 
-@keyframes backdropIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes sheetUp {
-  from { transform: translateY(100%); }
-  to   { transform: translateY(0); }
-}
-
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to   { opacity: 1; transform: scale(1); }
-}
+/* Open and close are motion's (shared/components/ui/Overlay): no keyframes
+   here, and no transform on .sheet, which motion owns. */
 
 .backdrop {
   position: fixed;
@@ -27,7 +15,6 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: backdropIn 0.18s var(--ease-out) both;
 }
 
 .sheet {
@@ -43,7 +30,6 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  animation: sheetUp 0.26s var(--ease-spring) both;
 }
 
 .header {
@@ -160,7 +146,6 @@
     max-width: 560px;
     max-height: 88vh;
     border-radius: var(--radius-xl);
-    animation: popIn 0.22s var(--ease-spring) both;
   }
 
   .footer {
@@ -169,9 +154,4 @@
   }
 
   .apply { flex: 0 0 auto; min-width: 140px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .backdrop,
-  .sheet { animation: none; }
 }

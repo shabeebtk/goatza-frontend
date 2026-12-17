@@ -9,7 +9,7 @@ import styles from "./LocationsSection.module.css"
 
 /**
  * The profile's Locations block, moved here: the first branch, "Show N more"
- * for the rest, and Directions beside each one.
+ * for the rest, and a round Directions button beside each one.
  */
 export default function LocationsSection({
   locations,
@@ -60,9 +60,9 @@ export default function LocationsSection({
                   rel="noopener noreferrer"
                   className={styles.directions}
                   aria-label={`Directions to ${label}`}
+                  title="Directions"
                 >
-                  <Icon icon="mdi:directions" width={18} height={18} aria-hidden="true" />
-                  Directions
+                  <Icon icon="mdi:directions" width={20} height={20} aria-hidden="true" />
                 </a>
               )}
             </li>

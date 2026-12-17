@@ -5,6 +5,12 @@ import clsx from "clsx"
 import { Icon } from "@iconify/react"
 
 import Portal from "../Portal/Portal"
+import {
+  BackdropTransition,
+  FadeTransition,
+  OverlayPresence,
+  SheetTransition,
+} from "@/shared/components/ui/Overlay"
 import { useBackToClose } from "@/shared/hooks/useBackToClose"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { useCloseOnScroll } from "@/shared/hooks/useCloseOnScroll"
@@ -119,6 +125,16 @@ const SIZE_CLASS: Record<Size, string> = {
   sm: styles.triggerSm,
   md: "",
   lg: styles.triggerLg,
+}
+
+/**
+ * Holds the page's scroll lock for as long as it is mounted. It lives inside
+ * the sheet, so the lock is released when the sheet has finished sliding away
+ * (OverlayPresence unmounts it then), not while it is still on screen.
+ */
+function SheetScrollLock() {
+  useBodyScrollLock()
+  return null
 }
 
 /** Where the desktop panel was placed, in viewport coordinates. */
@@ -289,9 +305,9 @@ export default function Select({
     close(true)
   }
 
-  // The sheet covers the page, so it locks it. The anchored dropdown does not
-  // — see useCloseOnScroll below.
-  useBodyScrollLock(open && isMobile)
+  // The sheet covers the page, so it locks it (SheetScrollLock, rendered
+  // inside the sheet). The anchored dropdown does not — see useCloseOnScroll
+  // below.
 
   useCloseOnScroll(open && !isMobile, () => {
     const rect = triggerRef.current?.getBoundingClientRect()
@@ -618,62 +634,69 @@ export default function Select({
         </p>
       )}
 
-      {/* Desktop: anchored dropdown, portalled out of whatever clips it. */}
-      {open && !isMobile && anchor && (
-        <Portal>
-          <div
-            ref={panelRef}
-            className={clsx(styles.panel, anchor.flipped && styles.panelAbove)}
-            /* Lets the scroll lock's touchmove guard find this list as a
-               scroller it should allow, on a touch screen wide enough for the
-               dropdown. */
-            data-scroll-lock-root=""
-            style={{
-              left: anchor.left,
-              width: anchor.width,
-              top: anchor.top,
-              bottom: anchor.bottom,
-              maxHeight: anchor.maxHeight,
-            }}
-          >
-            {renderSearch()}
-            {renderList("panel")}
-          </div>
-        </Portal>
-      )}
+      {/* Desktop: anchored dropdown, portalled out of whatever clips it.
+          OverlayPresence keeps the last render on screen while it fades out,
+          so clearing `anchor` on close does not move it mid-exit. */}
+      <OverlayPresence>
+        {open && !isMobile && anchor && (
+          <Portal>
+            <FadeTransition
+              ref={panelRef}
+              className={styles.panel}
+              /* Lets the scroll lock's touchmove guard find this list as a
+                 scroller it should allow, on a touch screen wide enough for the
+                 dropdown. */
+              data-scroll-lock-root=""
+              style={{
+                left: anchor.left,
+                width: anchor.width,
+                top: anchor.top,
+                bottom: anchor.bottom,
+                maxHeight: anchor.maxHeight,
+              }}
+            >
+              {renderSearch()}
+              {renderList("panel")}
+            </FadeTransition>
+          </Portal>
+        )}
+      </OverlayPresence>
 
       {/* Mobile: bottom sheet. */}
-      {open && isMobile && (
-        <Portal>
-          <div
-            className={styles.sheetBackdrop}
-            onClick={(event) => {
-              if (event.target === event.currentTarget) close(true)
-            }}
-            role="dialog"
-            aria-modal="true"
-            aria-label={sheetTitle ?? label ?? ariaLabel ?? "Select an option"}
-          >
-            <div className={styles.sheet} ref={panelRef}>
-              <div className={styles.sheetHandle} aria-hidden="true" />
-              <div className={styles.sheetHeader}>
-                <div className={styles.sheetSpacer} />
-                <h2 className={styles.sheetTitle}>{sheetTitle ?? label ?? "Select"}</h2>
-                <button
-                  className={styles.sheetClose}
-                  type="button"
-                  onClick={() => close(true)}
-                  aria-label="Close"
-                >
-                  <Icon icon="mdi:close" width={20} height={20} />
-                </button>
-              </div>
-              {renderSearch()}
-              <div className={styles.sheetContent}>{renderList("sheet")}</div>
-            </div>
-          </div>
-        </Portal>
-      )}
+      <OverlayPresence>
+        {open && isMobile && (
+          <Portal>
+            <SheetScrollLock />
+            <BackdropTransition
+              className={styles.sheetBackdrop}
+              onClick={(event) => {
+                if (event.target === event.currentTarget) close(true)
+              }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={sheetTitle ?? label ?? ariaLabel ?? "Select an option"}
+            >
+              <SheetTransition className={styles.sheet} ref={panelRef}>
+                <div className={styles.sheetHandle} aria-hidden="true" />
+                <div className={styles.sheetHeader}>
+                  <div className={styles.sheetSpacer} />
+                  <h2 className={styles.sheetTitle}>{sheetTitle ?? label ?? "Select"}</h2>
+                  <button
+                    className={styles.sheetClose}
+                    type="button"
+                    onClick={() => close(true)}
+                    aria-label="Close"
+                  >
+                    <Icon icon="mdi:close" width={20} height={20} />
+                  </button>
+                </div>
+                {renderSearch()}
+                <div className={styles.sheetContent}>{renderList("sheet")}</div>
+              </SheetTransition>
+            </BackdropTransition>
+          </Portal>
+        )}
+      </OverlayPresence>
     </div>
   )
 }

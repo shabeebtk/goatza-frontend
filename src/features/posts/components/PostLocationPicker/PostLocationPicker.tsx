@@ -57,6 +57,11 @@ import {
 import PoweredByGoogle from "@/shared/components/PoweredByGoogle/PoweredByGoogle"
 import styles from "./PostLocationPicker.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 // Both are cost rules from docs/PLACES_MIGRATION.md section 3, not UX taste:
 // every keystroke that reaches Google is a billed Autocomplete event, and
@@ -338,9 +343,12 @@ function PostLocationPickerInner({
   }
 
   // ── Esc anywhere on the screen ───────────────────────────────
+  // While the close animation plays the screen is already gone as far as the
+  // reader is concerned: it neither closes again nor swallows the key.
+  const exiting = useOverlayExiting()
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !exiting) {
         e.stopPropagation()
         onClose()
       }
@@ -349,7 +357,7 @@ function PostLocationPickerInner({
     // one keypress closes both this screen and the composer behind it.
     document.addEventListener("keydown", handler, true)
     return () => document.removeEventListener("keydown", handler, true)
-  }, [onClose])
+  }, [onClose, exiting])
 
   // Keep the keyboard-highlighted row in view on desktop.
   useEffect(() => {
@@ -365,8 +373,8 @@ function PostLocationPickerInner({
     !busy && !failed && query.trim().length < MIN_QUERY_LENGTH && !results.length
 
   return createPortal(
-    <div className={styles.screen} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-      <div className={styles.panel}>
+    <BackdropTransition className={styles.screen} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <SheetTransition modalFrom={640} className={styles.panel}>
 
         {/* ── Header ── */}
         <div className={styles.header}>
@@ -539,8 +547,8 @@ function PostLocationPickerInner({
             </div>
           )}
         </div>
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body
   )
 }

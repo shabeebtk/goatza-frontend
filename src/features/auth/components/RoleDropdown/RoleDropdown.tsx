@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
 } from "react"
 import { Icon } from "@iconify/react"
+import { FadeTransition, OverlayPresence } from "@/shared/components/ui/Overlay"
 import { USER_ROLES, ROLE_META, type UserRole } from "@/shared/constants/roles"
 import styles from "./RoleDropdown.module.css"
 
@@ -100,7 +101,9 @@ export default function RoleDropdown({
     }
   }
 
-  const onListKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
+  // HTMLElement, not HTMLUListElement: the list renders through the overlay
+  // layer, whose handlers are typed for a div.
+  const onListKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault()
@@ -159,56 +162,63 @@ export default function RoleDropdown({
         </span>
       </button>
 
-      {open && (
-        <ul
-          ref={listRef}
-          id={listboxId}
-          role="listbox"
-          aria-label="Select your role"
-          aria-activedescendant={optionId(activeIndex)}
-          tabIndex={-1}
-          className={styles.listbox}
-          onKeyDown={onListKeyDown}
-        >
-          {USER_ROLES.map((role, index) => {
-            const meta = ROLE_META[role]
-            const selected = index === selectedIndex
-            const active = index === activeIndex
+      <OverlayPresence>
+        {open && (
+          <FadeTransition
+            as="ul"
+            // The layer types its ref as a div's whatever it renders; this one
+            // is the <ul>.
+            ref={(element: HTMLDivElement | null) => {
+              listRef.current = element as unknown as HTMLUListElement | null
+            }}
+            id={listboxId}
+            role="listbox"
+            aria-label="Select your role"
+            aria-activedescendant={optionId(activeIndex)}
+            tabIndex={-1}
+            className={styles.listbox}
+            onKeyDown={onListKeyDown}
+          >
+            {USER_ROLES.map((role, index) => {
+              const meta = ROLE_META[role]
+              const selected = index === selectedIndex
+              const active = index === activeIndex
 
-            return (
-              <li
-                key={role}
-                id={optionId(index)}
-                role="option"
-                aria-selected={selected}
-                ref={(el) => {
-                  optionRefs.current[index] = el
-                }}
-                className={`${styles.option} ${
-                  active ? styles.optionActive : ""
-                } ${selected ? styles.optionSelected : ""}`}
-                onClick={() => selectIndex(index)}
-                onMouseEnter={() => setActiveIndex(index)}
-              >
-                <span className={styles.optionIcon} aria-hidden="true">
-                  <Icon icon={meta.icon} width={22} height={22} />
-                </span>
-                <span className={styles.optionBody}>
-                  <span className={styles.optionLabel}>{meta.label}</span>
-                  <span className={styles.optionDescription}>
-                    {meta.description}
+              return (
+                <li
+                  key={role}
+                  id={optionId(index)}
+                  role="option"
+                  aria-selected={selected}
+                  ref={(el) => {
+                    optionRefs.current[index] = el
+                  }}
+                  className={`${styles.option} ${
+                    active ? styles.optionActive : ""
+                  } ${selected ? styles.optionSelected : ""}`}
+                  onClick={() => selectIndex(index)}
+                  onMouseEnter={() => setActiveIndex(index)}
+                >
+                  <span className={styles.optionIcon} aria-hidden="true">
+                    <Icon icon={meta.icon} width={22} height={22} />
                   </span>
-                </span>
-                {selected && (
-                  <span className={styles.optionCheck} aria-hidden="true">
-                    <Icon icon="mdi:check" width={18} height={18} />
+                  <span className={styles.optionBody}>
+                    <span className={styles.optionLabel}>{meta.label}</span>
+                    <span className={styles.optionDescription}>
+                      {meta.description}
+                    </span>
                   </span>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
+                  {selected && (
+                    <span className={styles.optionCheck} aria-hidden="true">
+                      <Icon icon="mdi:check" width={18} height={18} />
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+          </FadeTransition>
+        )}
+      </OverlayPresence>
 
       {error && (
         <p className={styles.errorMsg} role="alert" id={errorId}>

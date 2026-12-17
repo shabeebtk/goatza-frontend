@@ -40,6 +40,12 @@ import type {
 import BlockConfirmSheet from "../BlockConfirmSheet/BlockConfirmSheet"
 import styles from "./ReportSheet.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  OverlayPresence,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 import { useVisualViewport } from "@/shared/hooks/useVisualViewport"
 import { blurActiveInput, keepFocusProps } from "@/shared/hooks/keepFocus"
 
@@ -98,13 +104,16 @@ export default function ReportSheet({
   // area while the keyboard is up (see ReportSheet.module.css).
   useVisualViewport()
 
+  // True while the sheet slides away: Esc must not call onClose twice.
+  const exiting = useOverlayExiting()
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
+      if (e.key === "Escape" && !exiting) onClose()
     }
     document.addEventListener("keydown", handler)
     return () => document.removeEventListener("keydown", handler)
-  }, [onClose])
+  }, [onClose, exiting])
 
   // Focus the textarea when step 2 opens, so a caller who wants to type does
   // not have to reach for it. Not on mobile keyboards' behalf — the sheet is
@@ -157,7 +166,7 @@ export default function ReportSheet({
   const canBlock = Boolean(blockTarget) && !blocked
 
   return createPortal(
-    <div
+    <BackdropTransition
       ref={backdropRef}
       className={styles.backdrop}
       onClick={handleBackdrop}
@@ -165,7 +174,7 @@ export default function ReportSheet({
       aria-modal="true"
       aria-labelledby="report-sheet-title"
     >
-      <div className={styles.sheet}>
+      <SheetTransition modalFrom={640} className={styles.sheet}>
         <div className={styles.handle} aria-hidden="true" />
 
         {/* ── Step 1: category ── */}
@@ -325,24 +334,26 @@ export default function ReportSheet({
             </div>
           </div>
         )}
-      </div>
+      </SheetTransition>
 
       {/* The existing block confirmation, unchanged — it owns the "they won't
           be notified" copy that makes blocking feel safe. */}
-      {blockOpen && blockTarget && (
-        <BlockConfirmSheet
-          targetType={blockTarget.type}
-          targetId={blockTarget.id}
-          username={blockTarget.username}
-          name={blockTarget.name}
-          onClose={() => setBlockOpen(false)}
-          // Stay on the done step rather than closing: the report sheet is the
-          // only thing on screen confirming the report landed, and yanking it
-          // away the instant the block succeeds loses that.
-          onBlocked={() => setBlocked(true)}
-        />
-      )}
-    </div>,
+      <OverlayPresence>
+        {blockOpen && blockTarget && (
+          <BlockConfirmSheet
+            targetType={blockTarget.type}
+            targetId={blockTarget.id}
+            username={blockTarget.username}
+            name={blockTarget.name}
+            onClose={() => setBlockOpen(false)}
+            // Stay on the done step rather than closing: the report sheet is the
+            // only thing on screen confirming the report landed, and yanking it
+            // away the instant the block succeeds loses that.
+            onBlocked={() => setBlocked(true)}
+          />
+        )}
+      </OverlayPresence>
+    </BackdropTransition>,
     document.body
   )
 }

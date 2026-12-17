@@ -3,15 +3,8 @@
    so the keyboard shortens the sheet instead of covering its footer. Colours
    are tokens only, so both themes work. */
 
-@keyframes backdropIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes slideUp {
-  from { transform: translateY(24px); opacity: 0; }
-  to   { transform: translateY(0); opacity: 1; }
-}
+/* Open and close are motion's (shared/components/ui/Overlay): no keyframes
+   here, and no transform on .sheet, which motion owns. */
 
 .backdrop {
   position: fixed;
@@ -26,7 +19,6 @@
   background: var(--color-scrim);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  animation: backdropIn 0.18s var(--ease-out) both;
 }
 
 .sheet {
@@ -39,7 +31,6 @@
   background: var(--color-surface);
   overflow: hidden;
   overscroll-behavior: contain;
-  animation: slideUp 0.24s var(--ease-spring) both;
 }
 
 @media (min-width: 768px) {
@@ -502,11 +493,4 @@
   font-size: var(--text-sm);
   font-weight: var(--weight-semi);
   color: var(--color-brand-strong);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .backdrop,
-  .sheet {
-    animation: none;
-  }
 }

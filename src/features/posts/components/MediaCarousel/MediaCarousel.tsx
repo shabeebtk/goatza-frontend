@@ -7,8 +7,9 @@
  *                by every slide, object-fit: cover, centered. Space is reserved
  *                before media loads → zero layout shift; a neutral skeleton fills
  *                the box while loading.
- * Fullscreen   → not here any more. A tap on a slide or the fullscreen button
- *                calls `onOpenViewer(slideIndex)` and PostCard opens the
+ * Fullscreen   → not here any more. A tap on a slide (there is no separate
+ *                fullscreen button: the tap already is one) calls
+ *                `onOpenViewer(slideIndex)` and PostCard opens the
  *                PostViewer (uncropped original, zoom/pan, comments, actions).
  * Video        → same clamped container + cover; which video plays, what loads
  *                and what is given back is shared/media/playback.ts, not this
@@ -284,7 +285,7 @@ function LazyVideo({
 interface MediaCarouselProps {
     media: PostMedia[]
     postId: string
-    /** A slide was tapped (or the fullscreen button): open the viewer there. */
+    /** A slide was tapped: open the viewer there. */
     onOpenViewer: (slideIndex: number) => void
 }
 
@@ -419,17 +420,6 @@ export default function MediaCarousel({
                         ))}
                     </div>
                 )}
-
-                {/* Fullscreen button */}
-                <button
-                    className={styles.fullscreenBtn}
-                    onClick={(e) => { e.stopPropagation(); onOpenViewer(slideIdx) }}
-                    type="button"
-                    aria-label="View fullscreen"
-                    data-opens-viewer=""
-                >
-                    <Icon icon="mdi:fullscreen" width={16} height={16} />
-                </button>
 
                 {/* Slide counter (multi) */}
                 {!isSingle && (

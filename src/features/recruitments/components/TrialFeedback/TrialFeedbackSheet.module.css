@@ -9,15 +9,8 @@
    light and dark without a second rule.
    ============================================================ */
 
-@keyframes backdropIn {
-  from { opacity: 0 }
-  to   { opacity: 1 }
-}
-
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(18px) scale(0.98) }
-  to   { opacity: 1; transform: translateY(0) scale(1) }
-}
+/* Open and close are motion's (shared/components/ui/Overlay): no entrance
+   keyframes here, and no transform on the panel, which motion owns. */
 
 @keyframes tickPop {
   0%   { opacity: 0; transform: scale(0.5) }
@@ -35,7 +28,6 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: backdropIn 0.18s var(--ease-out) both;
 }
 
 @media (min-width: 640px) {
@@ -54,7 +46,6 @@
   border-top-left-radius: var(--radius-xl);
   border-top-right-radius: var(--radius-xl);
   overflow: hidden;
-  animation: slideUp 0.25s var(--ease-spring) both;
   /* The panel takes focus on open (focus trap anchor) and must not draw a
      ring for it — the ring belongs on the controls inside. */
   outline: none;
@@ -70,10 +61,6 @@
     box-shadow: var(--shadow-lg);
     padding-bottom: 0;
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .backdrop, .panel { animation: none }
 }
 
 /* ── Head ─────────────────────────────────────────────────────── */

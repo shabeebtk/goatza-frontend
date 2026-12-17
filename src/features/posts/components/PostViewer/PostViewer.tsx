@@ -44,6 +44,11 @@ import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { useHtmlFlag } from "@/shared/hooks/useHtmlFlag"
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
 import { useSuspendPlayback } from "@/shared/media/playback"
+import {
+  FadeTransition,
+  OverlayPresence,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 import { posterSrc } from "@/shared/services/mediaDelivery"
 import { usePostViewerStore } from "@/store/postViewer.store"
 import DesktopSplitLayout from "./DesktopSplitLayout"
@@ -243,6 +248,20 @@ export default function PostViewer({
   const [activePostId, setActivePostId] = useState(initialPostId)
   const [slide, setSlide] = useState(initialSlide)
 
+  // RE-OPENED WHILE ITS CLOSE WAS STILL FADING OUT. The callers mount this in
+  // an OverlayPresence, and a tile tapped during the fade brings back THIS
+  // element (motion restores it rather than mounting a new one) with the new
+  // post in its props. Start on that post, as a fresh mount would.
+  const exiting = useOverlayExiting()
+  const [wasExiting, setWasExiting] = useState(exiting)
+  if (wasExiting !== exiting) {
+    setWasExiting(exiting)
+    if (!exiting) {
+      setActivePostId(initialPostId)
+      setSlide(initialSlide)
+    }
+  }
+
   // The ordering as of the last render. When it changes and the active post
   // is no longer in it, re-target during render (React's "adjust state on a
   // prop change" pattern) so no frame ever shows a post that is gone.
@@ -429,6 +448,14 @@ export default function PostViewer({
     }
   }, [])
 
+  // Back from a close that was still fading out (see `exiting` above): it is
+  // open again, so it can close again, and the keyboard works without a click.
+  useEffect(() => {
+    if (exiting) return
+    closedRef.current = false
+    dialogRef.current?.focus()
+  }, [exiting])
+
   // Nothing left to show (every post deleted or blocked) — leave. In
   // single-post mode the card unmounts this first.
   useEffect(() => {
@@ -560,8 +587,12 @@ export default function PostViewer({
   // is for the server pass, where it does not.
   if (typeof document === "undefined" || !post) return null
 
+  // A plain fade, in and out: the callers mount this in an OverlayPresence.
+  // The provider lands the list once the fade has finished and this has
+  // unmounted (OverlayPresence onExitComplete), after the scroll lock is gone.
   return createPortal(
-    <div
+    <FadeTransition
+      rise={false}
       ref={dialogRef}
       className={`${styles.root} ${isDesktop ? styles.rootDesktop : styles.rootPhone} ${leaving ? styles.rootLeaving : ""}`}
       role="dialog"
@@ -593,7 +624,7 @@ export default function PostViewer({
         onRetry={onRetry}
         onLoadMore={onLoadMore}
       />
-    </div>,
+    </FadeTransition>,
     document.body
   )
 }
@@ -638,6 +669,8 @@ function PostViewerBody({
   onLoadMore,
 }: PostViewerBodyProps) {
   const [sheet, setSheet] = useState<Sheet>(null)
+  // Fading out: the keys are no longer the reader's to use on this viewer.
+  const exiting = useOverlayExiting()
   const [burst, setBurst] = useState<LikeBurstTarget | null>(null)
 
   const media = useMemo(
@@ -718,6 +751,7 @@ function PostViewerBody({
   // ── Keyboard ────────────────────────────────────────────────
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      if (exiting) return
       // Typing a comment must never pause or mute the video.
       if (isTypingTarget(e.target)) return
       // A sheet on top owns the keyboard (its own Esc closes it).
@@ -773,7 +807,7 @@ function PostViewerBody({
     }
     document.addEventListener("keydown", handler)
     return () => document.removeEventListener("keydown", handler)
-  }, [dialogRef, zoom, resetZoom, requestClose, goToSlide, goToPost, safeSlide])
+  }, [dialogRef, zoom, resetZoom, requestClose, goToSlide, goToPost, safeSlide, exiting])
 
   const layoutProps: ViewerLayoutProps = {
     items,
@@ -811,40 +845,50 @@ function PostViewerBody({
         <PhoneReelsLayout {...layoutProps} />
       )}
 
-      {/* ── Sheets above the viewer (each is its own portal + z-index) ── */}
-      {sheet === "comments" && (
-        <PostComments
-          postId={post.id}
-          commentsCount={post.comments_count}
-          isPostOwner={isOwn}
-          onClose={closeSheet}
-        />
-      )}
+      {/* ── Sheets above the viewer (each is its own portal + z-index) ──
+          One presence each, so options → edit can slide one out while the
+          other comes in. */}
+      <OverlayPresence>
+        {sheet === "comments" && (
+          <PostComments
+            postId={post.id}
+            commentsCount={post.comments_count}
+            isPostOwner={isOwn}
+            onClose={closeSheet}
+          />
+        )}
+      </OverlayPresence>
 
-      {sheet === "options" && (
-        <PostOptionsSheet
-          postId={post.id}
-          isOwn={isOwn}
-          isPreview={isPreview}
-          isSaved={post.is_saved ?? false}
-          promotableVideos={promotableVideos}
-          onClose={closeSheet}
-          onEdit={() => setSheet("edit")}
-          author={author}
-        />
-      )}
+      <OverlayPresence>
+        {sheet === "options" && (
+          <PostOptionsSheet
+            postId={post.id}
+            isOwn={isOwn}
+            isPreview={isPreview}
+            isSaved={post.is_saved ?? false}
+            promotableVideos={promotableVideos}
+            onClose={closeSheet}
+            onEdit={() => setSheet("edit")}
+            author={author}
+          />
+        )}
+      </OverlayPresence>
 
-      {sheet === "edit" && (
-        <EditPostModal post={post} onClose={closeSheet} />
-      )}
+      <OverlayPresence>
+        {sheet === "edit" && (
+          <EditPostModal post={post} onClose={closeSheet} />
+        )}
+      </OverlayPresence>
 
-      {sheet === "likes" && (
-        <PostLikesModal
-          postId={post.id}
-          totalCount={post.likes_count}
-          onClose={closeSheet}
-        />
-      )}
+      <OverlayPresence>
+        {sheet === "likes" && (
+          <PostLikesModal
+            postId={post.id}
+            totalCount={post.likes_count}
+            onClose={closeSheet}
+          />
+        )}
+      </OverlayPresence>
     </>
   )
 }

@@ -283,15 +283,16 @@ export default function TrainingSetup() {
             </main>
 
             <footer className={styles.footer}>
-                <Button variant="outline" onClick={back} disabled={update.isPending}>
+                <Button variant="outline" className={styles.footerBack} onClick={back} disabled={update.isPending}>
                     Back
                 </Button>
+                {/* Not fullWidth: width 100% beside Back overflowed (see .footerNext). */}
                 <Button
                     variant="brand"
+                    className={styles.footerNext}
                     onClick={next}
                     disabled={!draft || Boolean(failed)}
                     loading={update.isPending && step === STEPS.length - 1}
-                    fullWidth
                 >
                     {step === STEPS.length - 1 ? "Finish" : "Next"}
                 </Button>

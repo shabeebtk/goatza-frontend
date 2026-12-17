@@ -4,8 +4,8 @@
    Mobile:  full screen
    ============================================================ */
 
-@keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes slideUp    { from { opacity: 0; transform: translateY(20px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+/* Open and close are motion's (shared/components/ui/Overlay): .backdrop and
+   .modal carry no entrance keyframes and no transform. */
 @keyframes spin       { to { transform: rotate(360deg); } }
 @keyframes fadeIn     { from { opacity: 0; } to { opacity: 1; } }
 
@@ -21,7 +21,6 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: backdropIn 0.18s var(--ease-out) both;
 }
 
 @media (min-width: 640px) {
@@ -38,7 +37,6 @@
   max-height: 100dvh;
   background: var(--color-surface);
   overflow: hidden;
-  animation: slideUp 0.24s var(--ease-spring) both;
   overscroll-behavior: contain;
 }
 

@@ -1,86 +1,164 @@
-/* PublicCVView — the Sports CV sheet, on screen and on paper.
+/* PublicCVView — the Sports CV as a player profile, on screen and on paper.
 
-   The layout is a single column with a hard max width. A CV is read top to
-   bottom and printed to A4; a responsive grid that reflowed into columns on a
-   desktop would print as something nobody laid out. */
+   Mobile-first, one column with a hard max width: a hero card, then one card
+   per section. The single column is also what prints — a grid that reflowed
+   into columns on a desktop would print as something nobody laid out.
+
+   Everything the CV draws lives in this one module (CVHero, CVSections,
+   CVActions and CVHighlightsGrid all import it) so the design variants and the
+   print block at the foot can reach every part of it. */
 
 .sheet {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+
     width: 100%;
     max-width: var(--container-tight);
     margin: 0 auto;
 
     /* Clears the fixed chrome above and the home indicator below. Tokens, never
-       raw env() — see globals.css. */
-    padding: calc(var(--space-6) + var(--safe-top)) var(--space-5)
-        calc(var(--space-10) + var(--bottom-nav-h) + var(--safe-bottom));
+       raw env() — see globals.css. The two --cv-* insets let a host that owns
+       its own chrome (the settings preview, which has its own top bar and no
+       bottom nav) say so without a second copy of the layout. */
+    padding: calc(var(--space-4) + var(--cv-top-inset, var(--safe-top)))
+        var(--space-3)
+        calc(
+            var(--space-10) +
+                var(--cv-bottom-inset, calc(var(--bottom-nav-h) + var(--safe-bottom)))
+        );
 
     color: var(--color-text-primary);
 }
 
-/* ── Header ─────────────────────────────────────────────────── */
-
-.header {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-4);
+@media (min-width: 640px) {
+    .sheet {
+        gap: var(--space-5);
+        padding-left: var(--space-5);
+        padding-right: var(--space-5);
+    }
 }
 
-/* Size is Avatar's own (`xl` = 92px) — overriding it here would be a
-   specificity coin-toss between two CSS modules. All this adds is the flex
-   behaviour the header row needs. */
-.photo {
-    flex: 0 0 auto;
+/* ── Hero ───────────────────────────────────────────────────── */
+
+.hero {
+    position: relative;
+    overflow: hidden;
+
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
 }
 
-.headerText {
-    min-width: 0;
+/* The band behind the photo. With no cover it is the app's always-dark
+   ground with a soft brand glow — a pitch at night, not a grey placeholder. */
+.cover {
+    position: relative;
+    aspect-ratio: 3 / 1;
+    min-height: 112px;
+
+    background:
+        radial-gradient(120% 160% at 85% 0%, var(--color-brand-glow), transparent 60%),
+        var(--color-cta-bg);
+}
+
+.coverImg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.heroBody {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    align-items: flex-start;
+
+    padding: 0 var(--space-5) var(--space-5);
+}
+
+@media (min-width: 640px) {
+    .heroBody {
+        padding: 0 var(--space-6) var(--space-6);
+    }
+}
+
+/* Lifts the photo half over the cover's edge. Avatar keeps its own size
+   (`xl`, 92px); the ring is the card's colour so it reads as a cut-out. */
+.photoRing {
+    position: relative;
+    display: inline-flex;
+    margin-top: -50px;
+    padding: 4px;
+    border-radius: var(--radius-full);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
 }
 
 .name {
-    margin: 0;
+    margin: var(--space-3) 0 0;
     font-family: var(--font-display);
-    font-size: var(--text-2xl);
-    font-weight: var(--weight-bold);
-    line-height: var(--leading-snug);
-    letter-spacing: var(--tracking-tight);
+    font-size: clamp(2rem, 8vw, var(--text-4xl));
+    font-weight: var(--weight-regular);
+    line-height: 1;
+    letter-spacing: var(--tracking-wide);
+    overflow-wrap: anywhere;
 }
 
 .handle {
-    margin: 0;
+    margin: var(--space-1) 0 0;
     font-family: var(--font-ui);
     font-size: var(--text-sm);
     color: var(--color-text-muted);
 }
 
-.headline {
-    margin: var(--space-1) 0 0;
+.playLine {
+    margin: var(--space-3) 0 0;
+    font-family: var(--font-ui);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semi);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-brand-hover);
+}
+
+.metaRow {
+    list-style: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+}
+
+.metaItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+
+    font-family: var(--font-ui);
     font-size: var(--text-sm);
-    line-height: var(--leading-normal);
     color: var(--color-text-secondary);
 }
 
-/* ── Badges ─────────────────────────────────────────────────── */
-
-.badgeRow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
+.metaItem svg {
+    flex: 0 0 auto;
+    color: var(--color-text-muted);
 }
 
-.badge,
-.roleBadge,
-.sportBadge,
-.badgeStrong {
+.roleBadge {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
 
     padding: 3px 10px;
     border-radius: var(--radius-full);
+    background: var(--color-brand-subtle);
+    border: 1px solid var(--color-brand-muted);
+    color: var(--color-brand-hover);
 
     font-family: var(--font-ui);
     font-size: var(--text-xs);
@@ -89,45 +167,33 @@
     white-space: nowrap;
 }
 
-.badge {
-    background: var(--color-surface-raised);
-    border: 1px solid var(--color-border);
+.headline {
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
     color: var(--color-text-secondary);
 }
 
-.roleBadge,
-.sportBadge,
-.badgeStrong {
-    background: var(--color-brand-subtle);
-    border: 1px solid var(--color-brand-muted);
-    color: var(--color-brand-hover);
+/* ── Key facts (hero chips) ─────────────────────────────────── */
+
+.keyFacts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+
+    width: 100%;
+    margin: var(--space-4) 0 0;
 }
 
-/* ── Facts ──────────────────────────────────────────────────── */
-
-.factGrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: var(--space-3);
-
-    margin: var(--space-5) 0 0;
-    padding: var(--space-4);
-
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+.keyFact {
+    min-width: 88px;
+    padding: var(--space-2) var(--space-4);
     border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border-subtle);
 }
 
-/* An empty grid still draws its border. Nothing to say, nothing to show. */
-.factGrid:empty {
-    display: none;
-}
-
-.fact {
-    min-width: 0;
-}
-
-.factLabel {
+.keyFactLabel {
     margin: 0;
     font-family: var(--font-ui);
     font-size: var(--text-xs);
@@ -137,95 +203,237 @@
     color: var(--color-text-muted);
 }
 
-.factValue {
+.keyFactValue {
     margin: 2px 0 0;
-    font-size: var(--text-base);
-    font-weight: var(--weight-medium);
+    font-family: var(--font-ui);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semi);
     color: var(--color-text-primary);
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+}
+
+/* Print-only — see the @media print block. */
+.printPhone {
+    display: none;
 }
 
 /* ── Action row ─────────────────────────────────────────────── */
 
 .actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
+    flex-direction: column;
+    gap: var(--space-3);
+
+    width: 100%;
     margin-top: var(--space-5);
 }
 
-.action,
-.actionPrimary {
+.contactButton {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-2);
 
-    height: 38px;
+    width: 100%;
+    height: 48px;
+    border-radius: var(--radius-full);
+    border: 1px solid var(--color-brand);
+    background: var(--color-brand);
+    color: var(--color-on-brand, #06120a);
+
+    font-family: var(--font-ui);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semi);
+    letter-spacing: var(--tracking-wide);
+    cursor: pointer;
+    touch-action: manipulation;
+
+    transition: background var(--duration-fast);
+}
+
+.contactButton:hover {
+    background: var(--color-brand-hover);
+}
+
+/* Two by two on a phone, a row from 560px. */
+.tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+}
+
+@media (min-width: 560px) {
+    .tools {
+        display: flex;
+        flex-wrap: wrap;
+    }
+}
+
+.tool,
+.toolPrimary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+
+    min-width: 0;
+    height: 40px;
     padding: 0 var(--space-4);
     border-radius: var(--radius-full);
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text-primary);
 
     font-family: var(--font-ui);
     font-size: var(--text-sm);
     font-weight: var(--weight-semi);
+    white-space: nowrap;
     cursor: pointer;
+    touch-action: manipulation;
 
     transition: background var(--duration-fast), border-color var(--duration-fast);
 }
 
-.actionPrimary {
-    background: var(--color-brand);
-    color: var(--color-on-brand, #06120a);
-    border: 1px solid var(--color-brand);
-}
-
-.actionPrimary:hover {
-    background: var(--color-brand-hover);
-}
-
-.action {
-    background: transparent;
-    color: var(--color-text-primary);
-    border: 1px solid var(--color-border);
-}
-
-.action:hover {
+.tool:hover {
     background: var(--color-surface-raised);
 }
 
-/* ── Sections ───────────────────────────────────────────────── */
+/* Save as PDF when there is no Contact: the page still has one clear action. */
+.toolPrimary {
+    background: var(--color-brand);
+    border-color: var(--color-brand);
+    color: var(--color-on-brand, #06120a);
+}
+
+.toolPrimary:hover {
+    background: var(--color-brand-hover);
+}
+
+/* ── Section cards ──────────────────────────────────────────── */
 
 .section {
-    margin-top: var(--space-8);
+    padding: var(--space-5);
+
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+}
+
+@media (min-width: 640px) {
+    .section {
+        padding: var(--space-6);
+    }
 }
 
 .sectionTitle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
     margin: 0 0 var(--space-4);
-    padding-bottom: var(--space-2);
-    border-bottom: 1px solid var(--color-border);
 
     font-family: var(--font-ui);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     font-weight: var(--weight-bold);
     letter-spacing: var(--tracking-widest);
     text-transform: uppercase;
     color: var(--color-text-muted);
 }
 
-.rows {
-    list-style: none;
+.sectionTitle svg {
+    flex: 0 0 auto;
+    color: var(--color-brand);
+}
+
+/* ── Sport details ──────────────────────────────────────────── */
+
+.sportName {
     margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-semi);
+    color: var(--color-text-primary);
+}
+
+.chipRow {
+    list-style: none;
+    margin: var(--space-3) 0 0;
     padding: 0;
 
     display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
+    flex-wrap: wrap;
+    gap: var(--space-2);
 }
 
-.row {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+.chip {
+    display: inline-flex;
+    align-items: center;
+
+    padding: 4px 12px;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-raised);
+    border: 1px solid var(--color-border);
+    color: var(--color-text-secondary);
+
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
 }
+
+/* The main position: greener, not labelled. */
+.chipStrong {
+    background: var(--color-brand-subtle);
+    border-color: var(--color-brand-muted);
+    color: var(--color-brand-hover);
+    font-weight: var(--weight-semi);
+}
+
+.attrGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+
+    margin: var(--space-4) 0 0;
+}
+
+@media (min-width: 560px) {
+    .attrGrid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* A <dl> with nothing in it would still take its margin. */
+.attrGrid:empty {
+    display: none;
+}
+
+.attr {
+    min-width: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
+}
+
+.attrLabel {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.attrValue {
+    margin: 2px 0 0;
+    font-size: var(--text-base);
+    font-weight: var(--weight-semi);
+    color: var(--color-text-primary);
+    overflow-wrap: anywhere;
+}
+
+/* ── Shared row text (career, achievements) ─────────────────── */
 
 .rowPeriod {
     margin: 0;
@@ -261,9 +469,121 @@
     font-weight: var(--weight-regular);
 }
 
-/* The imported verification badges are inline-flex with align-self: flex-start
-   inside their own modules, and the row is a column — they sit on their own
-   line without any help here. */
+/* ── Career timeline ────────────────────────────────────────── */
+
+.timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.timelineItem {
+    position: relative;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: var(--space-4);
+    padding-bottom: var(--space-6);
+}
+
+.timelineItem:last-child {
+    padding-bottom: 0;
+}
+
+/* The rail: from under this logo to the next one. */
+.timelineItem::before {
+    content: "";
+    position: absolute;
+    left: 21px;
+    top: 50px;
+    bottom: 6px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--color-border);
+}
+
+.timelineItem:last-child::before {
+    display: none;
+}
+
+.timelineLogo {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-raised);
+
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    color: var(--color-text-muted);
+}
+
+.timelineLogo img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+/* The imported verification badge is inline-flex with align-self:
+   flex-start inside its own module; in this column it sits on its own line. */
+.timelineBody {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-top: 2px;
+}
+
+/* ── Achievements ───────────────────────────────────────────── */
+
+.medals {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    display: flex;
+    flex-direction: column;
+}
+
+.medal {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    column-gap: var(--space-4);
+    align-items: start;
+}
+
+.medal + .medal {
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border-subtle);
+}
+
+.medalBadge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-full);
+    background: var(--color-brand-subtle);
+    border: 1px solid var(--color-brand-muted);
+    color: var(--color-brand-hover);
+}
+
+.medalBody {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
 
 /* ── Highlights ─────────────────────────────────────────────── */
 
@@ -273,23 +593,92 @@
     padding: 0;
 
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
+}
+
+@media (min-width: 640px) {
+    .clips {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 .clip {
     min-width: 0;
 }
 
-.clipVideo {
-    width: 100%;
-    aspect-ratio: 9 / 16;
+.clipButton {
+    position: relative;
     display: block;
 
-    background: var(--color-surface-raised);
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    padding: 0;
+    overflow: hidden;
+
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.clipButton:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+}
+
+.clipThumb,
+.clipThumbEmpty {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
     object-fit: cover;
+}
+
+.clipThumbEmpty {
+    background: var(--color-cta-bg);
+}
+
+.clipPlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-full);
+    background: rgba(0, 0, 0, 0.5);
+    color: #ffffff;
+    backdrop-filter: blur(2px);
+
+    transition: background var(--duration-fast);
+}
+
+.clipButton:hover .clipPlay {
+    background: rgba(0, 0, 0, 0.7);
+}
+
+.clipDuration {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+
+    padding: 2px 6px;
+    border-radius: var(--radius-sm);
+    background: rgba(0, 0, 0, 0.6);
+    color: #ffffff;
+
+    font-family: var(--font-ui);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
 }
 
 .clipTitle {
@@ -310,17 +699,15 @@
     align-items: center;
     gap: var(--space-2);
 
-    margin-top: var(--space-10);
-    padding-top: var(--space-6);
-    border-top: 1px solid var(--color-border);
+    margin-top: var(--space-4);
 }
 
 .footerLink {
     display: inline-flex;
     align-items: center;
 
-    height: 40px;
-    padding: 0 var(--space-5);
+    height: 44px;
+    padding: 0 var(--space-6);
     border-radius: var(--radius-full);
 
     background: transparent;
@@ -415,29 +802,24 @@
    DESIGNS
 
    `data-design` on the sheet: classic | pitch | minimal. CLASSIC IS
-   EVERYTHING ABOVE, UNTOUCHED: no rule here matches it. Pitch and Minimal
-   only override, so a section added to the CV later looks right in Classic
-   first and in the others by inheritance. Print is handled at the foot of
-   the file: every design prints black on white.
+   EVERYTHING ABOVE: no rule here matches it. Pitch and Minimal only
+   override, so a part added to the CV later looks right in Classic first
+   and in the others by inheritance. Print is handled at the foot of the
+   file: every design prints black on white.
    ═══════════════════════════════════════════════════════════════ */
 
-/* ── Pitch: a dark header band, the name big in Bebas Neue, brand accent,
-      dark section rules. The band is the always-dark CTA surface in BOTH
-      themes, so its text is white in both. ── */
+/* ── Pitch: the hero is a dark band (the always-dark CTA surface in BOTH
+      themes, so its text is white in both), a straight brand bar along its
+      foot, and the section headings in Bebas Neue. ── */
 
-.sheet[data-design="pitch"] .header {
-    position: relative;
-    overflow: hidden;
-    padding: var(--space-5) var(--space-5) calc(var(--space-5) + 4px);
-    border-radius: var(--radius-lg);
+.sheet[data-design="pitch"] .hero {
     background: var(--color-cta-bg);
-    border: 1px solid var(--color-border);
+    border-color: transparent;
 }
 
-/* The brand accent: a straight bar along the foot of the band. A thick
-   border-bottom on a rounded box curls up at the corners; this is clipped
-   square by the band's own overflow instead. */
-.sheet[data-design="pitch"] .header::after {
+/* A straight bar, clipped square by the hero's own overflow — a thick
+   border-bottom on a rounded box would curl up at the corners. */
+.sheet[data-design="pitch"] .hero::after {
     content: "";
     position: absolute;
     left: 0;
@@ -447,39 +829,72 @@
     background: var(--color-brand);
 }
 
+.sheet[data-design="pitch"] .photoRing {
+    background: var(--color-cta-bg);
+}
+
 .sheet[data-design="pitch"] .name {
-    font-size: var(--text-3xl);
-    font-weight: var(--weight-regular);
-    letter-spacing: var(--tracking-wide);
-    line-height: 1;
     color: #ffffff;
 }
 
 .sheet[data-design="pitch"] .handle {
-    color: rgba(255, 255, 255, 0.7);
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.sheet[data-design="pitch"] .playLine {
+    color: var(--color-poster-accent);
+}
+
+.sheet[data-design="pitch"] .metaItem,
+.sheet[data-design="pitch"] .metaItem svg {
+    color: rgba(255, 255, 255, 0.8);
 }
 
 .sheet[data-design="pitch"] .headline {
     color: rgba(255, 255, 255, 0.85);
 }
 
-.sheet[data-design="pitch"] .header .badge {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.2);
-    color: rgba(255, 255, 255, 0.88);
-}
-
-/* The one solid green on the sheet. brand-strong + on-brand is the pair the
-   tokens guarantee is readable as a label, in light and in dark. */
-.sheet[data-design="pitch"] .header .roleBadge {
+/* brand-strong + on-brand is the pair the tokens guarantee is readable as a
+   label, in light and in dark. */
+.sheet[data-design="pitch"] .roleBadge {
     background: var(--color-brand-strong);
     border-color: var(--color-brand-strong);
     color: var(--color-on-brand);
 }
 
+.sheet[data-design="pitch"] .keyFact {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+.sheet[data-design="pitch"] .keyFactLabel {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.sheet[data-design="pitch"] .keyFactValue {
+    color: #ffffff;
+}
+
+.sheet[data-design="pitch"] .tool {
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+
+.sheet[data-design="pitch"] .tool:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.sheet[data-design="pitch"] .toolPrimary {
+    background: var(--color-brand);
+    border-color: var(--color-brand);
+    color: var(--color-on-brand, #06120a);
+}
+
+.sheet[data-design="pitch"] .toolPrimary:hover {
+    background: var(--color-brand-hover);
+}
+
 .sheet[data-design="pitch"] .sectionTitle {
-    padding-bottom: var(--space-1);
-    border-bottom: 2px solid var(--color-text-primary);
     font-family: var(--font-display);
     font-size: var(--text-xl);
     font-weight: var(--weight-regular);
@@ -487,53 +902,76 @@
     color: var(--color-text-primary);
 }
 
-.sheet[data-design="pitch"] .footer {
-    border-top: 2px solid var(--color-text-primary);
+/* ── Minimal: monochrome, more air, hairlines, no fills. The career and
+      achievement verification badges keep their own colours. ── */
+
+.sheet[data-design="minimal"] {
+    gap: var(--space-6);
 }
 
-/* ── Minimal: monochrome, more air, hairlines, no fills. ── */
-
-.sheet[data-design="minimal"] .section {
-    margin-top: var(--space-10);
+.sheet[data-design="minimal"] .hero {
+    background: transparent;
+    border-color: var(--color-border-subtle);
+    box-shadow: none;
 }
 
-.sheet[data-design="minimal"] .sectionTitle {
-    margin-bottom: var(--space-5);
-    border-bottom-color: var(--color-border-subtle);
-    font-weight: var(--weight-semi);
+.sheet[data-design="minimal"] .cover {
+    background: var(--color-surface-raised);
+}
+
+.sheet[data-design="minimal"] .photoRing {
+    background: var(--color-bg);
+    box-shadow: none;
+}
+
+.sheet[data-design="minimal"] .playLine {
     color: var(--color-text-primary);
 }
 
-.sheet[data-design="minimal"] .badge,
 .sheet[data-design="minimal"] .roleBadge,
-.sheet[data-design="minimal"] .sportBadge,
-.sheet[data-design="minimal"] .badgeStrong {
+.sheet[data-design="minimal"] .chip,
+.sheet[data-design="minimal"] .keyFact,
+.sheet[data-design="minimal"] .attr {
     background: transparent;
-    border-color: var(--color-border);
+    border: 1px solid var(--color-border);
     color: var(--color-text-secondary);
 }
 
-/* Emphasis without colour: the primary position is darker, not greener. */
-.sheet[data-design="minimal"] .badgeStrong {
+/* Emphasis without colour: the main position is darker, not greener. */
+.sheet[data-design="minimal"] .chipStrong {
     border-color: var(--color-text-primary);
     color: var(--color-text-primary);
 }
 
-.sheet[data-design="minimal"] .factGrid {
-    padding: var(--space-4) 0;
+.sheet[data-design="minimal"] .contactButton,
+.sheet[data-design="minimal"] .toolPrimary {
+    background: var(--color-text-primary);
+    border-color: var(--color-text-primary);
+    color: var(--color-bg);
+}
+
+.sheet[data-design="minimal"] .section {
+    padding: var(--space-6) 0 0;
     background: transparent;
     border: none;
     border-top: 1px solid var(--color-border-subtle);
-    border-bottom: 1px solid var(--color-border-subtle);
     border-radius: 0;
 }
 
-.sheet[data-design="minimal"] .rows {
-    gap: var(--space-6);
+.sheet[data-design="minimal"] .sectionTitle {
+    margin-bottom: var(--space-5);
+    font-weight: var(--weight-semi);
+    color: var(--color-text-primary);
 }
 
-.sheet[data-design="minimal"] .footer {
-    border-top-color: var(--color-border-subtle);
+.sheet[data-design="minimal"] .sectionTitle svg {
+    color: var(--color-text-primary);
+}
+
+.sheet[data-design="minimal"] .medalBadge {
+    background: transparent;
+    border-color: var(--color-border);
+    color: var(--color-text-secondary);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -542,27 +980,108 @@
    This IS the PDF. There is no server-rendered PDF and that is deliberate
    (spec §2.6, v2): the browser's own print dialog already produces a
    selectable, correctly-paginated document on every platform, and the only
-   thing it needs from us is a stylesheet that removes the app around the CV.
+   thing it needs from us is a stylesheet that removes the app around the CV
+   and lays the CV out as a tidy document: white, black text, no buttons, no
+   cards, compact enough that a typical CV fits on one A4 page.
 
    What is NOT here: hiding the app's nav bars. A CSS module may not carry a
    selector made only of `:global()` — pure mode rejects it, and the shells'
-   chrome is not a descendant of anything this file owns, so there is no local
-   class to anchor it to. Each nav hides itself in print from its own module
-   instead (PublicNav, AppNav, and the two shells' content offsets), which is
-   both the idiom this codebase already uses for global reach and the right
-   behaviour everywhere — a fixed bottom bar has no business on paper.
+   chrome is not a descendant of anything this file owns. Each nav hides
+   itself in print from its own module instead (PublicNav, AppNav, and the two
+   shells' content offsets). The settings preview hides the page beneath it
+   through `html[data-cv-preview]` in globals.css.
    ═══════════════════════════════════════════════════════════════ */
 
 @media print {
-    /* The action row, the QR trigger inside it, and the footer's CTA are all
-       screen affordances. On paper they are dead ink. */
+    /* Screen affordances. On paper they are dead ink. */
     .actions,
-    .footerLink {
+    .footerLink,
+    .clipPlay,
+    .clipDuration {
         display: none !important;
     }
 
-    /* The link has to survive as readable text, or the printed sheet is a dead
-       end for anyone holding it. */
+    /* Light, always. A dark-mode CV would print as a solid black page — and on
+       a shared office printer, several of them. */
+    .sheet {
+        gap: 10pt;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        color: #000000;
+        background: #ffffff;
+    }
+
+    /* A document, not a stack of cards. */
+    .hero,
+    .section {
+        overflow: visible;
+        padding: 0;
+        background: transparent !important;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .section {
+        padding-top: 8pt;
+        border-top: 1px solid #999999;
+    }
+
+    /* The banner is decoration; the photo is the identity. */
+    .cover {
+        display: none;
+    }
+
+    /* Photo on the left, everything else beside it. */
+    .heroBody {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: 14pt;
+        align-items: start;
+        padding: 0;
+    }
+
+    .heroBody > :not(.photoRing) {
+        grid-column: 2;
+    }
+
+    .photoRing {
+        grid-column: 1;
+        grid-row: 1 / span 8;
+        margin: 0;
+        padding: 0;
+        background: transparent !important;
+        box-shadow: none;
+    }
+
+    .name {
+        margin: 0;
+        font-size: 24pt;
+        color: #000000;
+    }
+
+    .handle,
+    .playLine,
+    .metaRow,
+    .headline,
+    .keyFacts {
+        margin-top: 3pt;
+    }
+
+    .playLine {
+        font-size: 12pt;
+    }
+
+    .printPhone {
+        display: block;
+        margin: 4pt 0 0;
+        font-family: var(--font-ui);
+        font-size: 10pt;
+        font-weight: var(--weight-semi);
+        color: #000000;
+    }
+
     .printUrl {
         display: block;
         margin: 0;
@@ -571,71 +1090,95 @@
         color: #444444;
     }
 
-    /* Light, always. A dark-mode CV would print as a solid black page — and on
-       a shared office printer, several of them. */
-    .sheet {
-        max-width: none;
-        margin: 0;
-        padding: 0;
-        color: #000000;
-        background: #ffffff;
+    .footer {
+        margin-top: 4pt;
     }
 
     .name,
     .rowTitle,
-    .factValue {
+    .keyFactValue,
+    .attrValue,
+    .sportName,
+    .playLine {
         color: #000000;
     }
 
     .handle,
     .headline,
+    .metaItem,
+    .metaItem svg,
     .rowOrg,
     .rowMeta,
     .rowMuted,
     .rowPeriod,
-    .factLabel,
+    .keyFactLabel,
+    .attrLabel,
     .footerMark,
-    .clipTitle {
+    .clipTitle,
+    .sectionTitle,
+    .sectionTitle svg {
         color: #333333;
     }
 
-    .badge,
     .roleBadge,
-    .sportBadge,
-    .badgeStrong,
-    .factGrid,
-    .clipVideo {
+    .chip,
+    .chipStrong,
+    .keyFact,
+    .attr,
+    .medalBadge,
+    .timelineLogo,
+    .clipButton {
         background: transparent !important;
         border-color: #999999 !important;
         color: #000000 !important;
     }
 
-    .sectionTitle,
-    .footer {
-        border-color: #999999;
+    .keyFact {
+        padding: 3pt 8pt;
     }
 
-    /* A career stint or an award split across a page break is the one thing a
-       printed CV must not do — half a row at the foot of page one reads as two
-       different entries. */
-    .row,
+    .keyFactValue {
+        font-size: 11pt;
+    }
+
+    .timelineItem {
+        padding-bottom: 8pt;
+    }
+
+    .timelineItem::before {
+        background: #999999;
+    }
+
+    .medal + .medal {
+        margin-top: 6pt;
+        padding-top: 6pt;
+        border-color: #cccccc;
+    }
+
+    /* A career stint or an award split across a page break is the one thing
+       a printed CV must not do — half a row at the foot of page one reads as
+       two different entries. */
+    .timelineItem,
+    .medal,
     .clip,
-    .fact,
-    .factGrid {
+    .attr,
+    .keyFact {
         break-inside: avoid;
         page-break-inside: avoid;
     }
 
     /* A heading stranded at the foot of a page is the same defect one level up. */
     .sectionTitle {
+        margin-bottom: 6pt;
         break-after: avoid;
         page-break-after: avoid;
     }
 
-    /* Four across on paper — the screen's 150px minimum leaves a lot of white
-       space on A4, and a highlight in print is a still frame, not a player. */
+    /* Six small stills across: a highlight on paper is a reminder that the
+       clips exist, not a player. */
     .clips {
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 6pt;
     }
 }
 
@@ -646,8 +1189,8 @@
    survive a toner-saving printer. The selectors repeat the screen ones so
    they win on specificity, not on order. */
 @media print {
-    .sheet[data-design="pitch"] .header {
-        padding: var(--space-4) 0 0;
+    .sheet[data-design="pitch"] .hero {
+        padding-top: 8pt;
         background: transparent !important;
         border: none;
         border-top: 6px solid #000000;
@@ -655,29 +1198,39 @@
     }
 
     /* The thick top rule above replaces the bar. */
-    .sheet[data-design="pitch"] .header::after {
+    .sheet[data-design="pitch"] .hero::after {
         display: none;
     }
 
-    .sheet[data-design="pitch"] .name {
+    .sheet[data-design="pitch"] .photoRing {
+        background: transparent !important;
+    }
+
+    .sheet[data-design="pitch"] .name,
+    .sheet[data-design="pitch"] .playLine,
+    .sheet[data-design="pitch"] .keyFactValue,
+    .sheet[data-design="pitch"] .sectionTitle {
         color: #000000;
     }
 
     .sheet[data-design="pitch"] .handle,
-    .sheet[data-design="pitch"] .headline {
+    .sheet[data-design="pitch"] .headline,
+    .sheet[data-design="pitch"] .metaItem,
+    .sheet[data-design="pitch"] .metaItem svg,
+    .sheet[data-design="pitch"] .keyFactLabel {
         color: #333333;
     }
 
-    .sheet[data-design="pitch"] .sectionTitle,
-    .sheet[data-design="pitch"] .footer {
-        border-color: #000000;
-        color: #000000;
+    .sheet[data-design="pitch"] .roleBadge,
+    .sheet[data-design="pitch"] .keyFact {
+        background: transparent !important;
+        border-color: #999999 !important;
+        color: #000000 !important;
     }
 
-    .sheet[data-design="minimal"] .sectionTitle,
-    .sheet[data-design="minimal"] .factGrid,
-    .sheet[data-design="minimal"] .footer {
-        border-color: #999999;
+    .sheet[data-design="minimal"] .section {
+        padding-top: 8pt;
+        border-top-color: #999999;
     }
 
     .sheet[data-design="minimal"] .sectionTitle {

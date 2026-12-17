@@ -22,6 +22,11 @@ import { Icon } from "@iconify/react"
 import dayjs from "dayjs"
 import relativeTime from "dayjs/plugin/relativeTime"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import {
+  BackdropTransition,
+  ModalTransition,
+  OverlayPresence,
+} from "@/shared/components/ui/Overlay"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { getApiErrorMessage } from "@/core/api/getApiErrorMessage"
 import {
@@ -1266,53 +1271,61 @@ export default function ApplicantsList({
 
       {/* MESSAGE SELECTED. Returns immediately and drains on the cron, like
           an announcement — so this says "queued", never "sent". */}
-      {messageOpen && (
-        <div className={styles.messageBackdrop} role="dialog" aria-modal="true" aria-label="Message selected players">
-          <div className={styles.messageSheet}>
-            <h3 className={styles.messageHeading}>
-              Message {selected.size} player{selected.size === 1 ? "" : "s"}
-            </h3>
-            {/* The one thing the org must understand before writing a word. */}
-            <p className={styles.messageNote}>
-              Each player gets this as a private message. They won&apos;t see
-              each other.
-            </p>
+      <OverlayPresence>
+        {messageOpen && (
+          <BackdropTransition
+            kind="modal"
+            className={styles.messageBackdrop}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Message selected players"
+          >
+            <ModalTransition className={styles.messageSheet}>
+              <h3 className={styles.messageHeading}>
+                Message {selected.size} player{selected.size === 1 ? "" : "s"}
+              </h3>
+              {/* The one thing the org must understand before writing a word. */}
+              <p className={styles.messageNote}>
+                Each player gets this as a private message. They won&apos;t see
+                each other.
+              </p>
 
-            <textarea
-              className={styles.messageInput}
-              value={messageBody}
-              onChange={(e) => setMessageBody(e.target.value.slice(0, 1000))}
-              placeholder="Come at 7 instead of 8 — we've moved the U15 slot forward."
-              rows={5}
-              maxLength={1000}
-              disabled={messagePending}
-              autoFocus
-            />
-            <span className={styles.messageCount}>{messageBody.length}/1000</span>
-
-            <div className={styles.messageActions}>
-              <button
-                className={styles.bulkGhost}
-                onClick={() => setMessageOpen(false)}
-                type="button"
+              <textarea
+                className={styles.messageInput}
+                value={messageBody}
+                onChange={(e) => setMessageBody(e.target.value.slice(0, 1000))}
+                placeholder="Come at 7 instead of 8 — we've moved the U15 slot forward."
+                rows={5}
+                maxLength={1000}
                 disabled={messagePending}
-              >
-                Cancel
-              </button>
-              <button
-                className={styles.bulkBtn}
-                onClick={runMessage}
-                type="button"
-                disabled={messagePending || !messageBody.trim()}
-              >
-                {messagePending
-                  ? "Sending…"
-                  : `Send to ${selected.size} player${selected.size === 1 ? "" : "s"}`}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                autoFocus
+              />
+              <span className={styles.messageCount}>{messageBody.length}/1000</span>
+
+              <div className={styles.messageActions}>
+                <button
+                  className={styles.bulkGhost}
+                  onClick={() => setMessageOpen(false)}
+                  type="button"
+                  disabled={messagePending}
+                >
+                  Cancel
+                </button>
+                <button
+                  className={styles.bulkBtn}
+                  onClick={runMessage}
+                  type="button"
+                  disabled={messagePending || !messageBody.trim()}
+                >
+                  {messagePending
+                    ? "Sending…"
+                    : `Send to ${selected.size} player${selected.size === 1 ? "" : "s"}`}
+                </button>
+              </div>
+            </ModalTransition>
+          </BackdropTransition>
+        )}
+      </OverlayPresence>
 
       {/* Sticky bulk action bar — only this stage's actions. */}
       {selected.size > 0
@@ -1441,42 +1454,48 @@ export default function ApplicantsList({
         </div>
       )}
 
-      {filtersOpen && (
-        <ApplicantFiltersSheet
-          committed={filters}
-          context={filterContext}
-          onApply={setFilters}
-          onClose={() => setFiltersOpen(false)}
-        />
-      )}
+      <OverlayPresence>
+        {filtersOpen && (
+          <ApplicantFiltersSheet
+            committed={filters}
+            context={filterContext}
+            onApply={setFilters}
+            onClose={() => setFiltersOpen(false)}
+          />
+        )}
+      </OverlayPresence>
 
-      {downloadOpen && canDownload && (
-        <DownloadApplicantsSheet
-          recruitmentId={recruitmentId}
-          queryParams={queryParams}
-          viewCount={viewCount}
-          allCount={allCount}
-          downloaded={downloaded}
-          onDownloaded={(key) =>
-            setDownloaded((current) => new Set(current).add(key))
-          }
-          onClose={() => setDownloadOpen(false)}
-        />
-      )}
+      <OverlayPresence>
+        {downloadOpen && canDownload && (
+          <DownloadApplicantsSheet
+            recruitmentId={recruitmentId}
+            queryParams={queryParams}
+            viewCount={viewCount}
+            allCount={allCount}
+            downloaded={downloaded}
+            onDownloaded={(key) =>
+              setDownloaded((current) => new Set(current).add(key))
+            }
+            onClose={() => setDownloadOpen(false)}
+          />
+        )}
+      </OverlayPresence>
 
-      {openApplicationId && (
-        <ApplicantDetailDrawer
-          applicationId={openApplicationId}
-          recruitmentId={recruitmentId}
-          recruitmentType={recruitmentType}
-          ageCategories={ageCategories}
-          recruitmentTitle={recruitmentTitle}
-          orgName={orgName}
-          orgId={orgId}
-          sportId={sportId}
-          onClose={closeApplicant}
-        />
-      )}
+      <OverlayPresence>
+        {openApplicationId && (
+          <ApplicantDetailDrawer
+            applicationId={openApplicationId}
+            recruitmentId={recruitmentId}
+            recruitmentType={recruitmentType}
+            ageCategories={ageCategories}
+            recruitmentTitle={recruitmentTitle}
+            orgName={orgName}
+            orgId={orgId}
+            sportId={sportId}
+            onClose={closeApplicant}
+          />
+        )}
+      </OverlayPresence>
 
       {/* Reel review over the pipeline — the recruiter never leaves this list.
           Stage changes made in here invalidate the applicants query, so the list

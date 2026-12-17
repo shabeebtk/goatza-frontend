@@ -23,6 +23,7 @@ import { Icon } from "@iconify/react"
 
 import { BackHeader } from "@/shared/components/ui"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useUserProfile } from "@/features/profile/hooks/useProfileQueries"
 
 import { useDeleteCareerEntry, useUserCareer } from "../../hooks/useCareerQueries"
@@ -185,12 +186,14 @@ export default function CareerListPage({ username, isOwn }: CareerListPageProps)
         </div>
       )}
 
-      {form && canManage && (
-        <CareerEntryModal
-          entry={form.mode === "edit" ? form.entry : undefined}
-          onClose={() => setForm(null)}
-        />
-      )}
+      <OverlayPresence>
+        {form && canManage && (
+          <CareerEntryModal
+            entry={form.mode === "edit" ? form.entry : undefined}
+            onClose={() => setForm(null)}
+          />
+        )}
+      </OverlayPresence>
 
       <ConfirmDialog
         open={confirming !== null}

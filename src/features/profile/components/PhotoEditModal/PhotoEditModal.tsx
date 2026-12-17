@@ -28,6 +28,7 @@ import { getCroppedBlob, type PixelCrop } from "@/features/profile/utils/getCrop
 import { COVER_ASPECT_RATIO } from "@/constants"
 import styles from "./PhotoEditModal.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import { ensureDecodableImage } from "@/shared/services/imageVariants"
 import { checkRawImageSize } from "@/shared/constants/media"
 
@@ -163,10 +164,13 @@ export default function PhotoEditModal({
   // ── Render ────────────────────────────────────────────────
 
   return (
-    <div className={styles.backdrop} onClick={handleBackdrop} role="dialog" aria-modal="true"
+    <BackdropTransition className={styles.backdrop} onClick={handleBackdrop} role="dialog" aria-modal="true"
       aria-label={`${LABELS[type]} editor`}>
 
-      <div className={`${styles.modal} ${state === "crop" ? styles.modalCrop : ""}`}>
+      <SheetTransition
+        modalFrom={640}
+        className={`${styles.modal} ${state === "crop" ? styles.modalCrop : ""}`}
+      >
 
         {/* ── Header ── */}
         <div className={styles.header}>
@@ -355,7 +359,7 @@ export default function PhotoEditModal({
             onChange={handleFileChange}
           />
         )}
-      </div>
-    </div>
+      </SheetTransition>
+    </BackdropTransition>
   )
 }

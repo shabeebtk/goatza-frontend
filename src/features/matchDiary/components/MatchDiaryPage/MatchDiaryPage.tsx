@@ -43,6 +43,7 @@ import { Icon } from "@iconify/react"
 
 import BackHeader from "@/shared/components/ui/BackHeader/BackHeader"
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useMyUserSports } from "@/features/profile/hooks/useSportsQueries"
 import {
     getMatchDiaryErrorMessage,
@@ -591,31 +592,35 @@ export default function MatchDiaryPage() {
 
             {/* Stays mounted under the sheet, so saving or one back press lands
                 back on it, rendering the entry as the refreshed list holds it. */}
-            {detail.entry && (
-                <MatchDetailModal
-                    entry={detail.entry}
-                    covered={Boolean(sheet)}
-                    onDeletingChange={detail.setDeleting}
-                    onEdit={() => {
-                        const current = detail.entry
-                        if (!current) return
-                        setSheet({
-                            entry: current,
-                            startPlayed: current.status === "scheduled",
-                        })
-                    }}
-                    onClose={detail.close}
-                />
-            )}
+            <OverlayPresence>
+                {detail.entry && (
+                    <MatchDetailModal
+                        entry={detail.entry}
+                        covered={Boolean(sheet)}
+                        onDeletingChange={detail.setDeleting}
+                        onEdit={() => {
+                            const current = detail.entry
+                            if (!current) return
+                            setSheet({
+                                entry: current,
+                                startPlayed: current.status === "scheduled",
+                            })
+                        }}
+                        onClose={detail.close}
+                    />
+                )}
+            </OverlayPresence>
 
-            {sheet && (
-                <MatchEntrySheet
-                    entry={sheet.entry}
-                    fixture={sheet.fixture}
-                    startPlayed={sheet.startPlayed}
-                    onClose={() => setSheet(null)}
-                />
-            )}
+            <OverlayPresence>
+                {sheet && (
+                    <MatchEntrySheet
+                        entry={sheet.entry}
+                        fixture={sheet.fixture}
+                        startPlayed={sheet.startPlayed}
+                        onClose={() => setSheet(null)}
+                    />
+                )}
+            </OverlayPresence>
         </div>
     )
 }

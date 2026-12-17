@@ -12,6 +12,7 @@
 import { useState } from "react"
 
 import { BackHeader } from "@/shared/components/ui"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { LOGOUT_CONFIRM, useLogout } from "@/features/auth/hooks/useLogout"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import ProblemReportSheet from "@/features/support/components/ProblemReportSheet/ProblemReportSheet"
@@ -22,11 +23,6 @@ import { useAuthStore } from "@/store/auth.store"
 import { ORG_PERMISSIONS, hasOrgPermission } from "@/shared/permissions/orgPermissions"
 import type { Theme } from "@/store/theme.store"
 import { useTogglePublicProfile } from "./hooks/usePrivacySettings"
-import {
-  useProfileViewSettings,
-  useSetPrivateBrowsing,
-} from "@/features/profileViews/hooks/useProfileViews"
-import { privateBrowsingDescription } from "@/features/profileViews/copy"
 import LegalSettingsSection from "@/features/legal/components/LegalSettingsSection"
 import PlanSettingsRow from "@/features/plans/components/PlanSettingsRow/PlanSettingsRow"
 import BoostsSettingsRow from "@/features/boosts/components/BoostsSettingsRow/BoostsSettingsRow"
@@ -74,12 +70,6 @@ export default function SettingsPage() {
   const storeRole = useAuthStore((s) => s.user?.role)
   const role = profile?.role ?? storeRole
   const isPlayer = role === "player"
-
-  // Browse privately: the person's own switch, never shown while acting as an
-  // org (whose views are always named).
-  const isPerson = useAuthStore((s) => s.actorType === "user")
-  const viewSettings = useProfileViewSettings(isPerson)
-  const setPrivateBrowsing = useSetPrivateBrowsing()
 
   return (
     <div className={styles.page}>
@@ -183,18 +173,6 @@ export default function SettingsPage() {
         {/* Right after Training: badges are earned there. Players only; the
             endpoint answers 403 to anyone else. */}
         {profile?.role === "player" && <BadgesSettingsRow />}
-        {/* Browse profiles privately: the people you look at see your kind
-            and place ("A player from Kerala"), never your name. */}
-        {isPerson && (
-          <SettingsToggleRow
-            icon="mdi:incognito"
-            label="Browse profiles privately"
-            description={privateBrowsingDescription(role)}
-            checked={viewSettings.data?.private_browsing ?? false}
-            busy={setPrivateBrowsing.isPending}
-            onChange={(next) => setPrivateBrowsing.mutate(next)}
-          />
-        )}
 
         {/* Last in Privacy, and deliberately here rather than under Content:
             blocking is about who may reach you, not about what you saved. */}
@@ -258,9 +236,11 @@ export default function SettingsPage() {
       {/* No `onReportAbuse`: Settings is reached from nothing in particular, so
           there is no target a moderation report could be about. The sheet
           falls back to pointing at the ⋯ menu, where there is one. */}
-      {reportOpen && (
-        <ProblemReportSheet onClose={() => setReportOpen(false)} />
-      )}
+      <OverlayPresence>
+        {reportOpen && (
+          <ProblemReportSheet onClose={() => setReportOpen(false)} />
+        )}
+      </OverlayPresence>
 
       <ConfirmDialog
         open={logoutAsk}

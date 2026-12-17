@@ -68,6 +68,12 @@ import {
 import { getMatchDiaryErrorMessage } from "../../services/matches.api"
 import { SELF_RATING_MAX, type MatchEntry } from "../../types"
 import styles from "./MatchDetailModal.module.css"
+import {
+    BackdropTransition,
+    OverlayPresence,
+    SheetTransition,
+    useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 export type MatchDetailModalProps = {
     entry: MatchEntry
@@ -118,6 +124,8 @@ export default function MatchDetailModal({
 
     // A back press while the delete runs is refused: it closes on the answer.
     const { guard, close } = useGuardedBack(onClose, () => deleting)
+    // True while the close animation plays: Esc must not ask to close again.
+    const exiting = useOverlayExiting()
 
     /** Focus in on open, and back to whatever opened it on close. */
     useEffect(() => {
@@ -131,7 +139,7 @@ export default function MatchDetailModal({
             if (event.key !== "Escape") return
             // Each of these answers its own Esc. Answering here too would close
             // this modal out from under it.
-            if (covered || confirmingDelete || viewingPhoto) return
+            if (covered || confirmingDelete || viewingPhoto || exiting) return
             event.stopPropagation()
             if (!deleting) close()
         }
@@ -168,14 +176,15 @@ export default function MatchDetailModal({
             {guard}
 
             <Portal>
-                <div
+                <BackdropTransition
                     className={styles.backdrop}
                     onClick={(event) => {
                         if (event.target !== event.currentTarget) return
                         if (!deleting) close()
                     }}
                 >
-                    <div
+                    <SheetTransition
+                        modalFrom={768}
                         ref={dialogRef}
                         tabIndex={-1}
                         className={styles.modal}
@@ -402,8 +411,8 @@ export default function MatchDetailModal({
                                 )}
                             </button>
                         </div>
-                    </div>
-                </div>
+                    </SheetTransition>
+                </BackdropTransition>
 
                 <ConfirmDialog
                     open={confirmingDelete}
@@ -419,13 +428,15 @@ export default function MatchDetailModal({
                     onCancel={() => setConfirmingDelete(false)}
                 />
 
-                {viewingPhoto && (
-                    <MediaLightbox
-                        media={[{ media_type: "image", file_url: entry.photo_url }]}
-                        label="Match photo"
-                        onClose={() => setViewingPhoto(false)}
-                    />
-                )}
+                <OverlayPresence>
+                    {viewingPhoto && (
+                        <MediaLightbox
+                            media={[{ media_type: "image", file_url: entry.photo_url }]}
+                            label="Match photo"
+                            onClose={() => setViewingPhoto(false)}
+                        />
+                    )}
+                </OverlayPresence>
             </Portal>
         </>
     )

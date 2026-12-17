@@ -20,6 +20,7 @@ import { Icon } from "@iconify/react"
 
 import { BackHeader } from "@/shared/components/ui"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 
 import { billingErrorSentence, billingHref, formatDay } from "../../../billing"
@@ -204,9 +205,11 @@ function WalletBody({
 
       <HistorySection account={account} />
 
-      {failure !== null && (
-        <PaymentFailedSheet reason={failure} onClose={() => setFailure(null)} />
-      )}
+      <OverlayPresence>
+        {failure !== null && (
+          <PaymentFailedSheet reason={failure} onClose={() => setFailure(null)} />
+        )}
+      </OverlayPresence>
     </div>
   )
 }

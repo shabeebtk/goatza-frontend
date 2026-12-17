@@ -20,7 +20,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
 import Select, { type SelectOption } from "./Select"
 
@@ -108,7 +108,7 @@ describe("Select", () => {
     expect(screen.getByRole("option", { name: /Goalkeeper/ })).toBeTruthy()
   })
 
-  it("hands back the plain value of the option clicked, and closes", () => {
+  it("hands back the plain value of the option clicked, and closes", async () => {
     const { onChange } = renderSelect()
     fireEvent.click(trigger())
 
@@ -116,7 +116,9 @@ describe("Select", () => {
 
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(onChange).toHaveBeenCalledWith("st")
-    expect(screen.queryByRole("listbox")).toBeNull()
+    // Shut at once; the list itself fades out before it leaves the DOM.
+    expect(trigger().getAttribute("aria-expanded")).toBe("false")
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull())
   })
 
   it("selects with the arrow keys and Enter", () => {
@@ -132,14 +134,15 @@ describe("Select", () => {
     expect(onChange).toHaveBeenCalledWith("cb")
   })
 
-  it("closes on Esc without choosing anything", () => {
+  it("closes on Esc without choosing anything", async () => {
     const { onChange } = renderSelect({ searchable: false })
     fireEvent.click(trigger())
     expect(screen.getByRole("listbox")).toBeTruthy()
 
     fireEvent.keyDown(trigger(), { key: "Escape" })
 
-    expect(screen.queryByRole("listbox")).toBeNull()
+    expect(trigger().getAttribute("aria-expanded")).toBe("false")
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull())
     expect(onChange).not.toHaveBeenCalled()
   })
 

@@ -7,6 +7,7 @@ import { Icon } from "@iconify/react"
 import { getCroppedBlob, type PixelCrop } from "@/features/profile/utils/getCroppedBlob"
 import styles from "./PostImageCropper.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import { FadeTransition } from "@/shared/components/ui/Overlay"
 
 export type CropState = { x: number; y: number }
 
@@ -55,7 +56,8 @@ export default function PostImageCropper({
   }
 
   return createPortal(
-    <div className={styles.backdrop} role="dialog" aria-modal="true" aria-label="Adjust photo">
+    // Full screen: a plain fade (the callers mount this in an OverlayPresence).
+    <FadeTransition rise={false} className={styles.backdrop} role="dialog" aria-modal="true" aria-label="Adjust photo">
       <div className={styles.header}>
         <button className={styles.headerBtn} onClick={onCancel} disabled={busy} type="button" aria-label="Cancel">
           <Icon icon="mdi:close" width={22} height={22} />
@@ -104,7 +106,7 @@ export default function PostImageCropper({
         />
         <Icon icon="mdi:magnify-plus-outline" width={18} height={18} />
       </div>
-    </div>,
+    </FadeTransition>,
     document.body
   )
 }

@@ -18,6 +18,11 @@ import Select from "@/shared/components/ui/Select/Select"
 import shared from "../CreatePostModal/CreatePostModal.module.css"
 import styles from "./EditPostModal.module.css"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  OverlayPresence,
+  SheetTransition,
+} from "@/shared/components/ui/Overlay"
 import { useSuspendPlayback } from "@/shared/media/playback"
 import { settleViewport } from "@/shared/utils/settleViewport"
 
@@ -259,15 +264,17 @@ export default function EditPostModal({ post, onClose }: EditPostModalProps) {
   const contentLen  = content.length
   const charWarning = contentLen > 2800
 
+  // The callers mount this inside an OverlayPresence: it stays mounted (scroll
+  // lock, playback suspension) until it has slid away.
   return createPortal(
-    <div
+    <BackdropTransition
       className={shared.backdrop}
       onClick={(e) => { if (e.target === e.currentTarget) requestClose() }}
       role="dialog"
       aria-modal="true"
       aria-label="Edit post"
     >
-      <div className={shared.modal}>
+      <SheetTransition modalFrom={640} className={shared.modal}>
 
         {/* ── Header ── */}
         <div className={shared.header}>
@@ -375,15 +382,17 @@ export default function EditPostModal({ post, onClose }: EditPostModalProps) {
           {/* Location — full-screen search, portalled above this modal.
               Opening it with a value set is the edit case: the screen shows
               the current pick with its own Remove. */}
-          {locationOpen && (
-            <PostLocationPicker
-              value={locationEdit.kind === "set" ? locationEdit.place : null}
-              onChange={handleLocationChange}
-              onClose={() => setLocationOpen(false)}
-              disabled={saving}
-              bias={placeBias}
-            />
-          )}
+          <OverlayPresence>
+            {locationOpen && (
+              <PostLocationPicker
+                value={locationEdit.kind === "set" ? locationEdit.place : null}
+                onChange={handleLocationChange}
+                onClose={() => setLocationOpen(false)}
+                disabled={saving}
+                bias={placeBias}
+              />
+            )}
+          </OverlayPresence>
 
           {/* Media preview — read-only (media can't be edited) */}
           {hasMedia && (
@@ -419,8 +428,8 @@ export default function EditPostModal({ post, onClose }: EditPostModalProps) {
           </div>
         </div>
 
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body
   )
 }

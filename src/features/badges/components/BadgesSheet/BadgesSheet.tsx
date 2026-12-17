@@ -5,6 +5,7 @@ import { Icon } from "@iconify/react"
 import { useRouter } from "next/navigation"
 
 import Portal from "@/shared/components/ui/Portal/Portal"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import { navigateAwayFromOverlays } from "@/shared/hooks/useBackToClose"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { useGuardedBack } from "@/shared/hooks/useGuardedBack"
@@ -20,6 +21,10 @@ import styles from "./BadgesSheet.module.css"
  * entry so the phone's back closes it. Mounts only while open. `children`
  * gets `close` (consumes the entry) and `navigateAway` (leaves for another
  * page without leaving an overlay entry behind).
+ *
+ * It opens and closes through the shared overlay transitions, so whatever
+ * mounts it must sit inside an OverlayPresence (wrap the `{open && …}` at the
+ * call site): the sheet then stays mounted while it slides away.
  */
 export default function BadgesSheet({
     title,
@@ -38,13 +43,19 @@ export default function BadgesSheet({
     return (
         <Portal>
             {guard}
-            <div
+            <BackdropTransition
                 className={styles.backdrop}
                 onClick={(event) => {
                     if (event.target === event.currentTarget) close()
                 }}
             >
-                <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={title}>
+                <SheetTransition
+                    modalFrom={768}
+                    className={styles.sheet}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={title}
+                >
                     <div className={styles.handle} aria-hidden="true" />
                     <div className={styles.header}>
                         <h2 className={styles.title}>{title}</h2>
@@ -53,8 +64,8 @@ export default function BadgesSheet({
                         </button>
                     </div>
                     <div className={styles.body}>{children(close, navigateAway)}</div>
-                </div>
-            </div>
+                </SheetTransition>
+            </BackdropTransition>
         </Portal>
     )
 }

@@ -19,6 +19,7 @@ import { Icon } from "@iconify/react"
 
 import BlockConfirmSheet from "../BlockConfirmSheet/BlockConfirmSheet"
 import { useCloseOnScroll } from "@/shared/hooks/useCloseOnScroll"
+import { FadeTransition, OverlayPresence } from "@/shared/components/ui/Overlay"
 import type { BlockTargetType } from "../../services/moderation.api"
 import styles from "./BlockMenuButton.module.css"
 
@@ -70,18 +71,21 @@ export default function BlockMenuButton({
         <Icon icon="mdi:dots-vertical" width={20} height={20} />
       </button>
 
+      {/* Click-outside catcher as a sibling, not a document listener, so a
+          tap on the trigger toggles instead of closing-then-reopening —
+          same approach as ProfileShareMenu. Outside the presence: it goes the
+          moment the menu closes, so it never swallows a tap during the fade. */}
       {open && (
-        <>
-          {/* Click-outside catcher as a sibling, not a document listener, so a
-              tap on the trigger toggles instead of closing-then-reopening —
-              same approach as ProfileShareMenu. */}
-          <span
-            className={styles.scrim}
-            onClick={() => setOpen(false)}
-            aria-hidden="true"
-          />
+        <span
+          className={styles.scrim}
+          onClick={() => setOpen(false)}
+          aria-hidden="true"
+        />
+      )}
 
-          <div className={styles.menu} role="menu">
+      <OverlayPresence>
+        {open && (
+          <FadeTransition className={styles.menu} role="menu">
             <button
               type="button"
               role="menuitem"
@@ -94,19 +98,21 @@ export default function BlockMenuButton({
               <Icon icon="mdi:account-cancel-outline" width={17} height={17} />
               Block @{username}
             </button>
-          </div>
-        </>
-      )}
+          </FadeTransition>
+        )}
+      </OverlayPresence>
 
-      {sheetOpen && (
-        <BlockConfirmSheet
-          targetType={targetType}
-          targetId={targetId}
-          username={username}
-          name={name}
-          onClose={() => setSheetOpen(false)}
-        />
-      )}
+      <OverlayPresence>
+        {sheetOpen && (
+          <BlockConfirmSheet
+            targetType={targetType}
+            targetId={targetId}
+            username={username}
+            name={name}
+            onClose={() => setSheetOpen(false)}
+          />
+        )}
+      </OverlayPresence>
     </span>
   )
 }

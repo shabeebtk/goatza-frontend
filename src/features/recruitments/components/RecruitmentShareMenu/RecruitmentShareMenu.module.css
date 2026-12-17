@@ -32,8 +32,8 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg, 0 8px 32px rgba(0, 0, 0, 0.28));
-
-  animation: shareMenuIn var(--duration-fast) var(--ease-out);
+  /* Opens and closes through motion (shared/components/ui/Overlay), which
+     owns this element's transform. */
 }
 
 /* The sticky action bar sits on the bottom edge of the viewport, so its menu
@@ -75,22 +75,4 @@
 .item:focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: -2px;
-}
-
-@keyframes shareMenuIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .menu {
-    animation: none;
-  }
 }

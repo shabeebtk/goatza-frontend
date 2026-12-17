@@ -100,18 +100,8 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   outline: none;
-  animation: roleDropdownIn 0.16s var(--ease-out) both;
-}
-
-@keyframes roleDropdownIn {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  /* Opens and closes through motion (shared/components/ui/Overlay), which
+     owns its opacity and transform. */
 }
 
 /* ── Option (icon + label + description) ── */

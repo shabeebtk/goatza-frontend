@@ -32,6 +32,7 @@ import {
   readDismissals,
   writeDismissal,
 } from "../../feedbackDismissal"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import StarRating from "../StarRating/StarRating"
 import TrialFeedbackSheet from "./TrialFeedbackSheet"
 import type { TrialSelfReport, TrialFeedbackEligibility } from "../../services/recruitments.api"
@@ -114,20 +115,22 @@ export default function TrialFeedbackPrompt({
           </button>
         </div>
 
-        {sheetOpen && (
-          <TrialFeedbackSheet
-            applicationId={applicationId}
-            recruitmentId={recruitmentId}
-            orgName={orgName}
-            // Prefilled, and the sheet skips step 1 from these: somebody
-            // correcting "waiting" to "selected" must not be asked again
-            // whether they went.
-            initialOutcome={outcome}
-            initialRating={rating}
-            initialFeedback={application.trial_feedback ?? ""}
-            onClose={() => setSheetOpen(false)}
-          />
-        )}
+        <OverlayPresence>
+          {sheetOpen && (
+            <TrialFeedbackSheet
+              applicationId={applicationId}
+              recruitmentId={recruitmentId}
+              orgName={orgName}
+              // Prefilled, and the sheet skips step 1 from these: somebody
+              // correcting "waiting" to "selected" must not be asked again
+              // whether they went.
+              initialOutcome={outcome}
+              initialRating={rating}
+              initialFeedback={application.trial_feedback ?? ""}
+              onClose={() => setSheetOpen(false)}
+            />
+          )}
+        </OverlayPresence>
       </>
     )
   }
@@ -174,14 +177,16 @@ export default function TrialFeedbackPrompt({
         </button>
       </div>
 
-      {sheetOpen && (
-        <TrialFeedbackSheet
-          applicationId={applicationId}
-          recruitmentId={recruitmentId}
-          orgName={orgName}
-          onClose={() => setSheetOpen(false)}
-        />
-      )}
+      <OverlayPresence>
+        {sheetOpen && (
+          <TrialFeedbackSheet
+            applicationId={applicationId}
+            recruitmentId={recruitmentId}
+            orgName={orgName}
+            onClose={() => setSheetOpen(false)}
+          />
+        )}
+      </OverlayPresence>
     </>
   )
 }

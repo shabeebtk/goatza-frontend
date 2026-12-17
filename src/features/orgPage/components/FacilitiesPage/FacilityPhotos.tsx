@@ -5,6 +5,7 @@ import { Icon } from "@iconify/react"
 
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import {
   MAX_FACILITY_PHOTOS,
   useAddFacilityPhoto,
@@ -97,35 +98,37 @@ export default function FacilityPhotos({ orgId, branch }: { orgId: string; branc
 
       {picker.element}
 
-      {menuFor && (
-        <ActionsSheet
-          title={`Photo ${menuFor.index + 1}`}
-          onClose={() => setMenuFor(null)}
-          actions={[
-            {
-              id: "earlier",
-              label: "Move earlier",
-              icon: "mdi:arrow-left",
-              disabled: menuFor.index === 0,
-              onSelect: () => move(menuFor.photo, -1),
-            },
-            {
-              id: "later",
-              label: "Move later",
-              icon: "mdi:arrow-right",
-              disabled: menuFor.index === photos.length - 1,
-              onSelect: () => move(menuFor.photo, 1),
-            },
-            {
-              id: "delete",
-              label: "Delete photo",
-              icon: "mdi:trash-can-outline",
-              tone: "danger",
-              onSelect: () => setDeleting(menuFor.photo),
-            },
-          ]}
-        />
-      )}
+      <OverlayPresence>
+        {menuFor && (
+          <ActionsSheet
+            title={`Photo ${menuFor.index + 1}`}
+            onClose={() => setMenuFor(null)}
+            actions={[
+              {
+                id: "earlier",
+                label: "Move earlier",
+                icon: "mdi:arrow-left",
+                disabled: menuFor.index === 0,
+                onSelect: () => move(menuFor.photo, -1),
+              },
+              {
+                id: "later",
+                label: "Move later",
+                icon: "mdi:arrow-right",
+                disabled: menuFor.index === photos.length - 1,
+                onSelect: () => move(menuFor.photo, 1),
+              },
+              {
+                id: "delete",
+                label: "Delete photo",
+                icon: "mdi:trash-can-outline",
+                tone: "danger",
+                onSelect: () => setDeleting(menuFor.photo),
+              },
+            ]}
+          />
+        )}
+      </OverlayPresence>
 
       <ConfirmDialog
         open={deleting !== null}

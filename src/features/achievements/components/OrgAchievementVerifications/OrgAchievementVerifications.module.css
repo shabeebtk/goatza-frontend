@@ -562,7 +562,7 @@
   background: rgba(0, 0, 0, 0.85);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  animation: fadeInUp 0.18s var(--ease-out) both;
+  /* Fades in and out through motion (shared/components/ui/Overlay). */
 }
 
 .lightboxImage {

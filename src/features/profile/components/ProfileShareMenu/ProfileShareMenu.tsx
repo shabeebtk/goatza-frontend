@@ -34,6 +34,7 @@ import { Icon } from "@iconify/react"
 
 import Button from "@/shared/components/ui/Button/Button"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
+import { FadeTransition, OverlayPresence } from "@/shared/components/ui/Overlay"
 import CVQrSheet from "@/features/cv/components/CVQrSheet/CVQrSheet"
 import { useCVSettings } from "@/features/cv/hooks/useCVSettings"
 import { cvUrl } from "@/features/cv/services/cv.api"
@@ -221,18 +222,21 @@ export default function ProfileShareMenu({
           <Icon icon="mdi:dots-horizontal" width={18} height={18} />
         </Button>
 
+        {/* Click-outside catcher. A plain sibling rather than a document
+            listener, so a tap on the trigger itself toggles instead of
+            closing-then-reopening. Outside the presence: it goes the moment
+            the menu closes, so the page takes taps again while the menu fades. */}
         {menuOpen && (
-          <>
-            {/* Click-outside catcher. A plain sibling rather than a document
-                listener, so a tap on the trigger itself toggles instead of
-                closing-then-reopening. */}
-            <span
-              className={styles.scrim}
-              onClick={() => setMenuOpen(false)}
-              aria-hidden="true"
-            />
+          <span
+            className={styles.scrim}
+            onClick={() => setMenuOpen(false)}
+            aria-hidden="true"
+          />
+        )}
 
-            <div className={styles.menu} role="menu">
+        <OverlayPresence>
+          {menuOpen && (
+            <FadeTransition className={styles.menu} role="menu">
               {hasCard && (
                 <button
                   type="button"
@@ -328,36 +332,40 @@ export default function ProfileShareMenu({
                   Block @{username}
                 </button>
               )}
-            </div>
-          </>
-        )}
+            </FadeTransition>
+          )}
+        </OverlayPresence>
       </span>
 
-      {reportSheetOpen && targetId && (
-        <ReportSheet
-          targetType={reportTargetType}
-          targetId={targetId}
-          username={username}
-          // For a profile the reported thing IS the account, so the block
-          // shortcut points at the same identity. Hidden once already blocked.
-          blockTarget={
-            isBlockedByMe
-              ? undefined
-              : { type: reportTargetType, id: targetId, username, name }
-          }
-          onClose={() => setReportSheetOpen(false)}
-        />
-      )}
+      <OverlayPresence>
+        {reportSheetOpen && targetId && (
+          <ReportSheet
+            targetType={reportTargetType}
+            targetId={targetId}
+            username={username}
+            // For a profile the reported thing IS the account, so the block
+            // shortcut points at the same identity. Hidden once already blocked.
+            blockTarget={
+              isBlockedByMe
+                ? undefined
+                : { type: reportTargetType, id: targetId, username, name }
+            }
+            onClose={() => setReportSheetOpen(false)}
+          />
+        )}
+      </OverlayPresence>
 
-      {blockSheetOpen && targetId && (
-        <BlockConfirmSheet
-          targetType={target.type === "organization" ? "organization" : "user"}
-          targetId={targetId}
-          username={username}
-          name={name}
-          onClose={() => setBlockSheetOpen(false)}
-        />
-      )}
+      <OverlayPresence>
+        {blockSheetOpen && targetId && (
+          <BlockConfirmSheet
+            targetType={target.type === "organization" ? "organization" : "user"}
+            targetId={targetId}
+            username={username}
+            name={name}
+            onClose={() => setBlockSheetOpen(false)}
+          />
+        )}
+      </OverlayPresence>
 
       {hasCard && (
         <ShareCardSheet

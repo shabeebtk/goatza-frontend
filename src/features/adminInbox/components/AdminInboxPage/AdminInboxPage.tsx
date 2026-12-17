@@ -30,6 +30,7 @@ import { INBOX_STATUS_LABELS, INBOX_STATUSES, isVideoItem, type InboxItem, type 
 import InboxCard, { InboxCardSkeleton } from "../InboxCard/InboxCard"
 import UploadList from "../UploadList/UploadList"
 import styles from "./AdminInboxPage.module.css"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 export const INBOX_TITLE = "Media inbox"
 export const INBOX_SUBLINE = "Photos and videos for Claude to use. Unused items are removed after 7 days."
@@ -194,14 +195,16 @@ export default function AdminInboxPage() {
                 </ul>
             )}
 
-            {viewerIndex !== null && media.length > 0 && (
-                <MediaLightbox
-                    media={media}
-                    startIndex={Math.min(viewerIndex, media.length - 1)}
-                    onClose={() => setViewerIndex(null)}
-                    label="Inbox media"
-                />
-            )}
+            <OverlayPresence>
+                {viewerIndex !== null && media.length > 0 && (
+                    <MediaLightbox
+                        media={media}
+                        startIndex={Math.min(viewerIndex, media.length - 1)}
+                        onClose={() => setViewerIndex(null)}
+                        label="Inbox media"
+                    />
+                )}
+            </OverlayPresence>
 
             <ConfirmDialog
                 open={deleting !== null}

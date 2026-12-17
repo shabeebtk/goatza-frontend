@@ -15,6 +15,7 @@
 import { useState } from "react"
 
 import { BackHeader } from "@/shared/components/ui"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useOrgDetail } from "@/features/organization/hooks/useOrganizations"
 import { ORG_PERMISSIONS, hasOrgPermission } from "@/shared/permissions/orgPermissions"
 import { profileUrl } from "@/shared/services/profileUrl"
@@ -102,9 +103,11 @@ export default function OrgSettingsPage({ orgId }: { orgId: string }) {
 
       {/* No `onReportAbuse` — same as the personal menu: there is no target
           here that a moderation report could be about. */}
-      {reportOpen && (
-        <ProblemReportSheet onClose={() => setReportOpen(false)} />
-      )}
+      <OverlayPresence>
+        {reportOpen && (
+          <ProblemReportSheet onClose={() => setReportOpen(false)} />
+        )}
+      </OverlayPresence>
     </div>
   )
 }

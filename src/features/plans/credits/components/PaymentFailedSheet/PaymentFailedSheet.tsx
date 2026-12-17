@@ -5,13 +5,15 @@
  * monthly credits): BillingResult's failed state, in a sheet, so the wallet
  * stays underneath. Bottom sheet on a phone, dialog from 768px; the one scroll
  * lock, one history entry (back closes it), focus kept inside and given back,
- * Escape closes. Mounted only while open.
+ * Escape closes. Mounted only while open, inside the wallet's OverlayPresence,
+ * so it slides away before the lock and the history entry are released.
  */
 
 import { useEffect, useRef } from "react"
 import Link from "next/link"
 
 import { useFocusTrap } from "@/features/onboarding/hooks/useFocusTrap"
+import { BackdropTransition, SheetTransition } from "@/shared/components/ui/Overlay"
 import Portal from "@/shared/components/ui/Portal/Portal"
 import { useBackToClose } from "@/shared/hooks/useBackToClose"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
@@ -47,13 +49,14 @@ export default function PaymentFailedSheet({
 
   return (
     <Portal>
-      <div
+      <BackdropTransition
         className={styles.backdrop}
         onClick={(event) => {
           if (event.target === event.currentTarget) requestClose()
         }}
       >
-        <div
+        <SheetTransition
+          modalFrom={768}
           ref={sheetRef}
           className={styles.sheet}
           role="dialog"
@@ -80,8 +83,8 @@ export default function PaymentFailedSheet({
               }
             />
           </div>
-        </div>
-      </div>
+        </SheetTransition>
+      </BackdropTransition>
     </Portal>
   )
 }

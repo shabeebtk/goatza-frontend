@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Icon } from "@iconify/react"
@@ -8,11 +8,16 @@ import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import styles from "./AppNav.module.css"
 import { LOGO_URL } from "@/constants"
 import CreatePostModal from "@/features/posts/components/CreatePostModal/CreatePostModal"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { usePostComposerStore } from "@/features/posts/store/postComposer.store"
 import { useAuthStore } from "@/store/auth.store"
 import { LOGOUT_CONFIRM, useLogout } from "@/features/auth/hooks/useLogout"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import AccountSwitcher from "@/shared/components/layout/AccountSwitcher/AccountSwitcher"
+import {
+  isDesktopNavWidth,
+  useAccountSwitcherRequest,
+} from "@/shared/components/layout/AccountSwitcher/accountSwitcherRequest"
 import { useUnreadCount } from "@/features/Notifications/hooks/useNotificationQueries"
 import { unreadByAccount } from "@/features/Notifications/otherAccounts"
 import { useConversationsUnreadSummary } from "@/features/messages/hooks/useConversationQueries"
@@ -220,6 +225,13 @@ export default function AppNav() {
     window.addEventListener("resize", onResize)
     return () => window.removeEventListener("resize", onResize)
   }, [])
+
+  // A page asked for the switcher (the notifications' "+N"). On a desktop it
+  // is this dropdown; on a phone MobileNavSheet answers the same request.
+  const openDropdownOnRequest = useCallback(() => {
+    if (isDesktopNavWidth()) setDropdownOpen(true)
+  }, [])
+  useAccountSwitcherRequest(openDropdownOnRequest)
 
   const handleLogout = useLogout()
   /**
@@ -575,21 +587,25 @@ export default function AppNav() {
         onCancel={() => setLogoutAsk(false)}
       />
 
-      {(postModalOpen || editDraft) && postingProfile.username && (
-        <CreatePostModal
-          // A draft to edit starts a fresh composer, seeded with it.
-          key={editDraft ? "edit" : "new"}
-          username={postingProfile.username}
-          userAvatarUrl={postingProfile.avatarUrl || undefined}
-          userInitials={postingProfile.initials}
-          displayName={postingProfile.displayName}
-          initialDraft={editDraft ?? undefined}
-          onClose={() => {
-            setPostModalOpen(false)
-            clearEditDraft()
-          }}
-        />
-      )}
+      {/* The composer slides away before it unmounts; Post opens the upload
+          screen underneath it in the same tick. */}
+      <OverlayPresence>
+        {(postModalOpen || editDraft) && postingProfile.username && (
+          <CreatePostModal
+            // A draft to edit starts a fresh composer, seeded with it.
+            key={editDraft ? "edit" : "new"}
+            username={postingProfile.username}
+            userAvatarUrl={postingProfile.avatarUrl || undefined}
+            userInitials={postingProfile.initials}
+            displayName={postingProfile.displayName}
+            initialDraft={editDraft ?? undefined}
+            onClose={() => {
+              setPostModalOpen(false)
+              clearEditDraft()
+            }}
+          />
+        )}
+      </OverlayPresence>
     </>
   )
 }

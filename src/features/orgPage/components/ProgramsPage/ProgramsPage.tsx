@@ -9,6 +9,7 @@ import Button from "@/shared/components/ui/Button/Button"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { ORG_PERMISSIONS } from "@/shared/permissions/orgPermissions"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { MAX_PROGRAMS, useDeleteProgram, usePrograms, useReorderPrograms } from "../../hooks/usePrograms"
 import { moveId } from "../../hooks/reorder"
 import { pageErrorSentence } from "../../pageErrors"
@@ -149,21 +150,23 @@ function ProgramsList({ orgId }: { orgId: string }) {
         </ul>
       )}
 
-      {menuFor && (
-        <ActionsSheet
-          title={menuFor.name}
-          onClose={() => setMenuFor(null)}
-          actions={[
-            {
-              id: "delete",
-              label: "Delete program",
-              icon: "mdi:trash-can-outline",
-              tone: "danger",
-              onSelect: () => setDeleting(menuFor),
-            },
-          ]}
-        />
-      )}
+      <OverlayPresence>
+        {menuFor && (
+          <ActionsSheet
+            title={menuFor.name}
+            onClose={() => setMenuFor(null)}
+            actions={[
+              {
+                id: "delete",
+                label: "Delete program",
+                icon: "mdi:trash-can-outline",
+                tone: "danger",
+                onSelect: () => setDeleting(menuFor),
+              },
+            ]}
+          />
+        )}
+      </OverlayPresence>
 
       <ConfirmDialog
         open={deleting !== null}

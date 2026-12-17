@@ -5,15 +5,9 @@
    panel actions in ViewerActions; the phone caption in ViewerCaption.
    ============================================================ */
 
-@keyframes viewerIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-@keyframes modalIn {
-  from { opacity: 0; transform: scale(0.98); }
-  to   { opacity: 1; transform: scale(1); }
-}
+/* Open and close are motion's (shared/components/ui/Overlay): .root fades,
+   the desktop .modal scales with it. No keyframes, and no transform on
+   either. */
 
 /* ── Root ────────────────────────────────────────────────────── */
 
@@ -23,7 +17,6 @@
   /* Above the nav, below every sheet / modal it opens — see globals.css. */
   z-index: var(--z-post-viewer);
   outline: none;
-  animation: viewerIn 0.2s var(--ease-out) both;
 }
 
 .rootPhone {
@@ -49,7 +42,6 @@
 .rootLeaving {
   visibility: hidden;
   pointer-events: none;
-  animation: none;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -252,7 +244,6 @@
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-lg);
-  animation: modalIn 0.22s var(--ease-out) both;
 }
 
 /* Left: media on black. */

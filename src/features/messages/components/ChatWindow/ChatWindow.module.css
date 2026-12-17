@@ -4,11 +4,6 @@
    Mobile: full-screen, no app nav visible
    ============================================================ */
 
-@keyframes shimmer {
-  0%   { background-position: -600px 0; }
-  100% { background-position:  600px 0; }
-}
-
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
@@ -180,31 +175,6 @@
   align-items: center;
   gap: var(--space-3);
   flex: 1;
-}
-
-.headerSkeletonAvatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: linear-gradient(90deg,
-    var(--color-surface-raised) 25%,
-    var(--color-border) 50%,
-    var(--color-surface-raised) 75%);
-  background-size: 600px 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
-}
-
-.headerSkeletonText {
-  height: 14px;
-  width: 140px;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(90deg,
-    var(--color-surface-raised) 25%,
-    var(--color-border) 50%,
-    var(--color-surface-raised) 75%);
-  background-size: 600px 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
 }
 
 /* ── Connection pill ─────────────────────────────────────────── */
@@ -390,7 +360,11 @@
   white-space: nowrap;
 }
 
-/* ── Message skeleton ────────────────────────────────────────── */
+/* ── Message skeleton ────────────────────────────────────────
+   Shaped like .bubble: one- and two-line heights, 18px corners with the tail
+   corner tucked in, yours in the brand tint on the right. The block and its
+   sweep are shared/components/ui/Skeleton; the wrap's class is here only to
+   out-rank its default radius. */
 
 .skeletonWrap {
   display: flex;
@@ -400,20 +374,16 @@
   flex: 1;
 }
 
-.skeletonBubble {
-  height: 40px;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(90deg,
-    var(--color-surface-raised) 25%,
-    var(--color-border) 50%,
-    var(--color-surface-raised) 75%);
-  background-size: 600px 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
-  max-width: 72%;
+.skeletonWrap .skeletonBubble {
+  height: 38px;
+  max-width: min(72%, 480px);
+  border-radius: 18px;
 }
 
-.skeletonLeft  { align-self: flex-start; border-bottom-left-radius: var(--radius-sm); }
-.skeletonRight { align-self: flex-end;   border-bottom-right-radius: var(--radius-sm); }
+.skeletonWrap .skeletonTwoLines { height: 58px; }
+
+.skeletonWrap .skeletonLeft  { align-self: flex-start; border-bottom-left-radius: 5px; }
+.skeletonWrap .skeletonRight { align-self: flex-end;   border-bottom-right-radius: 5px; }
 
 /* ── Bubble rows ─────────────────────────────────────────────── */
 
@@ -695,6 +665,16 @@
   background: var(--color-brand-subtle);
   color: var(--color-brand);
 }
+
+/* Locked while the thread loads (see ChatWindow): visible, plainly not yet. */
+.attachBtn:disabled {
+  background: transparent;
+  color: var(--color-text-muted);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.input:disabled { cursor: not-allowed; }
 
 .inputRow {
   display: flex;

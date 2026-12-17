@@ -11,6 +11,7 @@ import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { checkRawImageSize, isImageFile } from "@/shared/constants/media"
 import { ensureDecodableImage } from "@/shared/services/imageVariants"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import { useOrgName } from "../../hooks/useSquadPermissions"
 import { useSquadInviteShare } from "../../hooks/useSquadInviteShare"
 import {
@@ -304,17 +305,19 @@ function PhotoField({ orgId, squad }: { orgId: string; squad: SquadDetail }) {
         data-testid="squad-photo-input"
       />
 
-      {cropFile && (
-        <OrgPhotoCropSheet
-          type="cover"
-          file={cropFile}
-          aspect={SQUAD_PHOTO_ASPECT}
-          title="Crop squad photo"
-          confirmLabel="Use photo"
-          onCancel={() => setCropFile(null)}
-          onDone={onCropped}
-        />
-      )}
+      <OverlayPresence>
+        {cropFile && (
+          <OrgPhotoCropSheet
+            type="cover"
+            file={cropFile}
+            aspect={SQUAD_PHOTO_ASPECT}
+            title="Crop squad photo"
+            confirmLabel="Use photo"
+            onCancel={() => setCropFile(null)}
+            onDone={onCropped}
+          />
+        )}
+      </OverlayPresence>
 
       <ConfirmDialog
         open={askingRemove}

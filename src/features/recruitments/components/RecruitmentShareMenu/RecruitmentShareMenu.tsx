@@ -37,6 +37,7 @@ import { recruitmentUrl } from "@/shared/services/recruitmentUrl"
 import { waLink } from "../../whatsapp/waLink"
 import { recruitmentShareMessage } from "../../whatsapp/whatsappTemplates"
 import { useCloseOnScroll } from "@/shared/hooks/useCloseOnScroll"
+import { FadeTransition, OverlayPresence } from "@/shared/components/ui/Overlay"
 import styles from "./RecruitmentShareMenu.module.css"
 
 interface RecruitmentShareMenuProps {
@@ -113,18 +114,21 @@ export default function RecruitmentShareMenu({
         {variant === "text" && "Share"}
       </button>
 
+      {/* Click-outside catcher. A plain sibling rather than a document
+          listener, so a tap on the trigger itself toggles instead of
+          closing-then-reopening. Outside the presence: it goes the moment the
+          menu closes, so it never eats a tap while the menu fades out. */}
       {open && (
-        <>
-          {/* Click-outside catcher. A plain sibling rather than a document
-              listener, so a tap on the trigger itself toggles instead of
-              closing-then-reopening. */}
-          <span
-            className={styles.scrim}
-            onClick={() => setOpen(false)}
-            aria-hidden="true"
-          />
+        <span
+          className={styles.scrim}
+          onClick={() => setOpen(false)}
+          aria-hidden="true"
+        />
+      )}
 
-          <div
+      <OverlayPresence>
+        {open && (
+          <FadeTransition
             className={`${styles.menu} ${placement === "up" ? styles.menuUp : ""}`}
             role="menu"
           >
@@ -192,9 +196,9 @@ export default function RecruitmentShareMenu({
                 Share via…
               </button>
             )}
-          </div>
-        </>
-      )}
+          </FadeTransition>
+        )}
+      </OverlayPresence>
     </span>
   )
 }

@@ -45,7 +45,14 @@ import {
   defaultSlotKeys,
 } from "@/features/profile/utils/shareCard/slots"
 import styles from "./ShareCardSheet.module.css"
+import CardLoader from "@/shared/components/ui/CardLoader/CardLoader"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
+import {
+  BackdropTransition,
+  OverlayPresence,
+  SheetTransition,
+  useOverlayExiting,
+} from "@/shared/components/ui/Overlay"
 
 /** Long enough that dragging through the checkboxes does not fire a render per
  *  tap, short enough that the preview feels attached to the choice. */
@@ -98,7 +105,8 @@ function ShareCardSheetInner({
 
   const [selected, setSelected] = useState<string[] | null>(null)
   const [qrOn, setQrOn] = useState(true)
-  const [previewLoaded, setPreviewLoaded] = useState(false)
+  // The card URL whose <img> has painted. Ready means it is the current one.
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
   const [busy, setBusy] = useState<"share" | "download" | null>(null)
 
   const canShareFiles = useSyncExternalStore(
@@ -153,10 +161,9 @@ function ShareCardSheetInner({
     })
   }, [bundle, username, debouncedSlots, qrOn])
 
-  // A new URL means a new image; show the skeleton until it paints.
-  useEffect(() => {
-    setPreviewLoaded(false)
-  }, [previewUrl])
+  // A new URL means a new image: CardLoader shows its sketch until it paints,
+  // and Share / Download wait for the same moment.
+  const ready = previewUrl !== null && loadedUrl === previewUrl
 
   const toggle = useCallback(
     (key: string) => {
@@ -261,6 +268,8 @@ function ShareCardSheetInner({
   // ── Modal mechanics (mirrors ShareSheet) ───────────────────
 
   useBodyScrollLock()
+  // True while the close animation plays: Esc must not call onClose twice.
+  const exiting = useOverlayExiting()
 
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null
@@ -270,24 +279,25 @@ function ShareCardSheetInner({
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
+      if (e.key === "Escape" && !exiting) onClose()
     }
     document.addEventListener("keydown", handler)
     return () => document.removeEventListener("keydown", handler)
-  }, [onClose])
+  }, [onClose, exiting])
 
   // ── Render ─────────────────────────────────────────────────
 
   const unavailable = isError || (!isPending && !bundle)
 
   return createPortal(
-    <div
+    <BackdropTransition
       className={styles.backdrop}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div
+      <SheetTransition
+        modalFrom={640}
         ref={sheetRef}
         className={styles.sheet}
         role="dialog"
@@ -326,21 +336,17 @@ function ShareCardSheetInner({
             <>
               {/* ── Live preview ── */}
               <div className={styles.previewWrap}>
-                {!previewLoaded && <div className={styles.previewSkeleton} aria-hidden="true" />}
-                {previewUrl && (
-                  /* eslint-disable-next-line @next/next/no-img-element --
-                     the card is a generated PNG at a fixed size from our own
-                     route; next/image would put a second transform layer in
-                     front of an image we already control the dimensions of. */
-                  <img
-                    src={previewUrl}
-                    alt={`Share card for ${name}`}
-                    className={styles.preview}
-                    style={{ opacity: previewLoaded ? 1 : 0 }}
-                    onLoad={() => setPreviewLoaded(true)}
-                    onError={() => setPreviewLoaded(true)}
-                  />
-                )}
+                {/* The <img> loading IS the render (the route draws on request),
+                    so CardLoader's sketch and captions cover it, and a load that
+                    fails is "Couldn't make the image." + Try again rather than
+                    an empty box. */}
+                <CardLoader
+                  className={styles.preview}
+                  format="story"
+                  src={previewUrl}
+                  alt={`Share card for ${name}`}
+                  onLoad={setLoadedUrl}
+                />
               </div>
 
               {/* ── QR toggle (everyone) ──
@@ -432,7 +438,7 @@ function ShareCardSheetInner({
                 type="button"
                 className={styles.primary}
                 onClick={handleShare}
-                disabled={busy !== null || !previewUrl}
+                disabled={busy !== null || !ready}
               >
                 {busy === "share" ? (
                   <Icon icon="mdi:loading" className={styles.spin} width={17} height={17} />
@@ -447,7 +453,7 @@ function ShareCardSheetInner({
               type="button"
               className={styles.secondary}
               onClick={handleDownload}
-              disabled={busy !== null || !previewUrl}
+              disabled={busy !== null || !ready}
             >
               {busy === "download" ? (
                 <Icon icon="mdi:loading" className={styles.spin} width={17} height={17} />
@@ -463,8 +469,8 @@ function ShareCardSheetInner({
             </button>
           </div>
         )}
-      </div>
-    </div>,
+      </SheetTransition>
+    </BackdropTransition>,
     document.body
   )
 }
@@ -475,7 +481,13 @@ export default function ShareCardSheet({ open, ...rest }: ShareCardSheetProps) {
 
   // Gated rather than hidden: the catalog query should not run until the sheet
   // is opened, and the picker state should reset each time it closes.
-  if (!open || !mounted) return null
+  if (!mounted) return null
 
-  return <ShareCardSheetInner {...rest} />
+  // OverlayPresence keeps the inner sheet mounted while it slides away; each
+  // open still mounts a fresh inner sheet, so the picker resets as before.
+  return (
+    <OverlayPresence>
+      {open && <ShareCardSheetInner {...rest} />}
+    </OverlayPresence>
+  )
 }

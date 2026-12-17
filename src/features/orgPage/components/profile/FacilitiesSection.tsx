@@ -10,6 +10,7 @@ import { facilitiesWithContent } from "../../profileSections"
 import type { ShowcaseFacility } from "../../types"
 import ProfileSection from "./ProfileSection"
 import styles from "./FacilitiesSection.module.css"
+import { OverlayPresence } from "@/shared/components/ui/Overlay"
 
 /** One large photo and up to three thumbs; the last thumb counts the rest. */
 const THUMBS = 3
@@ -144,14 +145,16 @@ export default function FacilitiesSection({ facilities }: { facilities: Showcase
         </ul>
       )}
 
-      {viewerAt !== null && (
-        <MediaLightbox
-          media={photos.map((photo) => ({ id: photo.id, media_type: "image", file_url: photo.url }))}
-          startIndex={viewerAt}
-          onClose={() => setViewerAt(null)}
-          label={`Facilities at ${place}`}
-        />
-      )}
+      <OverlayPresence>
+        {viewerAt !== null && (
+          <MediaLightbox
+            media={photos.map((photo) => ({ id: photo.id, media_type: "image", file_url: photo.url }))}
+            startIndex={viewerAt}
+            onClose={() => setViewerAt(null)}
+            label={`Facilities at ${place}`}
+          />
+        )}
+      </OverlayPresence>
     </ProfileSection>
   )
 }
