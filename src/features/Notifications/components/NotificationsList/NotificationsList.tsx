@@ -66,6 +66,7 @@ const NOTIF_ICON: Record<NotificationType, string> = {
   trial_match: "mdi:whistle",
   trial_digest: "mdi:format-list-bulleted-square",
   training_reminder: "mdi:alarm",
+  match_result_reminder: "mdi:scoreboard-outline",
   streak_at_risk: "mdi:fire",
   // The fallback: a badge's row shows the badge's own icon (data.icon).
   badge_earned: "mdi:medal",
@@ -120,6 +121,7 @@ const NOTIF_COLOR: Record<NotificationType, string> = {
   trial_digest: "var(--color-brand)",
   // Training nudges they switched on: the brand, never an alarm colour.
   training_reminder: "var(--color-brand)",
+  match_result_reminder: "var(--color-brand)",
   streak_at_risk: "var(--color-brand)",
   badge_earned: "var(--color-brand)",
   promoted_trial: "var(--color-brand)",
@@ -193,6 +195,7 @@ function NotificationItem({
     isPublicationFailed ||
     notif.type === "trial_digest" ||
     isTrainingNudge ||
+    notif.type === "match_result_reminder" ||
     notif.type === "badge_earned" ||
     (isAboutOwnBoost && !actor)
   const publicationError = isPublicationFailed

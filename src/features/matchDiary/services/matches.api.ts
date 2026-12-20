@@ -24,18 +24,26 @@ import { z } from "zod"
 
 import api from "@/core/api/axios"
 import { getApiErrorMessage } from "@/core/api/getApiErrorMessage"
+import { FALLBACK_TIME_ZONE, deviceTimeZone } from "@/features/training/utils/localDate"
 import {
+    isScoreSet,
     matchDiarySettingsSchema,
     matchEntrySchema,
     matchInsightsSchema,
     matchListSchema,
     matchStatFieldListSchema,
     matchSummarySchema,
+    myGoalsOf,
+    normalizeVideoUrl,
     playerMatchSummarySchema,
+    seasonReportSchema,
     upcomingMatchListSchema,
+    type Appearance,
+    type GoalMethod,
     type MatchDiarySettings,
     type MatchEntry,
     type MatchEntryFormValues,
+    type MatchFormat,
     type MatchInsights,
     type MatchList,
     type MatchResult,
@@ -44,7 +52,9 @@ import {
     type MatchSummary,
     type MatchType,
     type PlayerMatchSummary,
+    type SeasonReport,
     type UpcomingMatchList,
+    type VenueType,
 } from "../types"
 
 const BASE = "/matches"
@@ -57,22 +67,49 @@ export type MatchStatPayload = {
     value: number
 }
 
+/** A photo as a write names it. The list replaces the entry's whole set. */
+export type MatchPhotoPayload = { url: string; public_id: string }
+
+export type MatchGoalPayload = { method: GoalMethod; minute: number | null }
+
 export type CreateMatchPayload = {
+    /**
+     * The phone's own UUID for this entry. Sending the same one again answers
+     * 200 with the stored entry, so a retry never logs a match twice.
+     */
+    client_ref?: string
+    /** IANA name; which day "the day after the match" is, for the reminder. */
+    timezone?: string
     sport: string
     /** ISO date, `YYYY-MM-DD`. */
     date: string
     status?: MatchStatus
     kickoff_time?: string | null
+    career_entry?: string | null
+    team_name?: string
     opponent_name?: string
-    match_type?: MatchType
+    team_score?: number | null
+    opponent_score?: number | null
+    decided_on_penalties?: boolean
+    team_penalties?: number | null
+    opponent_penalties?: number | null
+    /** Ignored by the server whenever there is a score. */
     result?: MatchResult
+    match_type?: MatchType
+    match_format?: MatchFormat
+    venue_type?: VenueType | ""
+    competition_name?: string
+    venue?: string
+    appearance?: Appearance | ""
     minutes_played?: number | null
     position?: string | null
+    is_captain?: boolean
+    is_player_of_match?: boolean
     self_rating?: number | null
     notes?: string
-    career_entry?: string | null
-    photo_url?: string
-    photo_public_id?: string
+    video_url?: string
+    photos?: MatchPhotoPayload[]
+    goals?: MatchGoalPayload[]
     stats?: MatchStatPayload[]
 }
 
@@ -85,10 +122,12 @@ export type CreateMatchPayload = {
  * `undefined` keys are dropped by JSON serialization, which is exactly the
  * "absent" case, so a partial object here does the right thing.
  */
-export type UpdateMatchPayload = Partial<CreateMatchPayload>
+export type UpdateMatchPayload = Omit<Partial<CreateMatchPayload>, "client_ref" | "timezone">
 
 export type MatchDiarySettingsPatch = {
     showcase_summary?: boolean
+    /** "Not now" on the showcase card. It isn't asked again. */
+    dismiss_showcase_prompt?: true
 }
 
 export type FetchMatchesParams = {
@@ -130,79 +169,109 @@ const filledStats = (
         }))
 
 /**
- * Turn form values into a create body.
+ * The goal rows worth sending: those that say how, and never more than the
+ * player's own goals (the server refuses that). A row left untouched says
+ * nothing and is left out.
+ */
+const goalDetails = (
+    values: MatchEntryFormValues,
+    goalsFieldId: string | undefined
+): MatchGoalPayload[] =>
+    values.goals
+        .slice(0, myGoalsOf(values, goalsFieldId))
+        .flatMap((goal) =>
+            goal.method
+                ? [{ method: goal.method, minute: optionalNumber(goal.minute) }]
+                : []
+        )
+
+export type MatchPayloadExtras = {
+    /** The sport's Goals stat; without it no goal details are sent. */
+    goalsFieldId?: string
+    /**
+     * The whole photo set, in order. Leave it out when nothing about the photos
+     * changed: an absent key leaves them alone, `[]` removes them all.
+     */
+    photos?: MatchPhotoPayload[]
+}
+
+/**
+ * Turn form values into a body: the WHOLE form, not a diff, for a create and
+ * an update alike. That is what makes promotion one call: a fixture opened in
+ * the form and saved as played carries the status, the score, the minutes, the
+ * rating and the stats together.
  *
  * A SCHEDULED match is sent stripped: the form's superRefine already refuses a
  * fixture carrying a result, but a client that somehow got past it would be
  * rejected by the server AND by a database constraint, and a 400 the user
  * cannot act on is worse than sending what a fixture actually is.
  */
-export const toCreateMatchPayload = (
-    values: MatchEntryFormValues
+const toMatchPayload = (
+    values: MatchEntryFormValues,
+    { goalsFieldId, photos }: MatchPayloadExtras
 ): CreateMatchPayload => {
-    const scheduled = values.status === "scheduled"
-
-    return {
+    const fixture: CreateMatchPayload = {
         sport: values.sport,
         date: values.date,
         status: values.status,
         kickoff_time: values.kickoff_time || null,
+        career_entry: values.career_entry || null,
+        // One team, not two: a picked club says it by itself.
+        team_name: values.career_entry ? "" : values.team_name.trim(),
         opponent_name: values.opponent_name.trim(),
         match_type: values.match_type,
-        result: scheduled ? "na" : values.result,
-        minutes_played: scheduled ? null : optionalNumber(values.minutes_played),
+        match_format: values.match_format,
+        venue_type: values.venue_type,
+        competition_name: values.competition_name.trim(),
+        venue: values.venue.trim(),
         position: values.position || null,
-        self_rating: scheduled ? null : values.self_rating,
         notes: values.notes.trim(),
-        career_entry: values.career_entry || null,
-        ...(values.photo_url && values.photo_public_id
-            ? {
-                photo_url: values.photo_url,
-                photo_public_id: values.photo_public_id,
-            }
-            : {}),
-        stats: scheduled ? [] : filledStats(values.stats),
+        ...(photos ? { photos } : {}),
+    }
+
+    if (values.status === "scheduled") return fixture
+
+    const scored = isScoreSet(values)
+    const teamScore = optionalNumber(values.team_score)
+    const opponentScore = optionalNumber(values.opponent_score)
+    // Only a level match has a shoot-out. One left on from before the score
+    // changed goes with it.
+    const penalties = scored && teamScore === opponentScore && values.decided_on_penalties
+
+    return {
+        ...fixture,
+        team_score: teamScore,
+        opponent_score: opponentScore,
+        decided_on_penalties: penalties,
+        team_penalties: penalties ? optionalNumber(values.team_penalties) : null,
+        opponent_penalties: penalties ? optionalNumber(values.opponent_penalties) : null,
+        ...(scored ? {} : { result: values.result }),
+        appearance: values.appearance,
+        minutes_played: optionalNumber(values.minutes_played),
+        is_captain: values.is_captain,
+        is_player_of_match: values.is_player_of_match,
+        self_rating: values.self_rating,
+        video_url: normalizeVideoUrl(values.video_url),
+        goals: goalDetails(values, goalsFieldId),
+        stats: filledStats(values.stats),
     }
 }
 
-/**
- * Turn form values into a PATCH body — the WHOLE form, not a diff.
- *
- * This is what makes promotion one call: a fixture opened in the form and
- * submitted as played carries `status`, `result`, `minutes_played`,
- * `self_rating` and `stats` together, which is exactly what the server's
- * single-PATCH promotion path expects.
- *
- * `photo_url`/`photo_public_id` are omitted unless the player uploaded a NEW
- * photo in this edit. The server requires both keys together and never sends
- * the public_id back, so echoing a stale pair would be rejected — and sending
- * blanks would silently delete the existing photo.
- */
-export const toUpdateMatchPayload = (
-    values: MatchEntryFormValues
-): UpdateMatchPayload => toCreateMatchPayload(values)
-
-/**
- * The same PATCH body with named keys REMOVED.
- *
- * For the one flow where the client does not hold the whole match: promoting a
- * fixture straight from the "Up next" strip, whose `UpcomingMatch` shape has no
- * notes, career stint or photo. The form is seeded with blanks for those, and
- * blanks would erase whatever the row actually had.
- *
- * PATCH's absent-vs-null distinction is exactly the tool for it — an absent key
- * means "leave it alone" — so the fix is to drop the keys rather than to guess
- * at their values. `undefined` would not do: `toCreateMatchPayload` sets them
- * explicitly, and the point is that they never reach the wire at all.
- */
-export const toPartialUpdateMatchPayload = (
+/** A create body. `client_ref` is the entry's id on this phone, made once per log. */
+export const toCreateMatchPayload = (
     values: MatchEntryFormValues,
-    omit: readonly (keyof UpdateMatchPayload)[]
-): UpdateMatchPayload => {
-    const payload: UpdateMatchPayload = toCreateMatchPayload(values)
-    for (const key of omit) delete payload[key]
-    return payload
-}
+    { clientRef, ...extras }: MatchPayloadExtras & { clientRef?: string } = {}
+): CreateMatchPayload => ({
+    ...(clientRef ? { client_ref: clientRef } : {}),
+    timezone: deviceTimeZone() ?? FALLBACK_TIME_ZONE,
+    ...toMatchPayload(values, extras),
+})
+
+/** A PATCH body. */
+export const toUpdateMatchPayload = (
+    values: MatchEntryFormValues,
+    extras: MatchPayloadExtras = {}
+): UpdateMatchPayload => toMatchPayload(values, extras)
 
 // ── Calls: the owner's own diary ──────────────────────────────
 
@@ -293,34 +362,40 @@ export const fetchMatchInsightsApi = async (params: {
     return matchInsightsSchema.parse(res.data.data)
 }
 
-/** How far the lookup below pages before giving up. 10 × 50 is a long season. */
-const LOOKUP_PAGE_SIZE = 50
-const LOOKUP_MAX_PAGES = 10
+/** One year, ready to print. 403 `plan_required` without person.match_report. */
+export const fetchSeasonReportApi = async (season?: number): Promise<SeasonReport> => {
+    const res = await api.get(`${BASE}/report`, {
+        actor: { type: "user" },
+        params: { season },
+    })
+    return seasonReportSchema.parse(res.data.data)
+}
+
+/** The same year as a spreadsheet, one row a match. Same plan rule. */
+export const downloadMatchesCsvApi = async (season: number): Promise<Blob> => {
+    const res = await api.get(`${BASE}/export.csv`, {
+        actor: { type: "user" },
+        params: { season },
+        responseType: "blob",
+    })
+    return res.data as Blob
+}
 
 /**
- * One PLAYED match by id, for an advanced-stats "Best" link whose row the page
- * has not loaded. There is no single-match endpoint, so this pages the diary
- * list narrowed to that match's year (and sport) until it finds it. Null when
- * it is gone.
+ * One match by id, whatever its status: a "Best" link, a reminder's
+ * `/matches?log=<id>`. Null when it is gone or was never this player's (the
+ * server answers one 404 for both). As the person, like the insights.
  */
-export const findPlayedMatchApi = async (params: {
-    matchId: string
-    year: number
-    sportId?: string
-}): Promise<MatchEntry | null> => {
-    for (let page = 0; page < LOOKUP_MAX_PAGES; page += 1) {
-        const list = await fetchMatchesApi({
-            status: "played",
-            year: params.year,
-            sport_id: params.sportId,
-            limit: LOOKUP_PAGE_SIZE,
-            offset: page * LOOKUP_PAGE_SIZE,
+export const fetchMatchApi = async (matchId: string): Promise<MatchEntry | null> => {
+    try {
+        const res = await api.get(`${BASE}/${encodeURIComponent(matchId)}`, {
+            actor: { type: "user" },
         })
-        const found = list.results.find((entry) => entry.id === params.matchId)
-        if (found) return found
-        if ((page + 1) * LOOKUP_PAGE_SIZE >= list.count) return null
+        return matchEntrySchema.parse(res.data.data)
+    } catch (err) {
+        if (isMatchDiaryNotFound(err)) return null
+        throw err
     }
-    return null
 }
 
 /** The stats a player can log for one sport — what the quick-add form is built from. */
@@ -349,6 +424,8 @@ export const createMatchApi = async (
 ): Promise<MatchEntry> => {
     const res = await api.post(`${BASE}/create`, payload, {
         timeout: MATCH_WRITE_TIMEOUT_MS,
+        // The queue sends in the background, whatever account is active by then.
+        actor: { type: "user" },
     })
     return matchEntrySchema.parse(res.data.data)
 }
@@ -359,6 +436,7 @@ export const updateMatchApi = async (
 ): Promise<MatchEntry> => {
     const res = await api.patch(`${BASE}/${matchId}/update`, payload, {
         timeout: MATCH_WRITE_TIMEOUT_MS,
+        actor: { type: "user" },
     })
     return matchEntrySchema.parse(res.data.data)
 }
@@ -423,6 +501,15 @@ export const getMatchDiaryErrorMessage = (
  */
 export const MATCH_SAVE_TIMEOUT_MESSAGE =
     "Saving is taking too long. Check your connection, and check your diary before you try again: it may already be saved."
+
+/**
+ * The request got no answer at all: offline, a dropped connection, a timeout.
+ * A save that ends this way is kept on the phone and sent again (the pending
+ * queue). Anything the server DID answer is not one of these: a 400 belongs in
+ * the form, where the player can fix it.
+ */
+export const isNoAnswer = (err: unknown): boolean =>
+    isAxiosError(err) && !err.response && err.code !== "ERR_CANCELED"
 
 /**
  * True when axios gave up on a request because of its `timeout`. ECONNABORTED

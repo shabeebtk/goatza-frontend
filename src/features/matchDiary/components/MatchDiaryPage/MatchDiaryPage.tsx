@@ -11,11 +11,12 @@
  *
  * The order of the page:
  *
- *   1. The season overview for the current filters. A compact card with a "See
+ *   1. What wants an answer: matches still on this phone (PendingMatchesBar) and,
+ *      once, "Show your season on your profile?".
+ *   2. The season overview for the current filters. A compact card with a "See
  *      all stats" toggle, and from 1024px the full card in a sticky right rail.
- *   2. Fixtures. Overdue ones first, a match the player scheduled, played and
- *      never logged, then Up next.
- *   3. Results, PLAYED matches only, grouped by month. Fixtures live in Up next,
+ *   3. Fixtures. First the ones missing their result, then Up next.
+ *   4. Results, PLAYED matches only, grouped by month. Fixtures live in Up next,
  *      so the list has no status filter and never shows one twice.
  *
  * Filters drive SERVER params. The list is paginated, so filtering the loaded
@@ -32,19 +33,25 @@
  * a page of the list that never loaded, so `useLookedUpMatch` finds it by id
  * and keeps it live beside the page's own rows.
  *
- * "Log result" on an overdue fixture goes straight to the form, in Played mode.
- * That is an action somebody has come back to perform, and making them read the
- * fixture first would put a step in front of it.
+ * "Add result" on a fixture goes straight to the form, in Played mode: somebody
+ * who came to do one thing should not have to read the fixture first.
+ *
+ * ── /matches?log=<id> ─────────────────────────────────────────
+ *
+ * What a result reminder links to. The parameter is dropped from the URL before
+ * anything opens, because an overlay pushes a history entry on the current URL,
+ * and one carrying `?log=` would open the sheet again on the way back.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import dayjs from "dayjs"
 import { Icon } from "@iconify/react"
+import { useRouter, useSearchParams } from "next/navigation"
 
 import BackHeader from "@/shared/components/ui/BackHeader/BackHeader"
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
 import { OverlayPresence } from "@/shared/components/ui/Overlay"
-import { useMyUserSports } from "@/features/profile/hooks/useSportsQueries"
+import { useMyUserSports, useSportsList } from "@/features/profile/hooks/useSportsQueries"
 import {
     getMatchDiaryErrorMessage,
     isMatchDiaryForbidden,
@@ -52,22 +59,24 @@ import {
 import {
     useLookedUpMatch,
     useMatches,
+    useMatchStatFields,
     useMatchSummary,
     useUpcomingMatches,
 } from "../../hooks/useMatchDiary"
 import { useMatchDetailState } from "../../hooks/useMatchDetailState"
-import {
-    MATCH_TYPE_LABELS,
-    opponentHeading,
-    opponentLabel,
-} from "../../matchDiaryMeta"
+import { useMatchFeatures } from "../../hooks/useMatchFeatures"
+import { useMyMatchOutbox, type MatchOutboxItem } from "../../store/matchOutbox.store"
+import { useMatchShareStore } from "../../store/matchShare.store"
 import type { MatchEntry, MatchInsightBest, UpcomingMatch } from "../../types"
 import AdvancedStatsCard from "../AdvancedStatsCard/AdvancedStatsCard"
 import MatchDetailModal from "../MatchDetailModal/MatchDetailModal"
 import MatchEntrySheet from "../MatchEntrySheet/MatchEntrySheet"
+import PendingMatchesBar from "../PendingMatchesBar/PendingMatchesBar"
 import SeasonSummaryCard, {
     SeasonSummaryCardSkeleton,
 } from "../SeasonSummaryCard/SeasonSummaryCard"
+import ShowcasePrompt from "../ShowcasePrompt/ShowcasePrompt"
+import FixtureCard from "./FixtureCard"
 import MatchDiaryFilters, {
     filterSummary,
     hasActiveFilters,
@@ -91,6 +100,8 @@ type SheetState = {
     entry?: MatchEntry
     fixture?: UpcomingMatch
     startPlayed?: boolean
+    /** A match the server refused, back in the form to be fixed. */
+    resume?: MatchOutboxItem
 } | null
 
 export default function MatchDiaryPage() {
@@ -104,6 +115,16 @@ export default function MatchDiaryPage() {
     const summary = useMatchSummary(filters)
     const upcoming = useUpcomingMatches()
     const { data: userSports } = useMyUserSports()
+    const features = useMatchFeatures()
+    const shareCard = useMatchShareStore((s) => s.open)
+    const { pending } = useMyMatchOutbox()
+    const router = useRouter()
+
+    // What the log sheet can't open without. Asked for here, so it opens at a
+    // ground with no signal too.
+    useSportsList()
+    const mainSport = userSports?.find((row) => row.is_primary) ?? userSports?.[0]
+    useMatchStatFields(mainSport?.sport.id ?? "")
 
     const fixtures = useMemo(() => upcoming.data?.results ?? [], [upcoming.data])
     const overdue = useMemo(
@@ -157,29 +178,16 @@ export default function MatchDiaryPage() {
         [userSports]
     )
 
-    /** Tapping a fixture is a read, when the full row is here to read. */
-    const readFixture = (fixture: UpcomingMatch) => {
-        const loaded = scheduledEntries.find((entry) => entry.id === fixture.id)
-        if (loaded) detail.open(loaded)
-        else setSheet({ fixture })
-    }
-
-    /** A "Best" in the advanced stats: the detail modal, for that match. */
-    const openBest = async (best: MatchInsightBest) => {
-        const loaded = knownEntries.find((entry) => entry.id === best.match_id)
-        if (loaded) {
-            detail.open(loaded)
-            return
-        }
-        const found = await lookedUp.find({
-            matchId: best.match_id,
-            year: Number(best.date.slice(0, 4)),
-        })
+    /** The match page for an id, from the lists when they hold it. */
+    const readById = async (matchId: string) => {
+        const found =
+            knownEntries.find((entry) => entry.id === matchId) ??
+            (await lookedUp.find(matchId))
         if (found) detail.open(found)
     }
 
-    /** "Log result" is an action: straight to the form, in Played mode. */
-    const logFixtureResult = (fixture: UpcomingMatch) => {
+    /** "Add result" is an action: straight to the form, in Played mode. */
+    const addResult = (fixture: UpcomingMatch) => {
         const loaded = scheduledEntries.find((entry) => entry.id === fixture.id)
         setSheet(
             loaded
@@ -187,6 +195,47 @@ export default function MatchDiaryPage() {
                 : { fixture, startPlayed: true }
         )
     }
+
+    /** A match the server refused: the form again, on what was typed. */
+    const fixRefused = async (item: MatchOutboxItem) => {
+        if (item.kind === "create") {
+            setSheet({ resume: item })
+            return
+        }
+        const entry = await lookedUp.find(item.id)
+        if (!entry) return
+        setSheet({
+            entry,
+            resume: item,
+            startPlayed: entry.status === "scheduled" && item.form.status === "played",
+        })
+    }
+
+    // ── /matches?log=<id> ──────────────────────────────────────
+
+    const logId = useSearchParams().get("log")
+    const handledLog = useRef<string | null>(null)
+    const { find: lookUp } = lookedUp
+    const { open: openDetail } = detail
+
+    useEffect(() => {
+        if (!logId) {
+            handledLog.current = null
+            return
+        }
+        if (handledLog.current === logId) return
+        handledLog.current = logId
+
+        void (async () => {
+            const found = await lookUp(logId)
+            // Left the page while it was being fetched: nothing to open here.
+            if (window.location.pathname !== "/matches") return
+            window.history.replaceState(null, "", "/matches")
+            if (!found) return
+            if (found.status === "scheduled") setSheet({ entry: found, startPlayed: true })
+            else openDetail(found)
+        })()
+    }, [logId, lookUp, openDetail])
 
     // ── Infinite scroll ────────────────────────────────────────
 
@@ -277,6 +326,13 @@ export default function MatchDiaryPage() {
     const failedOutright = results.isError && entries.length === 0
     const isEmpty = !results.isLoading && !results.isError && entries.length === 0
 
+    const season = filters.year ?? summary.data?.current_season ?? undefined
+
+    const openReport = () => {
+        if (features.of("report").locked) features.openUpgrade("report")
+        else router.push(season ? `/matches/report?season=${season}` : "/matches/report")
+    }
+
     const overview = summary.isPending ? (
         <SeasonSummaryCardSkeleton />
     ) : summary.data && summary.data.total_matches > 0 ? (
@@ -284,6 +340,12 @@ export default function MatchDiaryPage() {
             summary={summary.data}
             year={filters.year ?? null}
             isOwn
+            onShare={
+                season
+                    ? () =>
+                        shareCard({ kind: "season", season, sportId: filters.sportId })
+                    : undefined
+            }
             compact={!isWide}
             stacked={isWide}
         />
@@ -293,10 +355,27 @@ export default function MatchDiaryPage() {
     // overview itself has nothing to show.
     const advanced =
         overview !== null ? (
-            <AdvancedStatsCard
-                filters={{ year: filters.year, sportId: filters.sportId }}
-                onOpenMatch={(best) => void openBest(best)}
-            />
+            <>
+                <AdvancedStatsCard
+                    filters={{ year: filters.year, sportId: filters.sportId }}
+                    onOpenMatch={(best: MatchInsightBest) => void readById(best.match_id)}
+                />
+                {!summary.isPending && (
+                    <button type="button" className={styles.reportBtn} onClick={openReport}>
+                        <Icon
+                            icon={
+                                features.of("report").locked
+                                    ? "mdi:lock-outline"
+                                    : "mdi:file-document-outline"
+                            }
+                            width={18}
+                            height={18}
+                            aria-hidden="true"
+                        />
+                        Season report
+                    </button>
+                )}
+            </>
         ) : null
 
     const hasRail = isWide && overview !== null
@@ -324,95 +403,40 @@ export default function MatchDiaryPage() {
 
             <div className={styles.layout}>
                 <div className={styles.content}>
+                    <PendingMatchesBar onFix={(item) => void fixRefused(item)} />
+                    <ShowcasePrompt />
+
                     {!isWide && overview}
                     {!isWide && advanced}
 
-                    {/* ── Overdue ── */}
                     {overdue.length > 0 && (
-                        <section
-                            className={styles.overdue}
-                            aria-label="Matches waiting to be logged"
-                        >
-                            {overdue.map((fixture) => (
-                                <div key={fixture.id} className={styles.overdueRow}>
-                                    <span
-                                        className={styles.overdueIcon}
-                                        aria-hidden="true"
-                                    >
-                                        <Icon
-                                            icon="mdi:calendar-alert-outline"
-                                            width={18}
-                                            height={18}
-                                        />
-                                    </span>
-                                    <p className={styles.overdueText}>
-                                        You played{" "}
-                                        <strong>
-                                            {opponentLabel(fixture.opponent_name)}
-                                        </strong>{" "}
-                                        on {dayjs(fixture.date).format("D MMM")}
-                                    </p>
-                                    <button
-                                        type="button"
-                                        className={styles.overdueBtn}
-                                        onClick={() => logFixtureResult(fixture)}
-                                    >
-                                        Log result
-                                    </button>
-                                </div>
-                            ))}
+                        <section aria-label="Matches missing a result">
+                            <ul className={styles.fixtures}>
+                                {overdue.map((fixture) => (
+                                    <FixtureCard
+                                        key={fixture.id}
+                                        fixture={fixture}
+                                        waiting={pending.some((item) => item.id === fixture.id)}
+                                        onOpen={(row) => void readById(row.id)}
+                                        onAddResult={addResult}
+                                    />
+                                ))}
+                            </ul>
                         </section>
                     )}
 
-                    {/* ── Up next ──
-                        Tappable, same as a diary card: a fixture you can see but
-                        cannot open is a dead end when the kick-off moves, and it
-                        is also how a player logs a result the same evening rather
-                        than waiting for the row to go overdue. */}
                     {ahead.length > 0 && (
                         <section>
                             <h2 className={styles.sectionTitle}>Up next</h2>
-                            <ul className={styles.upcomingList}>
+                            <ul className={styles.fixtures}>
                                 {visibleAhead.map((fixture) => (
-                                    <li key={fixture.id}>
-                                        <button
-                                            type="button"
-                                            className={styles.upcomingRow}
-                                            onClick={() => readFixture(fixture)}
-                                        >
-                                            <span className={styles.upcomingDate}>
-                                                {dayjs(fixture.date).format(
-                                                    "ddd D MMM"
-                                                )}
-                                                {fixture.kickoff_time && (
-                                                    <span
-                                                        className={
-                                                            styles.upcomingTime
-                                                        }
-                                                    >
-                                                        {fixture.kickoff_time.slice(
-                                                            0,
-                                                            5
-                                                        )}
-                                                    </span>
-                                                )}
-                                            </span>
-                                            <span
-                                                className={styles.upcomingOpponent}
-                                            >
-                                                {opponentHeading(
-                                                    fixture.opponent_name
-                                                )}
-                                            </span>
-                                            <span className={styles.upcomingType}>
-                                                {
-                                                    MATCH_TYPE_LABELS[
-                                                    fixture.match_type
-                                                    ]
-                                                }
-                                            </span>
-                                        </button>
-                                    </li>
+                                    <FixtureCard
+                                        key={fixture.id}
+                                        fixture={fixture}
+                                        waiting={pending.some((item) => item.id === fixture.id)}
+                                        onOpen={(row) => void readById(row.id)}
+                                        onAddResult={addResult}
+                                    />
                                 ))}
                             </ul>
 
@@ -491,10 +515,9 @@ export default function MatchDiaryPage() {
                                     Your season, in one place
                                 </p>
                                 <span className={styles.stateHint}>
-                                    Log each match you play: the result, your
-                                    minutes and the stats that matter for your
-                                    sport. It takes about thirty seconds, and the
-                                    diary keeps your running totals.
+                                    Log the score, your goals and your assists
+                                    after each match. It takes about fifteen
+                                    seconds, and your season adds itself up.
                                 </span>
                                 <button
                                     type="button"
@@ -599,12 +622,12 @@ export default function MatchDiaryPage() {
                         covered={Boolean(sheet)}
                         onDeletingChange={detail.setDeleting}
                         onEdit={() => {
-                            const current = detail.entry
-                            if (!current) return
-                            setSheet({
-                                entry: current,
-                                startPlayed: current.status === "scheduled",
-                            })
+                            if (detail.entry) setSheet({ entry: detail.entry })
+                        }}
+                        onAddResult={() => {
+                            if (detail.entry) {
+                                setSheet({ entry: detail.entry, startPlayed: true })
+                            }
                         }}
                         onClose={detail.close}
                     />
@@ -617,6 +640,7 @@ export default function MatchDiaryPage() {
                         entry={sheet.entry}
                         fixture={sheet.fixture}
                         startPlayed={sheet.startPlayed}
+                        resume={sheet.resume}
                         onClose={() => setSheet(null)}
                     />
                 )}

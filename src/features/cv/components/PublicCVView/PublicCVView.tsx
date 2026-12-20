@@ -55,6 +55,7 @@ import CVHighlightsGrid from "./CVHighlightsGrid"
 import {
   CVAchievements,
   CVCareerTimeline,
+  CVSeasonBlock,
   CVSection,
   CVSportDetails,
 } from "./CVSections"
@@ -136,6 +137,8 @@ export default function PublicCVView({
       {primarySport && (
         <CVSportDetails primarySport={primarySport} positions={positions} />
       )}
+
+      {cv.season && <CVSeasonBlock season={cv.season} />}
 
       {cv.career && cv.career.length > 0 && (
         <CVCareerTimeline entries={cv.career} />

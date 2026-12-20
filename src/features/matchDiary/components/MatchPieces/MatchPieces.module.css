@@ -1,0 +1,89 @@
+/* The result is the first thing read on a match, so it is the biggest thing
+   and the only block of colour. Letters use the -strong tokens: plain brand or
+   error on its own tint only reaches about 3.2:1. */
+
+.score {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 64px;
+    height: 56px;
+    border-radius: var(--radius-md);
+    font-family: var(--font-ui);
+}
+
+.scoreNumbers {
+    font-family: var(--font-display);
+    font-size: 28px;
+    line-height: 0.95;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.scoreLetter {
+    font-size: 11px;
+    font-weight: var(--weight-bold);
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.scoreSm { width: 54px; height: 44px; }
+.scoreSm .scoreNumbers { font-size: 22px; }
+
+.score[data-tone="win"] { background: var(--color-brand-muted); color: var(--color-brand-strong); }
+.score[data-tone="draw"],
+.score[data-tone="neutral"] { background: var(--color-surface-raised); color: var(--color-text-primary); }
+.score[data-tone="loss"] {
+    background: color-mix(in srgb, var(--color-error) 12%, var(--color-surface));
+    color: var(--color-error-strong);
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-full);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: var(--weight-semi);
+    line-height: 1.5;
+    white-space: nowrap;
+    background: var(--color-brand-subtle);
+    color: var(--color-brand-strong);
+}
+
+.numbers { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+.number {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-primary);
+}
+
+.number svg { color: var(--color-text-secondary); }
+
+.h2h { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.h2hTitle {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semi);
+    color: var(--color-text-primary);
+    overflow-wrap: anywhere;
+}
+
+.h2hRows { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.h2hRow { display: flex; align-items: center; gap: var(--space-3); }
+.h2hDate { font-size: var(--text-sm); color: var(--color-text-secondary); }

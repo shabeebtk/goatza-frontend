@@ -35,7 +35,6 @@
 
 import { useState, type ReactNode } from "react"
 import Link from "next/link"
-import dayjs from "dayjs"
 import { Icon } from "@iconify/react"
 
 import { usePublicProfile } from "@/features/profile/context/PublicProfileContext"
@@ -49,10 +48,8 @@ import {
     usePlayerMatchSummary,
     useUpcomingMatches,
 } from "../../hooks/useMatchDiary"
-import {
-    headlineStat,
-    opponentHeading,
-} from "../../matchDiaryMeta"
+import { formatMatchDay, formatMatchDayShort, matchCountdown } from "../../matchDates"
+import { matchTitle } from "../../matchDiaryMeta"
 import {
     getMatchDiaryErrorMessage,
     isMatchDiaryNotFound,
@@ -60,7 +57,7 @@ import {
 import { UPCOMING_LIMIT, type MatchEntry, type UpcomingMatch } from "../../types"
 import MatchDetailModal from "../MatchDetailModal/MatchDetailModal"
 import MatchEntrySheet from "../MatchEntrySheet/MatchEntrySheet"
-import MatchResultBadge from "../MatchResultBadge/MatchResultBadge"
+import { HighlightChips, MyNumbers, ScoreBlock } from "../MatchPieces/MatchPieces"
 import SeasonSummaryCard, {
     SeasonSummaryCardSkeleton,
 } from "../SeasonSummaryCard/SeasonSummaryCard"
@@ -93,8 +90,6 @@ function RecentRow({
     entry: MatchEntry
     onOpen: (entry: MatchEntry) => void
 }) {
-    const headline = headlineStat(entry)
-
     return (
         <li>
             <button
@@ -102,17 +97,19 @@ function RecentRow({
                 className={styles.recentRow}
                 onClick={() => onOpen(entry)}
             >
-                <MatchResultBadge result={entry.result} size="sm" />
+                <ScoreBlock scoreDisplay={entry.score_display} result={entry.result} size="sm" />
 
                 <span className={styles.recentMain}>
                     <span className={styles.recentOpponent}>
-                        {opponentHeading(entry.opponent_name)}
+                        {matchTitle(entry)}
                     </span>
                     <span className={styles.recentMeta}>
-                        {dayjs(entry.date).format("D MMM")}
-                        {headline && ` · ${headline}`}
+                        {formatMatchDayShort(entry.date)}
+                        {entry.competition_name && ` · ${entry.competition_name}`}
                     </span>
+                    <HighlightChips highlights={entry.highlights} max={2} />
                 </span>
+                <MyNumbers entry={entry} />
             </button>
         </li>
     )
@@ -418,22 +415,12 @@ export default function MatchDiarySection({
                                     Up next
                                 </span>
                                 <span className={styles.fixtureMatch}>
-                                    {opponentHeading(
-                                        nextFixture.opponent_name
-                                    )}
+                                    {matchTitle(nextFixture)}
                                     {" · "}
-                                    {dayjs(nextFixture.date).format(
-                                        "ddd D MMM"
-                                    )}
-                                    {nextFixture.kickoff_time && (
-                                        <>
-                                            {" · "}
-                                            {nextFixture.kickoff_time.slice(
-                                                0,
-                                                5
-                                            )}
-                                        </>
-                                    )}
+                                    {matchCountdown(
+                                        nextFixture.date,
+                                        nextFixture.kickoff_time
+                                    ) || formatMatchDay(nextFixture.date)}
                                 </span>
                             </span>
                             <Icon
@@ -487,12 +474,12 @@ export default function MatchDiarySection({
                         covered={Boolean(sheet)}
                         onDeletingChange={detail.setDeleting}
                         onEdit={() => {
-                            const current = detail.entry
-                            if (!current) return
-                            setSheet({
-                                entry: current,
-                                startPlayed: current.status === "scheduled",
-                            })
+                            if (detail.entry) setSheet({ entry: detail.entry })
+                        }}
+                        onAddResult={() => {
+                            if (detail.entry) {
+                                setSheet({ entry: detail.entry, startPlayed: true })
+                            }
                         }}
                         onClose={detail.close}
                     />

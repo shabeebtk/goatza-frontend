@@ -7,10 +7,8 @@
  *
  *   1. It renders the entry it is given on every render, so an edit that saves
  *      underneath shows through.
- *   2. A scheduled fixture is a different screen — no tiles, no rating, no
- *      minutes, and a primary action that says "Add result". The database
- *      enforces that a fixture carries none of those; the modal must not draw
- *      empty sockets for them.
+ *   2. A fixture is a different screen: how far off it is, the last meetings,
+ *      the note written before it, and "Add result" once it has kicked off.
  *   3. Deleting asks first, stays open while the request runs, closes only on
  *      success, and on failure says why in place.
  *   4. Every close goes through the history entry, so one back press closes this
@@ -22,10 +20,13 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { act, cleanup, fireEvent, render as renderBare, screen } from "@testing-library/react"
 
-import type { MatchEntry, MatchEntryStat } from "../../types"
-import MatchDetailModal from "./MatchDetailModal"
+import { useMatchShareStore } from "../../store/matchShare.store"
+import { logged, makeEntry as makeRow, makeFixtureEntry } from "../../testing"
+import type { MatchEntry } from "../../types"
+import Modal, { type MatchDetailModalProps } from "./MatchDetailModal"
 
 vi.mock("@iconify/react", () => ({
     Icon: ({ icon }: { icon: string }) => <span data-icon={icon} />,
@@ -53,9 +54,32 @@ vi.mock("@/shared/components/ImageLightbox/MediaLightbox", () => ({
 
 const deleteMutate = vi.fn().mockResolvedValue(undefined)
 
+const meetings = vi.hoisted(() => ({ rows: [] as object[] }))
+
 vi.mock("../../hooks/useMatchDiary", () => ({
     useDeleteMatch: () => ({ mutateAsync: deleteMutate, isPending: false }),
+    entryLookupQuery: (matchId: string) => ({
+        queryKey: ["match", matchId],
+        queryFn: async () => ({ head_to_head_preview: meetings.rows }),
+    }),
 }))
+
+const render = (ui: React.ReactElement) => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    return renderBare(ui, {
+        wrapper: ({ children }) => (
+            <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+        ),
+    })
+}
+
+/** Most tests don't add a result, so they don't say what happens when one is. */
+const MatchDetailModal = ({
+    onAddResult = () => {},
+    ...props
+}: Omit<MatchDetailModalProps, "onAddResult"> & { onAddResult?: () => void }) => (
+    <Modal onAddResult={onAddResult} {...props} />
+)
 
 const showToast = vi.fn()
 
@@ -71,6 +95,8 @@ afterEach(async () => {
     window.history.replaceState(null, "")
     deleteMutate.mockClear()
     showToast.mockClear()
+    meetings.rows = []
+    useMatchShareStore.setState({ target: null })
 })
 
 /**
@@ -81,41 +107,19 @@ afterEach(async () => {
  */
 const modal = () => document.body
 
-const stat = (
-    name: string,
-    value: number,
-    overrides: Partial<MatchEntryStat> = {}
-): MatchEntryStat => ({
-    stat_field_id: `stat-${name.toLowerCase().replace(/\s+/g, "-")}`,
-    name,
-    short_label: name.slice(0, 2).toUpperCase(),
-    unit: "",
-    value_type: "integer",
-    is_primary: false,
-    value,
-    ...overrides,
-})
-
-const makeEntry = (overrides: Partial<MatchEntry> = {}): MatchEntry => ({
-    id: "match-1",
-    sport: { id: "sport-1", name: "Football", icon_name: "", icon_url: "" },
-    status: "played",
-    date: "2026-08-15",
-    kickoff_time: "16:00:00",
-    opponent_name: "Kannur FC",
-    match_type: "school_college",
-    result: "win",
-    minutes_played: 60,
-    position: { id: "pos-lw", name: "Left wing" },
-    self_rating: 4,
-    notes: "",
-    career_entry: null,
-    photo_url: "",
-    stats: [stat("Goals", 2, { is_primary: true })],
-    created_at: "2026-08-15T10:00:00Z",
-    updated_at: "2026-08-15T10:00:00Z",
-    ...overrides,
-})
+const makeEntry = (overrides: Partial<MatchEntry> = {}): MatchEntry =>
+    makeRow({
+        date: "2026-08-15",
+        kickoff_time: "16:00:00",
+        team_display: "Kochi United",
+        opponent_name: "Kannur FC",
+        match_type: "school_college",
+        minutes_played: 60,
+        position: { id: "pos-lw", name: "Left wing" },
+        self_rating: 4,
+        stats: [logged("Goals", 2)],
+        ...overrides,
+    })
 
 /** The trash icon, then the ConfirmDialog's own Delete. */
 const confirmDelete = async () => {
@@ -132,10 +136,15 @@ const confirmDelete = async () => {
 }
 
 describe("reading a match", () => {
-    it("names the match, the day, the kick-off and one meta line", () => {
+    it("leads with the score, then when and what", () => {
         render(
             <MatchDetailModal
-                entry={makeEntry()}
+                entry={makeEntry({
+                    competition_name: "District League",
+                    venue_type: "home",
+                    match_format: "seven",
+                    appearance: "started",
+                })}
                 onEdit={vi.fn()}
                 onClose={vi.fn()}
             />
@@ -143,33 +152,61 @@ describe("reading a match", () => {
 
         const dialog = screen.getByRole("dialog")
         expect(dialog.getAttribute("aria-modal")).toBe("true")
-        // The heading the dialog is labelled by is the opponent.
+        // The heading the dialog is labelled by is the scoreline.
         expect(
             document.getElementById(dialog.getAttribute("aria-labelledby") ?? "")
                 ?.textContent
-        ).toBe("Kannur FC")
+        ).toBe("Kochi United 3 – 1 Kannur FC")
 
         expect(
-            screen.getByText("Saturday 15 August 2026 · 16:00 kick-off")
+            screen.getByText(/^Sat 15 Aug.* · 4:00 PM · District League · Home · 7-a-side$/)
         ).toBeTruthy()
-        expect(screen.getByText("Won")).toBeTruthy()
-        expect(screen.getByText("School / College · 60′ · Left wing")).toBeTruthy()
+        expect(screen.getByText("Win")).toBeTruthy()
+        expect(screen.getByText("Started · 60 min")).toBeTruthy()
+        expect(screen.getByText("Left wing")).toBeTruthy()
         expect(screen.getByText("How you felt you played")).toBeTruthy()
+        // "Goals", not "2.00 Goals".
+        expect(screen.getByText("2")).toBeTruthy()
     })
 
-    it("titles a match with no opponent 'Match'", () => {
+    it("says who won a shootout, and by how much", () => {
         render(
             <MatchDetailModal
-                entry={makeEntry({ opponent_name: "  " })}
+                entry={makeEntry({
+                    team_score: 1,
+                    opponent_score: 1,
+                    score_display: "1–1 (4–3 pens)",
+                    decided_on_penalties: true,
+                    team_penalties: 4,
+                    opponent_penalties: 3,
+                })}
                 onEdit={vi.fn()}
                 onClose={vi.fn()}
             />
         )
+        expect(screen.getByText("Won on pens")).toBeTruthy()
+        expect(screen.getByText("4–3 on penalties")).toBeTruthy()
+    })
 
+    it("names an old match that never had a score by who played", () => {
+        const old = { team_score: null, opponent_score: null, score_display: null }
+        const { unmount } = render(
+            <MatchDetailModal entry={makeEntry(old)} onEdit={vi.fn()} onClose={vi.fn()} />
+        )
+        expect(screen.getByRole("heading", { name: "Kochi United vs Kannur FC" })).toBeTruthy()
+        unmount()
+
+        render(
+            <MatchDetailModal
+                entry={makeEntry({ ...old, team_display: "", opponent_name: "  " })}
+                onEdit={vi.fn()}
+                onClose={vi.fn()}
+            />
+        )
         expect(screen.getByRole("heading", { name: "Match" })).toBeTruthy()
     })
 
-    it("drops the kick-off clause when there is no time on the entry", () => {
+    it("drops the kick-off when there is no time on the entry", () => {
         render(
             <MatchDetailModal
                 entry={makeEntry({ kickoff_time: null })}
@@ -178,14 +215,49 @@ describe("reading a match", () => {
             />
         )
 
-        expect(screen.getByText("Saturday 15 August 2026")).toBeTruthy()
+        expect(screen.getByText(/^Sat 15 Aug/).textContent).not.toMatch(/[AP]M/)
+    })
+
+    it("says how each goal went in, every highlight and the video", () => {
+        render(
+            <MatchDetailModal
+                entry={makeEntry({
+                    goals: [
+                        { method: "header", method_label: "Header", minute: 12 },
+                        { method: "penalty", method_label: "Penalty", minute: null },
+                    ],
+                    highlights: ["hat_trick", "player_of_match", "captain"],
+                    video_url: "https://youtu.be/abc",
+                })}
+                onEdit={vi.fn()}
+                onClose={vi.fn()}
+            />
+        )
+        expect(screen.getByText(/Header/).textContent).toBe("Header · 12'")
+        expect(screen.getByText("Penalty")).toBeTruthy()
+        for (const chip of ["Hat-trick", "MOTM", "Captain"]) {
+            expect(screen.getByText(chip)).toBeTruthy()
+        }
+        const video = screen.getByRole("link", { name: "Watch video" })
+        expect(video.getAttribute("href")).toBe("https://youtu.be/abc")
+        expect(video.getAttribute("rel")).toContain("noopener")
+    })
+
+    it("shares the match from its main button", () => {
+        render(<MatchDetailModal entry={makeEntry()} onEdit={vi.fn()} onClose={vi.fn()} />)
+        fireEvent.click(screen.getByRole("button", { name: "Share" }))
+        expect(useMatchShareStore.getState().target).toEqual({
+            kind: "match",
+            matchId: "match-1",
+            date: "2026-08-15",
+        })
     })
 
     it("reads a cricket ball count back as overs", () => {
         render(
             <MatchDetailModal
                 entry={makeEntry({
-                    stats: [stat("Balls bowled", 27)],
+                    stats: [logged("Balls bowled", 27)],
                 })}
                 onEdit={vi.fn()}
                 onClose={vi.fn()}
@@ -208,14 +280,15 @@ describe("reading a match", () => {
             />
         )
 
-        expect(screen.getByText("Kannur FC")).toBeTruthy()
-        expect(screen.getByText("Won")).toBeTruthy()
+        expect(screen.getByRole("heading").textContent).toContain("Kannur FC")
+        expect(screen.getByText("Win")).toBeTruthy()
 
         // The same match as the list now holds it, after the sheet saved.
         rerender(
             <MatchDetailModal
                 entry={makeEntry({
                     opponent_name: "Kannur FC Reserves",
+                    team_score: 0,
                     result: "loss",
                     minutes_played: 90,
                     notes: "Second half only.",
@@ -225,17 +298,22 @@ describe("reading a match", () => {
             />
         )
 
-        expect(screen.getByText("Kannur FC Reserves")).toBeTruthy()
-        expect(screen.getByText("Lost")).toBeTruthy()
-        expect(screen.getByText(/90′/)).toBeTruthy()
+        expect(screen.getByRole("heading").textContent).toBe(
+            "Kochi United 0 – 1 Kannur FC Reserves"
+        )
+        expect(screen.getByText("Loss")).toBeTruthy()
+        expect(screen.getByText("90 min")).toBeTruthy()
         expect(screen.getByText("Second half only.")).toBeTruthy()
-        expect(screen.queryByText("Won")).toBeNull()
+        expect(screen.queryByText("Win")).toBeNull()
     })
 
     it("renders no empty sections for a match with nothing attached", () => {
         render(
             <MatchDetailModal
                 entry={makeEntry({
+                    team_score: null,
+                    opponent_score: null,
+                    score_display: null,
                     result: "na",
                     stats: [],
                     self_rating: null,
@@ -251,9 +329,9 @@ describe("reading a match", () => {
         )
 
         // `na` prints NO chip — "Not applicable" is a database value.
-        expect(screen.queryByText("Won")).toBeNull()
-        expect(screen.queryByText("Lost")).toBeNull()
-        expect(screen.queryByText("Drawn")).toBeNull()
+        expect(screen.queryByText("Win")).toBeNull()
+        expect(screen.queryByText("Loss")).toBeNull()
+        expect(screen.queryByText("Draw")).toBeNull()
         expect(screen.queryByText(/not applicable/i)).toBeNull()
 
         expect(screen.queryByText("How you felt you played")).toBeNull()
@@ -262,13 +340,17 @@ describe("reading a match", () => {
         expect(modal().querySelector("img")).toBeNull()
 
         // The one thing that always has a value stays.
-        expect(screen.getByText("School / College")).toBeTruthy()
+        expect(screen.getByText(/School \/ College/)).toBeTruthy()
     })
 
     it("opens the photo full size", () => {
         render(
             <MatchDetailModal
-                entry={makeEntry({ photo_url: "https://example.test/photo.jpg" })}
+                entry={makeEntry({
+                    photos: [
+                        { id: "p1", url: "https://example.test/photo.jpg", public_id: "p1" },
+                    ],
+                })}
                 onEdit={vi.fn()}
                 onClose={vi.fn()}
             />
@@ -276,7 +358,7 @@ describe("reading a match", () => {
 
         expect(screen.queryByTestId("lightbox")).toBeNull()
 
-        fireEvent.click(screen.getByRole("button", { name: "View photo full size" }))
+        fireEvent.click(screen.getByRole("button", { name: "View photo 1 of 1" }))
 
         expect(screen.getByTestId("lightbox").getAttribute("data-src")).toBe(
             "https://example.test/photo.jpg"
@@ -288,6 +370,7 @@ describe("reading a match", () => {
             id: "career-1",
             title: "Striker",
             organization_name: "Riverside FC",
+            organization: null,
         }
         const { unmount } = render(
             <MatchDetailModal
@@ -317,52 +400,73 @@ describe("reading a match", () => {
     })
 })
 
-describe("a scheduled fixture", () => {
-    const fixture = makeEntry({
-        status: "scheduled",
-        result: "na",
-        minutes_played: null,
-        self_rating: null,
-        stats: [],
+describe("a fixture", () => {
+    const fixture = makeFixtureEntry({
+        date: "2020-05-09",
+        kickoff_time: "16:00:00",
+        team_display: "Kochi United",
+        opponent_name: "Kannur FC",
+        notes: "Their left back is slow.",
     })
 
-    it("renders no tiles, no rating and no minutes, and offers to add the result", () => {
-        render(
-            <MatchDetailModal
-                entry={fixture}
-                onEdit={vi.fn()}
-                onClose={vi.fn()}
-            />
-        )
+    const addResult = () =>
+        screen.getByRole("button", { name: /^Add result/ }) as HTMLButtonElement
 
-        expect(screen.getByText("Scheduled")).toBeTruthy()
-        expect(screen.getByRole("button", { name: "Add result" })).toBeTruthy()
-        expect(screen.queryByRole("button", { name: "Edit match" })).toBeNull()
+    it("has nothing only a played match has, and keeps the prep note", () => {
+        render(<MatchDetailModal entry={fixture} onEdit={vi.fn()} onClose={vi.fn()} />)
 
+        expect(screen.getByText("Missing result")).toBeTruthy()
+        expect(screen.getByText("Your prep note")).toBeTruthy()
         expect(screen.queryByText("How you felt you played")).toBeNull()
-        expect(screen.queryByText(/′/)).toBeNull()
-        expect(screen.queryByText("Goals")).toBeNull()
+        expect(screen.queryByRole("button", { name: "Share" })).toBeNull()
         expect(modal().querySelector('[data-icon="mdi:star"]')).toBeNull()
     })
 
-    it("hands over to the edit sheet without closing itself", () => {
+    it("goes straight to the result, or to the edit, without closing itself", () => {
         const onEdit = vi.fn()
+        const onAddResult = vi.fn()
         const onClose = vi.fn()
-
         render(
             <MatchDetailModal
                 entry={fixture}
                 onEdit={onEdit}
+                onAddResult={onAddResult}
                 onClose={onClose}
             />
         )
 
-        fireEvent.click(screen.getByRole("button", { name: "Add result" }))
+        fireEvent.click(addResult())
+        expect(onAddResult).toHaveBeenCalledTimes(1)
+        expect(onEdit).not.toHaveBeenCalled()
 
-        // The page decides what "edit" means. This modal stays mounted under the
-        // sheet, so closing the sheet lands back here.
+        fireEvent.click(screen.getByRole("button", { name: "Edit fixture" }))
         expect(onEdit).toHaveBeenCalledTimes(1)
+        // It stays mounted under the sheet, so closing the sheet lands back here.
         expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it("takes no result before kick-off", () => {
+        render(
+            <MatchDetailModal
+                entry={{ ...fixture, date: "2099-05-09" }}
+                onEdit={vi.fn()}
+                onClose={vi.fn()}
+            />
+        )
+        expect(addResult().disabled).toBe(true)
+        expect(addResult().textContent).toBe("Add result after kick-off")
+        expect(screen.getByText(/^in \d+ days$/)).toBeTruthy()
+    })
+
+    it("shows the last meetings with this opponent", async () => {
+        meetings.rows = [
+            { match_id: "m1", date: "2020-03-01", score_display: "2–2", result: "draw" },
+            { match_id: "m2", date: "2019-03-01", score_display: null, result: "win" },
+        ]
+        render(<MatchDetailModal entry={fixture} onEdit={vi.fn()} onClose={vi.fn()} />)
+        expect(await screen.findByText("Last 2 vs Kannur FC")).toBeTruthy()
+        expect(screen.getByRole("img", { name: "Drawn 2–2" })).toBeTruthy()
+        expect(screen.getByRole("img", { name: "Won" })).toBeTruthy()
     })
 })
 

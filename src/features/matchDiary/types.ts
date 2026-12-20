@@ -50,6 +50,44 @@ export type MatchResult = (typeof MATCH_RESULTS)[number]
 
 export const DEFAULT_MATCH_RESULT: MatchResult = "na"
 
+/** How many a side. The server's default is eleven. */
+export const MATCH_FORMATS = ["eleven", "seven", "five", "other"] as const
+
+export type MatchFormat = (typeof MATCH_FORMATS)[number]
+
+export const DEFAULT_MATCH_FORMAT: MatchFormat = "eleven"
+
+/** "" is "not said". */
+export const VENUE_TYPES = ["home", "away", "neutral"] as const
+
+export type VenueType = (typeof VENUE_TYPES)[number]
+
+export const APPEARANCES = ["started", "sub"] as const
+
+export type Appearance = (typeof APPEARANCES)[number]
+
+export const GOAL_METHODS = [
+    "right_foot",
+    "left_foot",
+    "header",
+    "penalty",
+    "free_kick",
+    "other",
+] as const
+
+export type GoalMethod = (typeof GOAL_METHODS)[number]
+
+/** What stood out, best first, as the server works it out (`rules.highlights_of`). */
+export const MATCH_HIGHLIGHTS = [
+    "hat_trick",
+    "player_of_match",
+    "clean_sheet",
+    "captain",
+    "penalty_win",
+] as const
+
+export type MatchHighlight = (typeof MATCH_HIGHLIGHTS)[number]
+
 export const STAT_VALUE_TYPES = ["integer", "decimal"] as const
 
 export type StatValueType = (typeof STAT_VALUE_TYPES)[number]
@@ -71,6 +109,25 @@ export const MAX_NOTES_LENGTH = 2000
 /** Server rule: the `match_entry_valid_self_rating` check constraint. */
 export const SELF_RATING_MIN = 1
 export const SELF_RATING_MAX = 5
+
+/** Server rules: `rules.MAX_SCORE` and `rules.MAX_PENALTIES`. */
+export const MAX_SCORE = 99
+export const MAX_PENALTIES = 30
+
+/** Server rule: the last minute a goal detail may name. */
+export const MAX_GOAL_MINUTE = 130
+
+/** The column widths of the team, competition and venue names. */
+export const MAX_TEAM_NAME_LENGTH = 150
+export const MAX_COMPETITION_LENGTH = 120
+export const MAX_VENUE_LENGTH = 150
+export const MAX_VIDEO_URL_LENGTH = 500
+
+/** The server's own sentences, so the form and a refusal read the same. */
+export const SCORE_REQUIRED_MESSAGE =
+    "Add the score — your team's goals and the other team's."
+export const GOALS_OVER_SCORE_MESSAGE =
+    "Your goals can't be more than your team's score."
 
 /** Server rule: `MatchListAPIView.DEFAULT_PAGE_SIZE`. */
 export const MATCH_PAGE_SIZE = 20
@@ -132,6 +189,11 @@ export const matchCareerEntrySchema = z.object({
     title: z.string(),
     organization_name: z.string(),
     verification_status: z.string(),
+    /** The club's page, or null for a club that isn't on Goatza. */
+    organization: z
+        .object({ id: z.string(), username: z.string() })
+        .nullable()
+        .default(null),
 })
 
 export type MatchCareerEntry = z.infer<typeof matchCareerEntrySchema>
@@ -148,6 +210,8 @@ export type MatchCareerEntry = z.infer<typeof matchCareerEntrySchema>
 export const matchStatFieldSchema = z.object({
     id: z.string(),
     name: z.string(),
+    /** "Goal" beside "Goals". "" when the catalog has none. */
+    name_singular: z.string().default(""),
     short_label: z.string(),
     unit: z.string(),
     value_type: z.enum(STAT_VALUE_TYPES),
@@ -161,6 +225,11 @@ export type MatchStatField = z.infer<typeof matchStatFieldSchema>
 
 export const matchStatFieldListSchema = z.object({
     count: z.number(),
+    /**
+     * Whether a played match of this sport needs a score. False for a sport
+     * that keeps no Goals stat (cricket): its player picks the result.
+     */
+    score_required: z.boolean().default(false),
     results: z.array(matchStatFieldSchema),
 })
 
@@ -175,10 +244,11 @@ export type MatchStatFieldList = z.infer<typeof matchStatFieldListSchema>
 export const matchEntryStatSchema = z.object({
     stat_field_id: z.string(),
     name: z.string(),
+    name_singular: z.string().default(""),
     short_label: z.string(),
     unit: z.string(),
     value_type: z.enum(STAT_VALUE_TYPES),
-    /** Drives `headlineStat` — which one stat a collapsed row shows. */
+    /** The stats the form leads with, the rest behind "More stats". */
     is_primary: z.boolean(),
     value: decimalNumber,
 })
@@ -187,8 +257,50 @@ export type MatchEntryStat = z.infer<typeof matchEntryStatSchema>
 
 // ── Match entry ───────────────────────────────────────────────
 
+export const matchPhotoSchema = z.object({
+    id: z.string(),
+    url: z.string(),
+    /** Goes back with the list: a write replaces the whole set. */
+    public_id: z.string(),
+})
+
+export type MatchPhoto = z.infer<typeof matchPhotoSchema>
+
+export const matchGoalSchema = z.object({
+    method: z.enum(GOAL_METHODS),
+    method_label: z.string(),
+    minute: z.number().nullable(),
+})
+
+export type MatchGoal = z.infer<typeof matchGoalSchema>
+
+/** One of the last meetings with a fixture's opponent. */
+export const headToHeadRowSchema = z.object({
+    match_id: z.string(),
+    date: z.string(),
+    score_display: z.string().nullable(),
+    result: z.enum(MATCH_RESULTS),
+})
+
+export type HeadToHeadRow = z.infer<typeof headToHeadRowSchema>
+
+/** A highlight this build does not know yet is left out, never a parse error. */
+const highlightsSchema = z
+    .array(z.string())
+    .default([])
+    .transform((keys) =>
+        keys.filter((key): key is MatchHighlight =>
+            (MATCH_HIGHLIGHTS as readonly string[]).includes(key)
+        )
+    )
+
+const venueTypeSchema = z.enum([...VENUE_TYPES, ""]).default("")
+const matchFormatSchema = z.enum(MATCH_FORMATS).default(DEFAULT_MATCH_FORMAT)
+
 export const matchEntrySchema = z.object({
     id: z.string(),
+    /** The id the phone gave it before the server had one. */
+    client_ref: z.string().nullable().default(null),
 
     sport: matchSportSchema,
     status: z.enum(MATCH_STATUSES),
@@ -198,24 +310,53 @@ export const matchEntrySchema = z.object({
     /** `HH:MM:SS`, or null when the player didn't set one. */
     kickoff_time: z.string().nullable(),
 
+    timezone: z.string().default(""),
+
     opponent_name: z.string(),
+    /** What the player typed. Blank when the team is a career club. */
+    team_name: z.string().default(""),
+    /** The team to SHOW: the career club's name, else `team_name`, else "". */
+    team_display: z.string().default(""),
     match_type: z.enum(MATCH_TYPES),
+    match_format: matchFormatSchema,
+    venue_type: venueTypeSchema,
+    competition_name: z.string().default(""),
+    venue: z.string().default(""),
+
+    team_score: z.number().nullable().default(null),
+    opponent_score: z.number().nullable().default(null),
+    decided_on_penalties: z.boolean().default(false),
+    team_penalties: z.number().nullable().default(null),
+    opponent_penalties: z.number().nullable().default(null),
+    /** "3–1", "1–1 (4–3 pens)", or null: an old entry has no score. */
+    score_display: z.string().nullable().default(null),
     result: z.enum(MATCH_RESULTS),
+    highlights: highlightsSchema,
 
     minutes_played: z.number().nullable(),
+    appearance: z.enum([...APPEARANCES, ""]).default(""),
     position: matchPositionSchema.nullable(),
+    is_captain: z.boolean().default(false),
+    is_player_of_match: z.boolean().default(false),
     self_rating: z.number().nullable(),
     notes: z.string(),
 
     career_entry: matchCareerEntrySchema.nullable(),
 
-    /** Blank string, not null, when there is no photo. */
+    /** The first photo. Blank string, not null, when there is none. */
     photo_url: z.string(),
+    photos: z.array(matchPhotoSchema).default([]),
+    video_url: z.string().default(""),
+    /** How each goal went in. May be fewer than the Goals stat, or none. */
+    goals: z.array(matchGoalSchema).default([]),
 
     stats: z.array(matchEntryStatSchema),
 
     created_at: z.string(),
     updated_at: z.string(),
+
+    /** On the detail, create and update answers only: a fixture's last meetings. */
+    head_to_head_preview: z.array(headToHeadRowSchema).default([]),
 })
 
 export type MatchEntry = z.infer<typeof matchEntrySchema>
@@ -235,7 +376,8 @@ export type MatchList = z.infer<typeof matchListSchema>
 /**
  * Deliberately lighter than a full entry: a scheduled match cannot have a
  * result, minutes, rating or stats, so returning them as a row of nulls would
- * only invite the UI to render empty chips.
+ * only invite the UI to render empty chips. It does carry everything "Add
+ * result" prefills. Only the photos are missing.
  *
  * `is_overdue` is the field the whole strip exists for — a fixture whose date
  * has passed and that was never logged.
@@ -244,11 +386,22 @@ export const upcomingMatchSchema = z.object({
     id: z.string(),
     date: z.string(),
     kickoff_time: z.string().nullable(),
+    timezone: z.string().default(""),
     opponent_name: z.string(),
+    team_name: z.string().default(""),
+    team_display: z.string().default(""),
+    career_entry: matchCareerEntrySchema.nullable().default(null),
     match_type: z.enum(MATCH_TYPES),
+    match_format: matchFormatSchema,
+    venue_type: venueTypeSchema,
+    competition_name: z.string().default(""),
+    venue: z.string().default(""),
+    notes: z.string().default(""),
     sport: matchSportSchema,
     position: matchPositionSchema.nullable(),
     is_overdue: z.boolean(),
+    /** The last three played matches against this opponent, newest first. */
+    head_to_head_preview: z.array(headToHeadRowSchema).default([]),
 })
 
 export type UpcomingMatch = z.infer<typeof upcomingMatchSchema>
@@ -273,6 +426,7 @@ export type UpcomingMatchList = z.infer<typeof upcomingMatchListSchema>
 export const matchSummaryStatSchema = z.object({
     stat_field_id: z.string(),
     name: z.string(),
+    name_singular: z.string().default(""),
     short_label: z.string(),
     unit: z.string(),
     value_type: z.enum(STAT_VALUE_TYPES),
@@ -294,6 +448,14 @@ export const matchSummarySchema = z.object({
     /** Last 10 ratings, OLDEST FIRST, nulls kept so gaps render honestly. */
     form: z.array(z.number().nullable()),
     stats: z.array(matchSummaryStatSchema),
+    clean_sheets: z.number().default(0),
+    hat_tricks: z.number().default(0),
+    captain_count: z.number().default(0),
+    player_of_match_count: z.number().default(0),
+    goals_for: z.number().default(0),
+    goals_against: z.number().default(0),
+    /** The season it is now, a calendar year. */
+    current_season: z.number().nullable().default(null),
 })
 
 export type MatchSummary = z.infer<typeof matchSummarySchema>
@@ -319,6 +481,9 @@ export const matchDiarySettingsSchema = z.object({
     current_streak_weeks: z.number(),
     longest_streak_weeks: z.number(),
     last_logged_at: z.string().nullable(),
+    /** Whether to offer "Show your season on your profile?" (the server's rule). */
+    should_prompt_showcase: z.boolean().default(false),
+    showcase_prompt_dismissed_at: z.string().nullable().default(null),
     updated_at: z.string(),
 })
 
@@ -408,14 +573,69 @@ export const matchStatFormSchema = z.object({
 export type MatchStatFormValue = z.infer<typeof matchStatFormSchema>
 
 /**
+ * One side of a score as the form holds it: digits, or "" for "not set yet". A
+ * string so a blank is a blank and never a zero nobody entered.
+ */
+const scoreField = (max: number) =>
+    z
+        .string()
+        .refine(
+            (raw) =>
+                !raw.trim() ||
+                (WHOLE_NUMBER.test(raw.trim()) && Number(raw.trim()) <= max),
+            `Enter a number from 0 to ${max}`
+        )
+
+/** One goal's row: how it went in, and when. A row with no method is unsaid. */
+export const matchGoalFormSchema = z.object({
+    method: z.enum([...GOAL_METHODS, ""]),
+    minute: z
+        .string()
+        .refine(
+            (raw) =>
+                !raw.trim() ||
+                (WHOLE_NUMBER.test(raw.trim()) &&
+                    Number(raw.trim()) >= 1 &&
+                    Number(raw.trim()) <= MAX_GOAL_MINUTE),
+            `Enter a minute from 1 to ${MAX_GOAL_MINUTE}`
+        ),
+})
+
+export type MatchGoalFormValue = z.infer<typeof matchGoalFormSchema>
+
+/**
+ * A pasted video link as it is sent: "youtu.be/x" gets its https://, because
+ * the server only takes https and a phone's address bar hides the scheme.
+ */
+export const normalizeVideoUrl = (raw: string): string => {
+    const url = raw.trim()
+    if (!url) return ""
+    if (/^http:\/\//i.test(url)) return url.replace(/^http:/i, "https:")
+    if (/^[a-z][a-z\d+.-]*:/i.test(url)) return url
+    return `https://${url}`
+}
+
+const isHttpsUrl = (url: string): boolean => {
+    try {
+        const parsed = new URL(url)
+        return parsed.protocol === "https:" && parsed.hostname.includes(".")
+    } catch {
+        return false
+    }
+}
+
+/**
  * The add/edit form's SHAPE.
  *
  * Empty strings rather than `undefined` for the optional fields, so
  * react-hook-form has a stable controlled value for every input.
  * `toCreateMatchPayload` in the api module is what turns this into a body.
  *
- * The cross-field rules live in `makeMatchEntryFormSchema` below, because two
- * of them need to know whether the entry already exists.
+ * Photos are not in here: they upload while the player types, so
+ * `useMatchPhotos` owns them and hands the finished list over at save.
+ *
+ * The cross-field rules live in `makeMatchEntryFormSchema` below, because they
+ * need to know what is being logged.
  */
 const matchEntryFormBaseSchema = z.object({
     sport: z.string().min(1, "Pick a sport"),
@@ -429,6 +649,15 @@ const matchEntryFormBaseSchema = z.object({
     /** "" means no kick-off time was set. */
     kickoff_time: z.union([z.string().regex(ISO_TIME, "Enter a valid time"), z.literal("")]),
 
+    /**
+     * The team is EITHER a career club (`career_entry`, its id) OR typed
+     * (`team_name`). The picker keeps one of them blank; both blank is "not said".
+     */
+    career_entry: z.string(),
+    team_name: z
+        .string()
+        .max(MAX_TEAM_NAME_LENGTH, `Keep the team under ${MAX_TEAM_NAME_LENGTH} characters`),
+
     opponent_name: z
         .string()
         .max(
@@ -436,9 +665,29 @@ const matchEntryFormBaseSchema = z.object({
             `Keep the opponent under ${MAX_OPPONENT_NAME_LENGTH} characters`
         ),
 
-    match_type: z.enum(MATCH_TYPES),
+    team_score: scoreField(MAX_SCORE),
+    opponent_score: scoreField(MAX_SCORE),
+    decided_on_penalties: z.boolean(),
+    team_penalties: scoreField(MAX_PENALTIES),
+    opponent_penalties: scoreField(MAX_PENALTIES),
+
+    /** Only used by a sport with no score (cricket). Otherwise the score decides. */
     result: z.enum(MATCH_RESULTS),
 
+    match_type: z.enum(MATCH_TYPES),
+    match_format: z.enum(MATCH_FORMATS),
+    venue_type: z.enum([...VENUE_TYPES, ""]),
+    competition_name: z
+        .string()
+        .max(
+            MAX_COMPETITION_LENGTH,
+            `Keep the competition under ${MAX_COMPETITION_LENGTH} characters`
+        ),
+    venue: z
+        .string()
+        .max(MAX_VENUE_LENGTH, `Keep the venue under ${MAX_VENUE_LENGTH} characters`),
+
+    appearance: z.enum([...APPEARANCES, ""]),
     /**
      * Kept as a string so an emptied number input is "" and not NaN. "" means
      * "not recorded"; the server takes null for that.
@@ -452,6 +701,8 @@ const matchEntryFormBaseSchema = z.object({
 
     /** A position id, or "" for none. */
     position: z.string(),
+    is_captain: z.boolean(),
+    is_player_of_match: z.boolean(),
 
     /** null when unrated — a rating widget has a genuine "not set". */
     self_rating: z
@@ -468,16 +719,65 @@ const matchEntryFormBaseSchema = z.object({
             `Keep your notes under ${MAX_NOTES_LENGTH} characters`
         ),
 
-    /** A career entry id, or "" for none. */
-    career_entry: z.string(),
+    video_url: z
+        .string()
+        .max(MAX_VIDEO_URL_LENGTH, "The video link is too long")
+        .refine((raw) => {
+            const url = normalizeVideoUrl(raw)
+            return !url || isHttpsUrl(url)
+        }, "Add a full video link that starts with https://"),
 
-    photo_url: z.string(),
-    photo_public_id: z.string(),
+    /** One row per goal, in order. Rows past "My goals" are never sent. */
+    goals: z.array(matchGoalFormSchema),
 
     stats: z.array(matchStatFormSchema),
 })
 
 export type MatchEntryFormValues = z.infer<typeof matchEntryFormBaseSchema>
+
+/** The player's own goals as typed, or 0. `goalsFieldId` is the sport's Goals stat. */
+export const myGoalsOf = (
+    values: Pick<MatchEntryFormValues, "stats">,
+    goalsFieldId: string | undefined
+): number => {
+    if (!goalsFieldId) return 0
+    const raw = values.stats.find((stat) => stat.stat_field_id === goalsFieldId)?.value
+    const goals = Number(raw?.trim() || 0)
+    return Number.isFinite(goals) ? goals : 0
+}
+
+/** Both sides of the score are filled in with whole numbers. */
+export const isScoreSet = (
+    values: Pick<MatchEntryFormValues, "team_score" | "opponent_score">
+): boolean =>
+    WHOLE_NUMBER.test(values.team_score.trim()) &&
+    WHOLE_NUMBER.test(values.opponent_score.trim())
+
+/**
+ * The result a score gives, or null while the score is not complete. The server
+ * works it out the same way (`rules.result_of`) and its answer is the one that
+ * is kept; this is the live pill.
+ */
+export const resultFromScore = (
+    values: Pick<
+        MatchEntryFormValues,
+        | "team_score"
+        | "opponent_score"
+        | "decided_on_penalties"
+        | "team_penalties"
+        | "opponent_penalties"
+    >
+): MatchResult | null => {
+    if (!isScoreSet(values)) return null
+    let team = Number(values.team_score)
+    let opponent = Number(values.opponent_score)
+    if (team === opponent && values.decided_on_penalties) {
+        if (!values.team_penalties.trim() || !values.opponent_penalties.trim()) return "draw"
+        team = Number(values.team_penalties)
+        opponent = Number(values.opponent_penalties)
+    }
+    return team > opponent ? "win" : team < opponent ? "loss" : "draw"
+}
 
 export type MatchEntryFormContext = {
     /**
@@ -491,6 +791,10 @@ export type MatchEntryFormContext = {
      * match, and it is only applied there.
      */
     isExistingFixture?: boolean
+    /** The sport's `score_required`. Until its catalog has loaded, yes. */
+    scoreRequired?: boolean
+    /** The sport's Goals stat, for "my goals ≤ the team's". */
+    goalsFieldId?: string
 }
 
 /**
@@ -499,9 +803,9 @@ export type MatchEntryFormContext = {
  * Two kinds of rule live here and it is worth knowing which is which.
  *
  * MIRRORED FROM THE SERVER — a SCHEDULED match cannot carry a result, minutes,
- * a rating or stats. `MatchService._assert_scheduled_is_blank` refuses it and
- * so does the `match_entry_scheduled_has_no_result` constraint. Re-stating it
- * here only moves the message earlier.
+ * a rating or stats (`MatchService._assert_scheduled_is_blank`), and a PLAYED
+ * one needs its score, whose shootout needs a level score and a winner
+ * (`_settle_score`). Re-stating them here only moves the message earlier.
  *
  * NOT A SERVER RULE — the two date checks. The API will happily accept a match
  * played next Tuesday; these are the client saying "you probably meant the
@@ -512,6 +816,9 @@ export const makeMatchEntryFormSchema = (
     context: MatchEntryFormContext = {}
 ) =>
     matchEntryFormBaseSchema.superRefine((values, ctx) => {
+        const issue = (path: keyof MatchEntryFormValues, message: string) =>
+            ctx.addIssue({ code: "custom", path: [path], message })
+
         const today = todayIso()
         // A malformed date already has its own message; comparing it as a
         // string would only stack a second, more confusing one on top.
@@ -519,12 +826,35 @@ export const makeMatchEntryFormSchema = (
 
         if (values.status !== "scheduled") {
             if (dateIsUsable && values.date > today) {
-                ctx.addIssue({
-                    code: "custom",
-                    path: ["date"],
-                    message:
-                        "That's in the future — switch to Upcoming to add it as a fixture",
-                })
+                issue(
+                    "date",
+                    "That's in the future — switch to Upcoming to add it as a fixture"
+                )
+            }
+
+            if (context.scoreRequired === false) return
+
+            if (!isScoreSet(values)) {
+                issue("team_score", SCORE_REQUIRED_MESSAGE)
+                return
+            }
+
+            const level = Number(values.team_score) === Number(values.opponent_score)
+            if (level && values.decided_on_penalties) {
+                const team = values.team_penalties.trim()
+                const opponent = values.opponent_penalties.trim()
+                if (!team || !opponent) {
+                    issue("team_penalties", "Add the penalty score for both teams.")
+                } else if (Number(team) === Number(opponent)) {
+                    issue(
+                        "team_penalties",
+                        "A penalty shootout has a winner — the two penalty scores can't be the same."
+                    )
+                }
+            }
+
+            if (myGoalsOf(values, context.goalsFieldId) > Number(values.team_score)) {
+                issue("stats", GOALS_OVER_SCORE_MESSAGE)
             }
             return
         }
@@ -534,44 +864,30 @@ export const makeMatchEntryFormSchema = (
             !context.isExistingFixture &&
             values.date < today
         ) {
-            ctx.addIssue({
-                code: "custom",
-                path: ["date"],
-                message:
-                    "That's in the past — switch to Played to log a match you've played",
-            })
+            issue(
+                "date",
+                "That's in the past — switch to Played to log a match you've played"
+            )
         }
 
         if (values.result !== "na") {
-            ctx.addIssue({
-                code: "custom",
-                path: ["result"],
-                message: "A scheduled match has no result yet",
-            })
+            issue("result", "A scheduled match has no result yet")
+        }
+
+        if (values.team_score.trim() || values.opponent_score.trim()) {
+            issue("team_score", "Add the score once you've played this match")
         }
 
         if (values.minutes_played.trim()) {
-            ctx.addIssue({
-                code: "custom",
-                path: ["minutes_played"],
-                message: "Add minutes once you've played this match",
-            })
+            issue("minutes_played", "Add minutes once you've played this match")
         }
 
         if (values.self_rating !== null) {
-            ctx.addIssue({
-                code: "custom",
-                path: ["self_rating"],
-                message: "Rate the match once you've played it",
-            })
+            issue("self_rating", "Rate the match once you've played it")
         }
 
         if (values.stats.some((stat) => stat.value.trim())) {
-            ctx.addIssue({
-                code: "custom",
-                path: ["stats"],
-                message: "Add stats once you've played this match",
-            })
+            issue("stats", "Add stats once you've played this match")
         }
     })
 
@@ -586,19 +902,35 @@ export const emptyMatchEntryForm = (
     status: DEFAULT_MATCH_STATUS,
     date: "",
     kickoff_time: "",
+    career_entry: "",
+    team_name: "",
     opponent_name: "",
-    match_type: DEFAULT_MATCH_TYPE,
+    team_score: "",
+    opponent_score: "",
+    decided_on_penalties: false,
+    team_penalties: "",
+    opponent_penalties: "",
     result: DEFAULT_MATCH_RESULT,
+    match_type: DEFAULT_MATCH_TYPE,
+    match_format: DEFAULT_MATCH_FORMAT,
+    venue_type: "",
+    competition_name: "",
+    venue: "",
+    appearance: "",
     minutes_played: "",
     position: "",
+    is_captain: false,
+    is_player_of_match: false,
     self_rating: null,
     notes: "",
-    career_entry: "",
-    photo_url: "",
-    photo_public_id: "",
+    video_url: "",
+    goals: [],
     stats: [],
     ...overrides,
 })
+
+const numberToField = (value: number | null): string =>
+    value === null ? "" : String(value)
 
 /**
  * Fill the form from an existing entry, for the edit flow — including the
@@ -611,19 +943,32 @@ export const matchEntryToForm = (entry: MatchEntry): MatchEntryFormValues => ({
     date: entry.date,
     // The API sends HH:MM:SS; <input type="time"> wants HH:MM.
     kickoff_time: entry.kickoff_time ? entry.kickoff_time.slice(0, 5) : "",
+    career_entry: entry.career_entry?.id ?? "",
+    team_name: entry.career_entry ? "" : entry.team_name,
     opponent_name: entry.opponent_name,
-    match_type: entry.match_type,
+    team_score: numberToField(entry.team_score),
+    opponent_score: numberToField(entry.opponent_score),
+    decided_on_penalties: entry.decided_on_penalties,
+    team_penalties: numberToField(entry.team_penalties),
+    opponent_penalties: numberToField(entry.opponent_penalties),
     result: entry.result,
-    minutes_played:
-        entry.minutes_played === null ? "" : String(entry.minutes_played),
+    match_type: entry.match_type,
+    match_format: entry.match_format,
+    venue_type: entry.venue_type,
+    competition_name: entry.competition_name,
+    venue: entry.venue,
+    appearance: entry.appearance,
+    minutes_played: numberToField(entry.minutes_played),
     position: entry.position?.id ?? "",
+    is_captain: entry.is_captain,
+    is_player_of_match: entry.is_player_of_match,
     self_rating: entry.self_rating,
     notes: entry.notes,
-    career_entry: entry.career_entry?.id ?? "",
-    photo_url: entry.photo_url,
-    // Never sent back to the client — the edit form only carries a public_id
-    // when the player uploads a NEW photo during this edit.
-    photo_public_id: "",
+    video_url: entry.video_url,
+    goals: entry.goals.map((goal) => ({
+        method: goal.method,
+        minute: numberToField(goal.minute),
+    })),
     stats: entry.stats.map((stat) => ({
         stat_field_id: stat.stat_field_id,
         value: String(stat.value),
@@ -631,17 +976,12 @@ export const matchEntryToForm = (entry: MatchEntry): MatchEntryFormValues => ({
 })
 
 /**
- * Fill the form from an "Up next" fixture, for the promote flow started from
- * the overdue strip.
+ * Fill the form from an "Up next" fixture: date, team, opponent, competition,
+ * format and venue, which is everything "Add result" prefills.
  *
- * `UpcomingMatch` is deliberately lighter than a full entry, and this is where
- * that costs something: it carries no notes, career stint or photo, so a form
- * seeded from it holds BLANKS for three fields the row may well have. Sending
- * those blanks back would wipe them — which is why the sheet omits any of them
- * the player did not touch from the PATCH (see `toPartialUpdateMatchPayload`).
- *
- * Everything a fixture CAN'T have — result, minutes, rating, stats — is blank
- * here because it is blank server-side too, so those are safe to send.
+ * Everything a fixture CAN'T have — score, result, minutes, rating, stats — is
+ * blank here because it is blank server-side too, so those are safe to send.
+ * Its photos are the one thing this shape does not know; see the sheet's save.
  */
 export const upcomingMatchToForm = (
     fixture: UpcomingMatch
@@ -653,9 +993,16 @@ export const upcomingMatchToForm = (
         kickoff_time: fixture.kickoff_time
             ? fixture.kickoff_time.slice(0, 5)
             : "",
+        career_entry: fixture.career_entry?.id ?? "",
+        team_name: fixture.career_entry ? "" : fixture.team_name,
         opponent_name: fixture.opponent_name,
         match_type: fixture.match_type,
+        match_format: fixture.match_format,
+        venue_type: fixture.venue_type,
+        competition_name: fixture.competition_name,
+        venue: fixture.venue,
         position: fixture.position?.id ?? "",
+        notes: fixture.notes,
     })
 
 // ── Advanced stats (Pro: person.match_stats) ──────────────────
@@ -682,6 +1029,7 @@ export type MatchInsightBest = z.infer<typeof matchInsightBestSchema>
 export const matchInsightStatSchema = z.object({
     field_id: z.string(),
     name: z.string(),
+    name_singular: z.string().default(""),
     short_label: z.string(),
     unit: z.string(),
     value_type: z.enum(STAT_VALUE_TYPES),
@@ -701,6 +1049,64 @@ const matchInsightsLockedSchema = z.object({
     season: insightSeasonSchema,
     matches: z.number(),
 })
+
+/** W-D-L and goals of one bucket ("Home", "7-a-side"). */
+const insightSplitSchema = z.object({
+    label: z.string(),
+    matches: z.number(),
+    wins: z.number(),
+    draws: z.number(),
+    losses: z.number(),
+    goals_for: z.number(),
+    goals_against: z.number(),
+})
+
+export type MatchInsightSplit = z.infer<typeof insightSplitSchema>
+
+const matchInsightOpponentSchema = z.object({
+    opponent_name: z.string(),
+    matches: z.number(),
+    wins: z.number(),
+    draws: z.number(),
+    losses: z.number(),
+    goals_for: z.number(),
+    goals_against: z.number(),
+    my_goals: z.number(),
+    my_assists: z.number(),
+    /** `YYYY-MM-DD`. */
+    last_played: z.string(),
+})
+
+export type MatchInsightOpponent = z.infer<typeof matchInsightOpponentSchema>
+
+const seasonSideSchema = z.object({
+    season: z.number(),
+    matches: z.number(),
+    wins: z.number(),
+    draws: z.number(),
+    losses: z.number(),
+    goals_for: z.number(),
+    goals_against: z.number(),
+    minutes: z.number(),
+    goals: z.number(),
+    assists: z.number(),
+    goals_per_90: z.number().nullable(),
+    assists_per_90: z.number().nullable(),
+    average_rating: z.number().nullable(),
+    win_pct: z.number().nullable(),
+})
+
+export type MatchSeasonSide = z.infer<typeof seasonSideSchema>
+
+const seasonCompareSchema = z.object({
+    season: z.number(),
+    previous_season: z.number(),
+    /** Null when that season has no matches. */
+    this: seasonSideSchema.nullable(),
+    last: seasonSideSchema.nullable(),
+})
+
+export type MatchSeasonCompare = z.infer<typeof seasonCompareSchema>
 
 const matchInsightsUnlockedSchema = z.object({
     locked: z.literal(false),
@@ -738,6 +1144,19 @@ const matchInsightsUnlockedSchema = z.object({
             losses: z.number(),
         })
     ),
+    by_format: z
+        .array(insightSplitSchema.extend({ match_format: z.string() }))
+        .default([]),
+    by_venue_type: z
+        .array(insightSplitSchema.extend({ venue_type: z.string() }))
+        .default([]),
+    /** Most played first. */
+    head_to_head: z.array(matchInsightOpponentSchema).default([]),
+    season_compare: seasonCompareSchema.nullable().default(null),
+    /** How the goals with details went in, most first. */
+    goals_by_method: z
+        .array(z.object({ method: z.string(), label: z.string(), goals: z.number() }))
+        .default([]),
     previous: z
         .object({
             season: z.number(),
@@ -753,6 +1172,120 @@ export const matchInsightsSchema = z.discriminatedUnion("locked", [
     matchInsightsLockedSchema,
     matchInsightsUnlockedSchema,
 ])
+
+// ── Season report and share cards ─────────────────────────────
+
+const playerBlockSchema = z.object({
+    name: z.string(),
+    username: z.string().nullable(),
+    photo_url: z.string().nullable(),
+    position: z.string().nullable(),
+})
+
+/** One match as the report and the season card print it. */
+export const matchRowSchema = z.object({
+    match_id: z.string(),
+    date: z.string(),
+    team: z.string(),
+    opponent_name: z.string(),
+    competition_name: z.string(),
+    match_type: z.string(),
+    match_type_label: z.string(),
+    score_display: z.string().nullable(),
+    result: z.enum(MATCH_RESULTS),
+    minutes_played: z.number().nullable(),
+    goals: z.number(),
+    assists: z.number(),
+    self_rating: z.number().nullable(),
+    highlights: highlightsSchema,
+})
+
+export type MatchRow = z.infer<typeof matchRowSchema>
+
+const seasonTotalsSchema = z.object({
+    matches: z.number(),
+    wins: z.number(),
+    draws: z.number(),
+    losses: z.number(),
+    minutes: z.number(),
+    goals: z.number(),
+    assists: z.number(),
+    goals_for: z.number(),
+    goals_against: z.number(),
+    average_rating: z.number().nullable(),
+})
+
+export type SeasonTotals = z.infer<typeof seasonTotalsSchema>
+
+const seasonHighlightsSchema = z.object({
+    hat_tricks: z.number(),
+    clean_sheets: z.number(),
+    player_of_match: z.number(),
+    captain: z.number(),
+    penalty_wins: z.number(),
+})
+
+export type SeasonHighlights = z.infer<typeof seasonHighlightsSchema>
+
+/** `GET /matches/report`: one calendar year, ready to print (Pro: person.match_report). */
+export const seasonReportSchema = z.object({
+    season: z.number(),
+    player: playerBlockSchema,
+    teams: z.array(z.string()),
+    totals: seasonTotalsSchema,
+    stats: z.array(
+        z.object({
+            field_id: z.string(),
+            name: z.string(),
+            name_singular: z.string().default(""),
+            unit: z.string(),
+            value_type: z.enum(STAT_VALUE_TYPES),
+            total: z.number(),
+            per_90: z.number().nullable(),
+        })
+    ),
+    highlights: seasonHighlightsSchema,
+    best_matches: z.array(matchRowSchema),
+    by_month: z.array(seasonTotalsSchema.extend({ month: z.string() })),
+    matches: z.array(matchRowSchema),
+    /** Every year with a played match, newest first: the picker. */
+    seasons: z.array(z.number()).default([]),
+})
+
+export type SeasonReport = z.infer<typeof seasonReportSchema>
+
+/** What the plan lets a card look like. The route obeys it; the sheet only shows it. */
+const cardDesignsSchema = z.object({
+    allowed: z.array(z.string()),
+    all: z.array(z.string()),
+    can_hide_mark: z.boolean(),
+})
+
+export const matchCardSchema = matchRowSchema.extend({
+    match_format: z.string(),
+    match_format_label: z.string(),
+    venue_type: z.string(),
+    team_score: z.number().nullable(),
+    opponent_score: z.number().nullable(),
+    decided_on_penalties: z.boolean(),
+    team_penalties: z.number().nullable(),
+    opponent_penalties: z.number().nullable(),
+    player: playerBlockSchema,
+    designs: cardDesignsSchema,
+})
+
+export type MatchCardData = z.infer<typeof matchCardSchema>
+
+export const seasonCardSchema = z.object({
+    season: z.number(),
+    player: playerBlockSchema,
+    totals: seasonTotalsSchema,
+    highlights: seasonHighlightsSchema,
+    best_match: matchRowSchema.nullable(),
+    designs: cardDesignsSchema,
+})
+
+export type SeasonCardData = z.infer<typeof seasonCardSchema>
 
 export type MatchInsights = z.infer<typeof matchInsightsSchema>
 export type MatchInsightsUnlocked = z.infer<typeof matchInsightsUnlockedSchema>

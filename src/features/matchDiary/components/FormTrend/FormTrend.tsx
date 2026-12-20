@@ -46,9 +46,8 @@ const yFor = (rating: number): number => {
 const mean = (values: number[]): number =>
     values.reduce((sum, value) => sum + value, 0) / values.length
 
-/** One decimal, no trailing ".0" — 3.5 stays 3.5, 4.0 reads as 4. */
-const oneDecimal = (value: number): string =>
-    String(Math.round(value * 10) / 10)
+/** Always one decimal: "4.0" beside "4.1" reads as the same kind of number. */
+const oneDecimal = (value: number): string => value.toFixed(1)
 
 /**
  * Runs of CONSECUTIVE rated matches. Each run is drawn as its own polyline, so
@@ -124,9 +123,9 @@ export default function FormTrend({
     return (
         <div className={`${styles.wrap} ${className ?? ""}`}>
             <span className={styles.label}>
-                Form
+                Form · last {recent.length}
                 <span className={styles.average}>
-                    avg {average}/{SELF_RATING_MAX}
+                    avg {average} (last {recent.length})
                 </span>
             </span>
 

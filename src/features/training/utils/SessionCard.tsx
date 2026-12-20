@@ -43,7 +43,7 @@ type Palette = {
     lines: boolean
 }
 
-const PALETTES: Record<CardDesign, Palette> = {
+export const PALETTES: Record<CardDesign, Palette> = {
     classic: {
         background: "#F6F8F4",
         ink: "#0A0A0A",
@@ -171,7 +171,7 @@ function Flame({ size, color }: { size: number; color: string }) {
     )
 }
 
-function PitchLines({ width, height, color }: { width: number; height: number; color: string }) {
+export function PitchLines({ width, height, color }: { width: number; height: number; color: string }) {
     const cx = width / 2
     const cy = height / 2
     return (
@@ -190,7 +190,7 @@ function PitchLines({ width, height, color }: { width: number; height: number; c
     )
 }
 
-const initialsOf = (name: string, username: string) => {
+export const initialsOf = (name: string, username: string) => {
     const words = (name || username).trim().split(/\s+/).filter(Boolean)
     return (words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? "G").slice(0, 2)).toUpperCase()
 }

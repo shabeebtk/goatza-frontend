@@ -309,6 +309,10 @@
     background: var(--color-brand-hover);
 }
 
+.seasonChips {
+    margin-top: var(--space-4);
+}
+
 /* ── Section cards ──────────────────────────────────────────── */
 
 .section {

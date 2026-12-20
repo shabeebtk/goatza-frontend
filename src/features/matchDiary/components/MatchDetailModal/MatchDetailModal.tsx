@@ -1,17 +1,13 @@
 "use client"
 
 /**
- * MatchDetailModal — one match, read-only.
+ * MatchDetailModal — the match page: one match, read-only. Editing is a
+ * deliberate second step behind a button, and deleting a third behind a confirm.
  *
- * The diary used to open the EDIT SHEET when a row was tapped, which meant
- * there was no way to simply read a match: everything the player had written
- * came back as form fields, and the only way out of looking at it was Cancel.
- * This is the read. Editing is a deliberate second step behind the button in
- * the footer, and deleting is a third behind a confirm.
- *
- * It renders EVERYTHING the API already returns and the card has to leave out —
- * every stat, the kick-off time, the self rating, the note in full, the photo at
- * size. No new endpoint: `MatchEntrySerializer` was always sending all of it.
+ * A PLAYED match leads with the score, then my numbers, how the goals went in,
+ * the photos and the note. A FIXTURE leads with how far off it is, then the last
+ * meetings with this opponent and the note written before it, and one big "Add
+ * result", which wakes up at kick-off.
  *
  * ── The entry comes in as a prop, and that matters ────────────
  *
@@ -19,7 +15,7 @@
  * useMatchDetailState) rather than handing over only what was tapped. So when
  * the edit sheet saves and closes, this re-renders from the refreshed list and
  * shows the new numbers, which is the exact moment somebody checks whether their
- * edit took.
+ * edit took. The last meetings are the one thing a list row doesn't carry.
  *
  * ── Deleting ─────────────────────────────────────────────────
  *
@@ -29,22 +25,16 @@
  * the list. `onDeletingChange` is what tells the owner not to treat the missing
  * row as a reason to close.
  *
- * ── Scheduled matches ────────────────────────────────────────
- *
- * A fixture cannot carry a result, minutes, a rating or stats — the service
- * refuses it and `match_entry_scheduled_has_no_result` refuses it again — so
- * this does not render empty sections for them. Its primary action reads "Add
- * result", because that is the one thing anybody opens a fixture to do.
- *
  * ── Stacking ─────────────────────────────────────────────────
  *
- * The sheet opens on top of this one (`--z-match-sheet` over `--z-match-detail`)
- * and this stays mounted underneath, so one back press from the sheet lands here.
- * `covered` is how it knows to leave Esc to whatever is on top.
+ * The log sheet and the share sheet open on top of this one and it stays mounted
+ * underneath, so one back press lands here. `covered` (and the share store) is
+ * how it knows to leave Esc to whatever is on top.
  */
 
 import { useEffect, useId, useRef, useState } from "react"
-import dayjs from "dayjs"
+import { useRouter } from "next/navigation"
+import { useQuery } from "@tanstack/react-query"
 import { Icon } from "@iconify/react"
 
 import MediaLightbox from "@/shared/components/ImageLightbox/MediaLightbox"
@@ -54,19 +44,26 @@ import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock"
 import { useHtmlFlag } from "@/shared/hooks/useHtmlFlag"
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
+import { navigateAwayFromOverlays } from "@/shared/hooks/useBackToClose"
 import { returnFocus } from "@/shared/services/focusReturn"
+import { profilePath } from "@/shared/services/profileUrl"
 
 import { useGuardedBack } from "@/shared/hooks/useGuardedBack"
-import { useDeleteMatch } from "../../hooks/useMatchDiary"
+import { entryLookupQuery, useDeleteMatch } from "../../hooks/useMatchDiary"
+import { formatKickoff, formatMatchDay, hasKickedOff, matchCountdown } from "../../matchDates"
 import {
-    MATCH_RESULT_LABELS,
+    MATCH_FORMAT_LABELS,
     MATCH_TYPE_LABELS,
-    opponentHeading,
+    VENUE_TYPE_LABELS,
+    matchTitle,
     resultTone,
+    scoreResultLabel,
     statDetail,
 } from "../../matchDiaryMeta"
 import { getMatchDiaryErrorMessage } from "../../services/matches.api"
+import { useMatchShareStore } from "../../store/matchShare.store"
 import { SELF_RATING_MAX, type MatchEntry } from "../../types"
+import { HeadToHead, HighlightChips } from "../MatchPieces/MatchPieces"
 import styles from "./MatchDetailModal.module.css"
 import {
     BackdropTransition,
@@ -77,8 +74,10 @@ import {
 
 export type MatchDetailModalProps = {
     entry: MatchEntry
-    /** Hand over to the edit sheet, which opens on top of this modal. */
+    /** Hand over to the log sheet, which opens on top of this modal. */
     onEdit: () => void
+    /** The same sheet, on a fixture, already in Played mode. */
+    onAddResult: () => void
     onClose: () => void
     /** Something is open on top, so Esc is not ours to answer. */
     covered?: boolean
@@ -89,6 +88,7 @@ export type MatchDetailModalProps = {
 export default function MatchDetailModal({
     entry,
     onEdit,
+    onAddResult,
     onClose,
     covered = false,
     onDeletingChange,
@@ -97,25 +97,61 @@ export default function MatchDetailModal({
     const [confirmingDelete, setConfirmingDelete] = useState(false)
     const [deleting, setDeleting] = useState(false)
     const [deleteError, setDeleteError] = useState<string | null>(null)
-    const [viewingPhoto, setViewingPhoto] = useState(false)
+    const [viewingPhoto, setViewingPhoto] = useState<number | null>(null)
 
     const deleteMatch = useDeleteMatch()
     const toast = useToast()
     const titleId = useId()
+    const router = useRouter()
+    const share = useMatchShareStore((s) => s.open)
+    const sharing = useMatchShareStore((s) => s.target !== null)
 
     const isFixture = entry.status === "scheduled"
-    const resultLabel = MATCH_RESULT_LABELS[entry.result]
     const tone = isFixture ? "neutral" : resultTone(entry.result)
-    const date = dayjs(entry.date)
-    const kickoff = entry.kickoff_time ? entry.kickoff_time.slice(0, 5) : null
+    const resultLabel = scoreResultLabel(entry.result, entry.decided_on_penalties)
+    const hasScore = entry.team_score !== null && entry.opponent_score !== null
+    const kickoff = formatKickoff(entry.kickoff_time)
+    const countdown = isFixture ? matchCountdown(entry.date, entry.kickoff_time) : ""
+    const canAddResult = isFixture && hasKickedOff(entry.date, entry.kickoff_time)
 
-    const metaLine = [
-        MATCH_TYPE_LABELS[entry.match_type],
-        entry.minutes_played !== null ? `${entry.minutes_played}′` : null,
-        entry.position?.name,
+    /** "Sat 19 Dec · 4:30 PM · District League · Home · 7-a-side" */
+    const whenLine = [
+        formatMatchDay(entry.date),
+        kickoff,
+        entry.competition_name || MATCH_TYPE_LABELS[entry.match_type],
+        entry.venue_type && VENUE_TYPE_LABELS[entry.venue_type],
+        entry.match_format !== "eleven" && MATCH_FORMAT_LABELS[entry.match_format],
     ]
         .filter(Boolean)
         .join(" · ")
+
+    /** What I did, beside the numbers: "Started · 78 min", "Left wing", … */
+    const facts = [
+        {
+            label: "Played",
+            value: [
+                entry.appearance === "started" && "Started",
+                entry.appearance === "sub" && "Came on",
+                entry.minutes_played !== null && `${entry.minutes_played} min`,
+            ]
+                .filter(Boolean)
+                .join(" · "),
+        },
+        { label: "Position", value: entry.position?.name ?? "" },
+        { label: "Venue", value: entry.venue },
+        // Only when the competition took its place above.
+        {
+            label: "Match type",
+            value: entry.competition_name ? MATCH_TYPE_LABELS[entry.match_type] : "",
+        },
+    ].filter((fact) => fact.value)
+
+    const clubPage = entry.career_entry?.organization
+        ? profilePath(entry.career_entry.organization.username, "organization")
+        : null
+
+    // The last meetings come with the single match, never with a list row.
+    const meetings = useQuery({ ...entryLookupQuery(entry.id), enabled: isFixture })
 
     useBodyScrollLock()
     // Full-screen below 768px, over the bars: the toasts stop offsetting for them.
@@ -139,7 +175,7 @@ export default function MatchDetailModal({
             if (event.key !== "Escape") return
             // Each of these answers its own Esc. Answering here too would close
             // this modal out from under it.
-            if (covered || confirmingDelete || viewingPhoto || exiting) return
+            if (covered || sharing || confirmingDelete || viewingPhoto !== null || exiting) return
             event.stopPropagation()
             if (!deleting) close()
         }
@@ -197,13 +233,11 @@ export default function MatchDetailModal({
                         <div className={styles.header} data-tone={tone}>
                             <div className={styles.headerTop}>
                                 {isFixture ? (
-                                    <span
-                                        className={`${styles.chip} ${styles.chipScheduled}`}
-                                    >
-                                        Scheduled
+                                    <span className={`${styles.chip} ${styles.chipScheduled}`}>
+                                        {countdown || "Missing result"}
                                     </span>
                                 ) : (
-                                    // `na` prints nothing — see MATCH_RESULT_LABELS.
+                                    // Nothing for a match with no result recorded.
                                     resultLabel && (
                                         <span
                                             className={`${styles.chip} ${styles.chipResult}`}
@@ -225,47 +259,37 @@ export default function MatchDetailModal({
                                 </button>
                             </div>
 
-                            <h2 className={styles.opponent} id={titleId}>
-                                {opponentHeading(entry.opponent_name)}
-                            </h2>
-
-                            <p className={styles.when}>
-                                {date.format("dddd D MMMM YYYY")}
-                                {kickoff && ` · ${kickoff} kick-off`}
-                            </p>
-
-                            <p className={styles.metaLine}>{metaLine}</p>
-
-                            {entry.career_entry && (
-                                <p className={styles.career}>
-                                    <span>Playing for</span>{" "}
-                                    <span className={styles.careerValue}>
-                                        <span className={styles.careerName}>
-                                            {entry.career_entry.organization_name}
-                                        </span>
-                                        {/* Only `verified` earns the tick. */}
-                                        {entry.career_entry.verification_status ===
-                                            "verified" && (
-                                                <span
-                                                    className={styles.verified}
-                                                    role="img"
-                                                    aria-label="Verified"
-                                                >
-                                                    <Icon
-                                                        icon="mdi:check-decagram"
-                                                        width={14}
-                                                        height={14}
-                                                        aria-hidden="true"
-                                                    />
-                                                </span>
-                                            )}
+                            {hasScore ? (
+                                <h2 className={styles.scoreline} id={titleId}>
+                                    <span className={styles.side}>
+                                        {entry.team_display || "My team"}
+                                    </span>{" "}
+                                    <span className={styles.bigScore}>
+                                        {entry.team_score} – {entry.opponent_score}
+                                    </span>{" "}
+                                    <span className={styles.side}>
+                                        {entry.opponent_name || "Opponent"}
                                     </span>
+                                </h2>
+                            ) : (
+                                <h2 className={styles.opponent} id={titleId}>
+                                    {matchTitle(entry)}
+                                </h2>
+                            )}
+
+                            {entry.decided_on_penalties && (
+                                <p className={styles.pensLine}>
+                                    {entry.team_penalties}–{entry.opponent_penalties} on penalties
                                 </p>
                             )}
+
+                            <p className={styles.when}>{whenLine}</p>
+
+                            <HighlightChips highlights={entry.highlights} />
                         </div>
 
                         <div className={styles.body}>
-                            {/* ── Stats ── All of them. The card stops at three. */}
+                            {/* ── My stats ── All of them. */}
                             {entry.stats.length > 0 && (
                                 <div className={styles.tiles}>
                                     {entry.stats.map((stat) => {
@@ -295,10 +319,19 @@ export default function MatchDetailModal({
                                 </div>
                             )}
 
-                            {/* ── Rating ──
-                                Absent entirely when unrated. Five empty outlines
-                                would read as "rated zero", which the form cannot
-                                even produce. */}
+                            {facts.length > 0 && (
+                                <dl className={styles.facts}>
+                                    {facts.map((fact) => (
+                                        <div key={fact.label} className={styles.fact}>
+                                            <dt>{fact.label}</dt>
+                                            <dd>{fact.value}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            )}
+
+                            {/* Absent when unrated: five empty outlines would read
+                                as "rated zero", which the form cannot produce. */}
                             {entry.self_rating !== null && (
                                 <div className={styles.rating}>
                                     <span className={styles.ratingLabel}>
@@ -309,53 +342,139 @@ export default function MatchDetailModal({
                                         role="img"
                                         aria-label={`${entry.self_rating} out of ${SELF_RATING_MAX}`}
                                     >
-                                        {Array.from(
-                                            { length: SELF_RATING_MAX },
-                                            (_, index) => (
-                                                <Icon
-                                                    key={index}
-                                                    icon={
-                                                        index <
-                                                            (entry.self_rating ?? 0)
-                                                            ? "mdi:star"
-                                                            : "mdi:star-outline"
-                                                    }
-                                                    width={20}
-                                                    height={20}
-                                                    aria-hidden="true"
-                                                />
-                                            )
-                                        )}
+                                        {Array.from({ length: SELF_RATING_MAX }, (_, index) => (
+                                            <Icon
+                                                key={index}
+                                                icon={
+                                                    index < (entry.self_rating ?? 0)
+                                                        ? "mdi:star"
+                                                        : "mdi:star-outline"
+                                                }
+                                                width={20}
+                                                height={20}
+                                                aria-hidden="true"
+                                            />
+                                        ))}
                                     </span>
                                 </div>
                             )}
 
+                            {entry.goals.length > 0 && (
+                                <section>
+                                    <h3 className={styles.sectionTitle}>
+                                        {entry.goals.length === 1 ? "My goal" : "My goals"}
+                                    </h3>
+                                    <ul className={styles.goals}>
+                                        {entry.goals.map((goal, index) => (
+                                            <li key={index}>
+                                                <Icon
+                                                    icon="mdi:soccer"
+                                                    width={16}
+                                                    height={16}
+                                                    aria-hidden="true"
+                                                />
+                                                {goal.method_label}
+                                                {goal.minute !== null && ` · ${goal.minute}'`}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            )}
+
+                            {isFixture && (
+                                <HeadToHead
+                                    opponent={entry.opponent_name}
+                                    rows={meetings.data?.head_to_head_preview ?? []}
+                                />
+                            )}
+
+                            {entry.photos.length > 0 && (
+                                <ul className={styles.photos} aria-label="Photos">
+                                    {entry.photos.map((photo, index) => (
+                                        <li key={photo.id}>
+                                            <button
+                                                type="button"
+                                                className={styles.photoBtn}
+                                                onClick={() => setViewingPhoto(index)}
+                                                aria-label={`View photo ${index + 1} of ${entry.photos.length}`}
+                                            >
+                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                <img
+                                                    src={photo.url}
+                                                    alt=""
+                                                    className={styles.photo}
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                />
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+
+                            {entry.video_url && (
+                                <a
+                                    className={styles.videoBtn}
+                                    href={entry.video_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    <Icon
+                                        icon="mdi:play-circle-outline"
+                                        width={20}
+                                        height={20}
+                                        aria-hidden="true"
+                                    />
+                                    Watch video
+                                </a>
+                            )}
+
                             {entry.notes.trim() && (
                                 <div className={styles.note}>
-                                    <span className={styles.noteLabel}>Your note</span>
+                                    <span className={styles.noteLabel}>
+                                        {isFixture ? "Your prep note" : "Your note"}
+                                    </span>
                                     {/* pre-wrap: a note written as three short
                                         lines was written that way on purpose. */}
                                     <p className={styles.noteText}>{entry.notes}</p>
                                 </div>
                             )}
 
-                            {/* Blank string when there is no photo, never null. */}
-                            {entry.photo_url && (
-                                <button
-                                    type="button"
-                                    className={styles.photoBtn}
-                                    onClick={() => setViewingPhoto(true)}
-                                    aria-label="View photo full size"
-                                >
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                        src={entry.photo_url}
-                                        alt=""
-                                        className={styles.photo}
-                                        loading="lazy"
-                                        decoding="async"
-                                    />
-                                </button>
+                            {entry.career_entry && (
+                                <div className={styles.club}>
+                                    <span className={styles.clubLabel}>Playing for</span>
+                                    {clubPage ? (
+                                        <a
+                                            className={styles.clubLink}
+                                            href={clubPage}
+                                            onClick={(event) => {
+                                                // A new tab is the browser's business.
+                                                if (event.metaKey || event.ctrlKey) return
+                                                event.preventDefault()
+                                                navigateAwayFromOverlays(clubPage, router)
+                                            }}
+                                        >
+                                            {entry.career_entry.organization_name}
+                                        </a>
+                                    ) : (
+                                        <span>{entry.career_entry.organization_name}</span>
+                                    )}
+                                    {/* Only `verified` earns the tick. */}
+                                    {entry.career_entry.verification_status === "verified" && (
+                                        <span
+                                            className={styles.verified}
+                                            role="img"
+                                            aria-label="Verified"
+                                        >
+                                            <Icon
+                                                icon="mdi:check-decagram"
+                                                width={14}
+                                                height={14}
+                                                aria-hidden="true"
+                                            />
+                                        </span>
+                                    )}
+                                </div>
                             )}
 
                             {deleteError && (
@@ -372,17 +491,51 @@ export default function MatchDetailModal({
 
                         {/* ── Footer ── */}
                         <div className={styles.footer}>
+                            {isFixture ? (
+                                <button
+                                    type="button"
+                                    className={styles.primaryBtn}
+                                    onClick={onAddResult}
+                                    disabled={deleting || !canAddResult}
+                                >
+                                    {deleting
+                                        ? "Deleting…"
+                                        : canAddResult
+                                            ? "Add result"
+                                            : "Add result after kick-off"}
+                                </button>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className={styles.primaryBtn}
+                                    onClick={() =>
+                                        share({ kind: "match", matchId: entry.id, date: entry.date })
+                                    }
+                                    disabled={deleting}
+                                >
+                                    <Icon
+                                        icon="mdi:share-variant"
+                                        width={18}
+                                        height={18}
+                                        aria-hidden="true"
+                                    />
+                                    {deleting ? "Deleting…" : "Share"}
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 className={styles.editBtn}
                                 onClick={onEdit}
                                 disabled={deleting}
+                                aria-label={isFixture ? "Edit fixture" : "Edit match"}
                             >
-                                {deleting
-                                    ? "Deleting…"
-                                    : isFixture
-                                        ? "Add result"
-                                        : "Edit match"}
+                                <Icon
+                                    icon="mdi:pencil-outline"
+                                    width={18}
+                                    height={18}
+                                    aria-hidden="true"
+                                />
+                                Edit
                             </button>
                             {/* aria-disabled, not disabled: ConfirmDialog hands
                                 focus back here as it closes, and a disabled button
@@ -429,11 +582,16 @@ export default function MatchDetailModal({
                 />
 
                 <OverlayPresence>
-                    {viewingPhoto && (
+                    {viewingPhoto !== null && (
                         <MediaLightbox
-                            media={[{ media_type: "image", file_url: entry.photo_url }]}
-                            label="Match photo"
-                            onClose={() => setViewingPhoto(false)}
+                            media={entry.photos.map((photo) => ({
+                                id: photo.id,
+                                media_type: "image" as const,
+                                file_url: photo.url,
+                            }))}
+                            startIndex={viewingPhoto}
+                            label="Match photos"
+                            onClose={() => setViewingPhoto(null)}
                         />
                     )}
                 </OverlayPresence>

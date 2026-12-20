@@ -12,7 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { useUpgradeSheetStore } from "@/features/plans/store/upgradeSheet.store"
 import { useAuthStore } from "@/store/auth.store"
-import AdvancedStatsCard, { formatRate, monthLabel, perMatchDelta, PER_90_FOOTNOTE } from "./AdvancedStatsCard"
+import AdvancedStatsCard, { monthLabel, perMatchDelta, PER_90_FOOTNOTE } from "./AdvancedStatsCard"
+import { formatRate } from "./formatRate"
 
 const mocks = vi.hoisted(() => ({ get: vi.fn() }))
 
@@ -174,7 +175,7 @@ describe("unlocked", () => {
         const goalCells = Array.from(goals.querySelectorAll("td")).map((cell) => cell.textContent)
         expect(goalCells[0]).toBe("5")
         expect(goalCells[1]).toContain("1.25")
-        expect(goalCells[2]).toBe("1.5")
+        expect(goalCells[2]).toBe("1.50")
 
         const passes = screen.getByRole("rowheader", { name: /Pass accuracy/ }).closest("tr") as HTMLElement
         const passCells = Array.from(passes.querySelectorAll("td")).map((cell) => cell.textContent)
@@ -194,8 +195,8 @@ describe("unlocked", () => {
 
         const up = screen.getByLabelText("Up 0.25 per match on 2025")
         expect(up.textContent).toBe("▲ 0.25")
-        const down = screen.getByLabelText("Down 2 per match on 2025")
-        expect(down.textContent).toBe("▼ 2")
+        const down = screen.getByLabelText("Down 2.00 per match on 2025")
+        expect(down.textContent).toBe("▼ 2.00")
         expect(screen.getByLabelText("Same as 2025").textContent).toBe("= 0")
     })
 
@@ -385,6 +386,166 @@ describe("stats nobody logs", () => {
     })
 })
 
+const split = (label: string, matches: number, goals: [number, number] = [0, 0]) => ({
+    label,
+    matches,
+    wins: matches,
+    draws: 0,
+    losses: 0,
+    goals_for: goals[0],
+    goals_against: goals[1],
+})
+
+const opponent = (name: string, overrides: Record<string, unknown> = {}) => ({
+    opponent_name: name,
+    matches: 3,
+    wins: 2,
+    draws: 0,
+    losses: 1,
+    goals_for: 7,
+    goals_against: 4,
+    my_goals: 3,
+    my_assists: 1,
+    last_played: "2025-08-15",
+    ...overrides,
+})
+
+const side = (season: number, overrides: Record<string, unknown> = {}) => ({
+    season,
+    matches: 10,
+    wins: 5,
+    draws: 2,
+    losses: 3,
+    goals_for: 20,
+    goals_against: 12,
+    minutes: 800,
+    goals: 8,
+    assists: 3,
+    goals_per_90: 0.9,
+    assists_per_90: 0.34,
+    average_rating: 3.5,
+    win_pct: 50,
+    ...overrides,
+})
+
+describe("the later sections", () => {
+    const show = async (overrides: Record<string, unknown>) => {
+        mocks.get.mockResolvedValue(answer(unlocked(overrides)))
+        const view = renderCard({ year: 2026 })
+        await screen.findAllByText("Goals")
+        return view
+    }
+    const section = (name: string) => screen.queryByRole("region", { name })
+
+    it("are all absent when they have nothing to say", async () => {
+        await show({})
+        for (const name of [
+            "Home vs Away",
+            "By format",
+            "Head-to-head",
+            "This season vs last",
+            "How you score",
+        ]) {
+            expect(section(name), name).toBeNull()
+        }
+    })
+
+    it("split home and away, without the matches that didn't say", async () => {
+        await show({
+            by_venue_type: [
+                { ...split("Home", 2, [5, 1]), venue_type: "home" },
+                { ...split("Not set", 4), venue_type: "" },
+                { ...split("Away", 1, [1, 0]), venue_type: "away" },
+            ],
+        })
+        const text = section("Home vs Away")?.textContent ?? ""
+        expect(text).toContain("Home · 2 matches2W 0D 0L · 5–1")
+        expect(text).toContain("Away · 1 match1W")
+        expect(text).not.toContain("Not set")
+    })
+
+    it("show formats only from two of them", async () => {
+        const eleven = { ...split("11-a-side", 3), match_format: "eleven" }
+        const { unmount } = await show({ by_format: [eleven] })
+        expect(section("By format")).toBeNull()
+        unmount()
+        await show({ by_format: [eleven, { ...split("7-a-side", 1), match_format: "seven" }] })
+        expect(section("By format")?.textContent).toContain("7-a-side · 1 match")
+    })
+
+    it("open an opponent in place, and cut a long list short", async () => {
+        await show({ head_to_head: ["A", "B", "C", "D", "E", "F"].map((name) => opponent(`${name} FC`)) })
+        expect(screen.queryByText("F FC")).toBeNull()
+        // Six fit on a screen: no search box for them.
+        expect(screen.queryByRole("searchbox")).toBeNull()
+
+        fireEvent.click(screen.getByRole("button", { name: "Show all 6" }))
+        expect(screen.getByText("F FC")).toBeTruthy()
+
+        const row = screen.getByRole("button", { name: /A FC/ })
+        expect(row.getAttribute("aria-expanded")).toBe("false")
+        fireEvent.click(row)
+        expect(screen.getByText("7–4")).toBeTruthy()
+        expect(screen.getByText("Last played").nextElementSibling?.textContent).toBe(
+            "Fri 15 Aug 2025"
+        )
+    })
+
+    it("search a long list of opponents", async () => {
+        const names = ["A", "B", "C", "D", "E", "F", "G", "Kochi"]
+        await show({ head_to_head: names.map((name) => opponent(`${name} FC`)) })
+        const box = screen.getByRole("searchbox", { name: "Find an opponent" })
+        fireEvent.change(box, { target: { value: "koch" } })
+        expect(screen.getByText("Kochi FC")).toBeTruthy()
+        expect(screen.queryByText("A FC")).toBeNull()
+        fireEvent.change(box, { target: { value: "zzz" } })
+        expect(screen.getByText("No opponent called “zzz”.")).toBeTruthy()
+    })
+
+    it("put this season beside the last, with the change", async () => {
+        await show({
+            season_compare: {
+                season: 2026,
+                previous_season: 2025,
+                this: side(2026, { goals: 11, win_pct: 60, average_rating: null }),
+                last: side(2025, { average_rating: null }),
+            },
+        })
+        const region = section("This season vs last") as HTMLElement
+        const row = (name: string) =>
+            Array.from(region.querySelectorAll("tr")).find(
+                (tr) => tr.querySelector("th")?.textContent === name
+            )
+        expect(row("Goals")?.textContent).toContain("118")
+        expect(row("Goals")?.textContent).toContain("▲ 3")
+        expect(row("Win rate")?.textContent).toContain("60%50%")
+        expect(row("Goals per 90")?.textContent).toContain("0.90")
+        // Nobody rated a match in either: no row of dashes.
+        expect(row("Avg rating")).toBeUndefined()
+    })
+
+    it("leave the comparison out when there is no last season", async () => {
+        await show({
+            season_compare: { season: 2026, previous_season: 2025, this: side(2026), last: null },
+        })
+        expect(section("This season vs last")).toBeNull()
+    })
+
+    it("say how the goals went in", async () => {
+        await show({
+            goals_by_method: [
+                { method: "right_foot", label: "Right foot", goals: 4 },
+                { method: "header", label: "Header", goals: 1 },
+                { method: "penalty", label: "Penalty", goals: 0 },
+            ],
+        })
+        const text = section("How you score")?.textContent ?? ""
+        expect(text).toContain("Right foot4 goals")
+        expect(text).toContain("Header1 goal")
+        expect(text).not.toContain("Penalty")
+    })
+})
+
 describe("states", () => {
     it("shows nothing when no match is in scope", async () => {
         mocks.get.mockResolvedValue(answer(unlocked({ matches: 0, per_stat: [], by_month: [], by_match_type: [] })))
@@ -413,10 +574,10 @@ describe("states", () => {
 })
 
 describe("helpers", () => {
-    it("formats a rate to two decimals at most, and a null as a dash", () => {
-        expect(formatRate(1.5)).toBe("1.5")
+    it("formats a rate to two decimals always, and a null as a dash", () => {
+        expect(formatRate(1.5)).toBe("1.50")
         expect(formatRate(1.256)).toBe("1.26")
-        expect(formatRate(2)).toBe("2")
+        expect(formatRate(2)).toBe("2.00")
         expect(formatRate(null)).toBe("—")
     })
 

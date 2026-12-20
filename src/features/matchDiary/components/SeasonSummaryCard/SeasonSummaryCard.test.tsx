@@ -18,6 +18,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 
+import { makeSummary } from "../../testing"
 import type { MatchSummary } from "../../types"
 import FormTrend from "../FormTrend/FormTrend"
 import SeasonSummaryCard from "./SeasonSummaryCard"
@@ -28,21 +29,21 @@ vi.mock("@iconify/react", () => ({
 
 afterEach(cleanup)
 
-const summary = (overrides: Partial<MatchSummary> = {}): MatchSummary => ({
-    total_matches: 23,
-    wins: 14,
-    draws: 4,
-    losses: 5,
-    minutes_total: 1870,
-    average_rating: 3.8,
-    form: [],
-    stats: [],
-    ...overrides,
-})
+const summary = (overrides: Partial<MatchSummary> = {}): MatchSummary =>
+    makeSummary({
+        total_matches: 23,
+        wins: 14,
+        draws: 4,
+        losses: 5,
+        minutes_total: 1870,
+        average_rating: 3.8,
+        ...overrides,
+    })
 
 const goals = (total: number) => ({
     stat_field_id: "s1",
     name: "Goals",
+    name_singular: "Goal",
     short_label: "G",
     unit: "",
     value_type: "integer" as const,
@@ -105,7 +106,9 @@ describe("the headline", () => {
     it("says 'goal', not 'goals', at a total of one", () => {
         render(<SeasonSummaryCard summary={summary({ stats: [goals(1)] })} />)
 
-        expect(screen.getByText(/matches/).textContent).toContain("1 goal")
+        const headline = screen.getByText(/matches/).textContent
+        expect(headline).toContain("1 goal ")
+        expect(headline).not.toContain("1 goals")
     })
 
     it("still has something to say with no stats logged at all", () => {
@@ -170,6 +173,39 @@ describe("three matches logged", () => {
     })
 })
 
+describe("what stood out", () => {
+    it("is said in words, each in the singular at one", () => {
+        render(
+            <SeasonSummaryCard
+                summary={summary({ hat_tricks: 1, clean_sheets: 3, player_of_match_count: 2 })}
+            />
+        )
+        const list = screen.getByRole("list", { name: "Season highlights" })
+        expect(Array.from(list.children).map((line) => line.textContent)).toEqual([
+            "1 hat-trick",
+            "3 clean sheets",
+            "2× player of the match",
+        ])
+    })
+
+    it("is not there when nothing did", () => {
+        render(<SeasonSummaryCard summary={summary()} />)
+        expect(screen.queryByRole("list", { name: "Season highlights" })).toBeNull()
+    })
+})
+
+describe("sharing the season", () => {
+    it("is offered only where the card is given a way to do it", () => {
+        const onShare = vi.fn()
+        const { rerender } = render(<SeasonSummaryCard summary={summary()} />)
+        expect(screen.queryByRole("button", { name: "Share" })).toBeNull()
+
+        rerender(<SeasonSummaryCard summary={summary()} onShare={onShare} />)
+        fireEvent.click(screen.getByRole("button", { name: "Share" }))
+        expect(onShare).toHaveBeenCalledTimes(1)
+    })
+})
+
 // ── FormTrend ─────────────────────────────────────────────────
 
 describe("compact", () => {
@@ -204,6 +240,12 @@ describe("FormTrend", () => {
     it("stays hidden below three rated matches", () => {
         const { container } = render(<FormTrend ratings={[4, null, 3]} />)
         expect(container.innerHTML).toBe("")
+    })
+
+    it("says how many matches it covers, gaps included", () => {
+        render(<FormTrend ratings={[4, 3, 5, null]} />)
+        expect(screen.getByText(/Form · last 4/)).toBeTruthy()
+        expect(screen.getByText("avg 4.0 (last 4)")).toBeTruthy()
     })
 
     it("breaks the line at a gap instead of drawing through it", () => {

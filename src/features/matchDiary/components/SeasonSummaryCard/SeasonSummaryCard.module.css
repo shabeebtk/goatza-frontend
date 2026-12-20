@@ -64,6 +64,48 @@
     width: 130px;
 }
 
+.shareBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 44px;
+    /* The target is 44px; the row stays the height it was. */
+    margin: -10px 0;
+    padding: 0;
+    border: 0;
+
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semi);
+
+    background: transparent;
+    color: var(--color-brand-strong);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.shareBtn:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+
+.highlights {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.highlights li {
+    padding: 3px var(--space-3);
+    border-radius: var(--radius-full);
+    font-family: var(--font-ui);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
+    line-height: 1.5;
+    background: var(--color-brand-subtle);
+    color: var(--color-brand-strong);
+}
+
 /* ── Headline ────────────────────────────────────────────────── */
 /* Wraps rather than truncating. At 320px "23 matches · 14 goals ·
    1,870 minutes" takes two lines, and two lines of whole numbers beat

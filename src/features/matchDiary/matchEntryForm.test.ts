@@ -9,7 +9,8 @@
  *      will later be asked to defend.
  *   2. The date rules. The past-fixture rule has to NOT fire on an overdue
  *      fixture, which is the exact row the diary keeps nagging them to log.
- *   3. Empty stats. "" is "not logged" and must never reach the wire as a 0 —
+ *   3. The score. Both sides, or no save; a shootout only when it is level.
+ *   4. Empty stats. "" is "not logged" and must never reach the wire as a 0 —
  *      the summary's zero_count is what makes clean sheets mean anything.
  */
 
@@ -19,37 +20,42 @@ import {
     sanitizeStatInput,
     stepStatValue,
 } from "./components/MatchEntrySheet/StatInputRow"
-import { toCreateMatchPayload, toPartialUpdateMatchPayload } from "./services/matches.api"
 import {
+    minutesFor,
+    sameFormValues,
+    sanitizeScore,
+    splitStats,
+    stepScore,
+    stintCoversDate,
+    teamChoices,
+} from "./components/MatchEntrySheet/formLogic"
+import { toCreateMatchPayload, toUpdateMatchPayload } from "./services/matches.api"
+import {
+    CRICKET_STATS,
+    FOOTBALL_STATS,
+    logged,
+    makeEntry,
+    makeOldEntry,
+    makeStatField,
+    makeUpcoming,
+} from "./testing"
+import {
+    GOALS_OVER_SCORE_MESSAGE,
+    SCORE_REQUIRED_MESSAGE,
     emptyMatchEntryForm,
     makeMatchEntryFormSchema,
+    matchEntryToForm,
+    resultFromScore,
     todayIso,
     upcomingMatchToForm,
-    type MatchStatField,
-    type UpcomingMatch,
 } from "./types"
 
 // ── Fixtures ──────────────────────────────────────────────────
 
-const statField = (
-    overrides: Partial<MatchStatField> = {}
-): MatchStatField => ({
-    id: "stat-1",
-    name: "Goals",
-    short_label: "G",
-    unit: "",
-    value_type: "integer",
-    is_primary: true,
-    order: 1,
-    position_ids: [],
-    ...overrides,
-})
-
-const INTEGER_FIELD = statField()
-const DECIMAL_FIELD = statField({
+const INTEGER_FIELD = makeStatField()
+const DECIMAL_FIELD = makeStatField({
     id: "stat-2",
     name: "Distance covered",
-    short_label: "DIST",
     unit: "km",
     value_type: "decimal",
 })
@@ -69,8 +75,14 @@ const playedForm = (overrides = {}) =>
     emptyMatchEntryForm({
         sport: "sport-1",
         date: todayIso(),
+        team_score: "3",
+        opponent_score: "1",
         ...overrides,
     })
+
+/** A form with nothing on it that only a played match has. */
+const fixtureForm = (overrides = {}) =>
+    playedForm({ status: "scheduled", team_score: "", opponent_score: "", ...overrides })
 
 // ── Stat input ────────────────────────────────────────────────
 
@@ -176,7 +188,7 @@ describe("match entry date rules", () => {
 
     it("refuses a NEW fixture dated in the past", () => {
         const result = schema.safeParse(
-            playedForm({ status: "scheduled", date: dayOffset(-1) })
+            fixtureForm({ date: dayOffset(-1) })
         )
         expect(result.success).toBe(false)
         expect(result.error?.issues[0]?.path).toEqual(["date"])
@@ -184,7 +196,7 @@ describe("match entry date rules", () => {
 
     it("accepts an EXISTING fixture dated in the past — that is what overdue means", () => {
         const result = existingFixtureSchema.safeParse(
-            playedForm({ status: "scheduled", date: dayOffset(-9) })
+            fixtureForm({ date: dayOffset(-9) })
         )
         expect(result.success).toBe(true)
     })
@@ -224,15 +236,10 @@ describe("match entry field rules", () => {
 
     it("refuses a fixture carrying anything only a played match can have", () => {
         const fixture = (overrides: object) =>
-            schema.safeParse(
-                playedForm({
-                    status: "scheduled",
-                    date: dayOffset(3),
-                    ...overrides,
-                })
-            )
+            schema.safeParse(fixtureForm({ date: dayOffset(3), ...overrides }))
 
         expect(fixture({ result: "win" }).success).toBe(false)
+        expect(fixture({ team_score: "2", opponent_score: "1" }).success).toBe(false)
         expect(fixture({ minutes_played: "90" }).success).toBe(false)
         expect(fixture({ self_rating: 4 }).success).toBe(false)
         expect(
@@ -263,65 +270,293 @@ describe("toCreateMatchPayload", () => {
         ])
     })
 
-    it("sends no photo unless both halves are set", () => {
-        expect(
-            toCreateMatchPayload(playedForm({ photo_url: "https://x/y.webp" }))
-        ).not.toHaveProperty("photo_url")
+    it("sends the score and leaves the result to the server", () => {
+        const payload = toCreateMatchPayload(playedForm({ result: "loss" }), { clientRef: "ref-1" })
+        expect(payload).toMatchObject({ client_ref: "ref-1", team_score: 3, opponent_score: 1 })
+        expect(payload).not.toHaveProperty("result")
+        expect(payload.timezone).toBeTruthy()
+    })
 
+    it("sends the picked result when the sport keeps no score", () => {
         expect(
-            toCreateMatchPayload(
-                playedForm({
-                    photo_url: "https://x/y.webp",
-                    photo_public_id: "users/1/matches/y",
-                })
-            )
-        ).toMatchObject({
-            photo_url: "https://x/y.webp",
-            photo_public_id: "users/1/matches/y",
+            toCreateMatchPayload(playedForm({ team_score: "", opponent_score: "", result: "win" }))
+        ).toMatchObject({ result: "win", team_score: null, opponent_score: null })
+    })
+
+    it("names one team: the club from the career, or what was typed", () => {
+        expect(
+            toCreateMatchPayload(playedForm({ career_entry: "c1", team_name: "Riverbank" }))
+        ).toMatchObject({ career_entry: "c1", team_name: "" })
+        expect(toCreateMatchPayload(playedForm({ team_name: " College XI " }))).toMatchObject({
+            career_entry: null,
+            team_name: "College XI",
         })
+    })
+
+    it("sends goal details only for goals that were scored, and said", () => {
+        const goals = [
+            { method: "header", minute: "12" },
+            { method: "", minute: "40" },
+            { method: "penalty", minute: "" },
+        ]
+        const stats = (value: string) => [{ stat_field_id: "stat-goals", value }]
+        const sent = (value: string) =>
+            toCreateMatchPayload(playedForm({ goals, stats: stats(value) }), {
+                goalsFieldId: "stat-goals",
+            }).goals
+        expect(sent("3")).toEqual([
+            { method: "header", minute: 12 },
+            { method: "penalty", minute: null },
+        ])
+        // Taken back down to one goal: the rows past it go too.
+        expect(sent("1")).toEqual([{ method: "header", minute: 12 }])
+    })
+
+    it("makes a pasted link an https one", () => {
+        const url = (video_url: string) => toCreateMatchPayload(playedForm({ video_url })).video_url
+        expect(url("youtu.be/x")).toBe("https://youtu.be/x")
+        expect(url("http://youtu.be/x")).toBe("https://youtu.be/x")
+        expect(url("")).toBe("")
+    })
+
+    it("strips a fixture to what a fixture is", () => {
+        const payload = toCreateMatchPayload(playedForm({ status: "scheduled", is_captain: true }))
+        for (const key of ["team_score", "result", "is_captain", "stats", "goals", "video_url"]) {
+            expect(payload, key).not.toHaveProperty(key)
+        }
     })
 })
 
-describe("toPartialUpdateMatchPayload", () => {
-    it("removes the keys the sheet never loaded, so a PATCH cannot blank them", () => {
-        const payload = toPartialUpdateMatchPayload(
-            playedForm({ opponent_name: "Riverside FC" }),
-            ["notes", "career_entry"]
-        )
+describe("photos in a payload", () => {
+    it("are left out when they were not touched, and sent whole when they were", () => {
+        expect(toUpdateMatchPayload(playedForm())).not.toHaveProperty("photos")
+        const photos = [{ url: "https://x/y.webp", public_id: "y" }]
+        expect(toUpdateMatchPayload(playedForm(), { photos }).photos).toEqual(photos)
+        expect(toUpdateMatchPayload(playedForm(), { photos: [] }).photos).toEqual([])
+    })
+})
 
-        expect(payload).not.toHaveProperty("notes")
-        expect(payload).not.toHaveProperty("career_entry")
-        expect(payload.opponent_name).toBe("Riverside FC")
+// ── The score ─────────────────────────────────────────────────
+
+describe("the score's rules", () => {
+    const check = (overrides: object, context = {}) => {
+        const result = makeMatchEntryFormSchema(context).safeParse(playedForm(overrides))
+        return result.success ? null : result.error.issues[0].message
+    }
+
+    it("needs both sides, unless the sport keeps none", () => {
+        expect(check({ team_score: "" })).toBe(SCORE_REQUIRED_MESSAGE)
+        expect(check({ opponent_score: "" })).toBe(SCORE_REQUIRED_MESSAGE)
+        expect(check({ team_score: "0", opponent_score: "0" })).toBeNull()
+        expect(check({ team_score: "", opponent_score: "" }, { scoreRequired: false })).toBeNull()
+    })
+
+    it("holds my goals to the team's", () => {
+        const stats = [{ stat_field_id: "stat-goals", value: "4" }]
+        const context = { goalsFieldId: "stat-goals" }
+        expect(check({ stats }, context)).toBe(GOALS_OVER_SCORE_MESSAGE)
+        expect(check({ stats, team_score: "4" }, context)).toBeNull()
+    })
+
+    it("wants a winner from a shootout, and ignores one when it isn't level", () => {
+        const level = { team_score: "1", opponent_score: "1", decided_on_penalties: true }
+        expect(check(level)).toMatch(/penalty score for both/)
+        expect(check({ ...level, team_penalties: "4", opponent_penalties: "4" })).toMatch(/has a winner/)
+        expect(check({ ...level, team_penalties: "4", opponent_penalties: "3" })).toBeNull()
+        expect(check({ decided_on_penalties: true })).toBeNull()
+    })
+
+    it("stops at 99 and at 30 penalties", () => {
+        expect(check({ team_score: "100" })).toMatch(/0 to 99/)
+        expect(
+            check({ team_score: "1", opponent_score: "1", team_penalties: "31" })
+        ).toMatch(/0 to 30/)
+    })
+
+    it.each([
+        [["3", "1"], false, ["", ""], "win"],
+        [["0", "2"], false, ["", ""], "loss"],
+        [["1", "1"], false, ["", ""], "draw"],
+        [["1", "1"], true, ["4", "3"], "win"],
+        [["1", "1"], true, ["3", "4"], "loss"],
+        [["1", "1"], true, ["", ""], "draw"],
+        [["1", ""], false, ["", ""], null],
+    ] as const)("reads %j (pens %s %j) as %s", (score, pens, shootout, result) => {
+        expect(
+            resultFromScore({
+                team_score: score[0],
+                opponent_score: score[1],
+                decided_on_penalties: pens,
+                team_penalties: shootout[0],
+                opponent_penalties: shootout[1],
+            })
+        ).toBe(result)
+    })
+})
+
+describe("the steppers", () => {
+    it("fill the blank other side with 0 on the first tap", () => {
+        expect(stepScore("", "", 1, 99)).toEqual(["1", "0"])
+        expect(stepScore("", "", -1, 99)).toEqual(["0", "0"])
+        expect(stepScore("", "2", 1, 99)).toEqual(["1", "2"])
+    })
+
+    it("stay between 0 and the top", () => {
+        expect(stepScore("0", "1", -1, 99)).toEqual(["0", "1"])
+        expect(stepScore("30", "1", 1, 30)).toEqual(["30", "1"])
+    })
+
+    it("take digits only from the keypad", () => {
+        expect(sanitizeScore("1a")).toBe("1")
+        expect(sanitizeScore("007")).toBe("0")
+        expect(sanitizeScore("03")).toBe("3")
+        expect(sanitizeScore("-")).toBe("")
+    })
+})
+
+// ── The form's small rules ────────────────────────────────────
+
+describe("minutesFor", () => {
+    it("guesses only for a starter, and only where the length is known", () => {
+        expect(minutesFor("started", "eleven")).toBe("90")
+        expect(minutesFor("started", "seven")).toBe("40")
+        expect(minutesFor("started", "five")).toBe("40")
+        expect(minutesFor("started", "other")).toBe("")
+        expect(minutesFor("sub", "eleven")).toBe("")
+        expect(minutesFor("", "eleven")).toBe("")
+    })
+})
+
+describe("splitStats", () => {
+    const names = (fields: { name: string }[]) => fields.map((field) => field.name)
+
+    it("leads with goals and assists when there is a score, else with the primaries", () => {
+        const football = splitStats(FOOTBALL_STATS.results, true)
+        expect(names(football.quick)).toEqual(["Goals", "Assists"])
+        expect(names(football.more)).toEqual(["Shots on target", "Distance covered"])
+
+        const cricket = splitStats(CRICKET_STATS.results, false)
+        expect(names(cricket.quick)).toEqual(["Runs scored"])
+        expect(names(cricket.more)).toEqual(["Balls bowled"])
+    })
+})
+
+describe("the teams on offer", () => {
+    const stint = (overrides = {}) =>
+        ({
+            id: "c1",
+            organization_name: "Riverbank FC",
+            sport: { id: "sport-1" },
+            start_date: "2025-01-01",
+            end_date: "2025-06-01",
+            is_current: false,
+            ...overrides,
+        }) as never
+
+    it("count a stint's whole last month", () => {
+        expect(stintCoversDate(stint(), "2025-06-30")).toBe(true)
+        expect(stintCoversDate(stint(), "2025-07-01")).toBe(false)
+        expect(stintCoversDate(stint(), "2024-12-31")).toBe(false)
+    })
+
+    it("are recent ones first, one chip a name, linked to the club when there is one", () => {
+        const recent = [
+            { careerEntry: "", name: "College XI" },
+            { careerEntry: "", name: "riverbank fc" },
+        ]
+        expect(
+            teamChoices(recent, [stint({ is_current: true })], {
+                sportId: "sport-1",
+                date: "2026-05-01",
+            })
+        ).toEqual([
+            { careerEntry: "", name: "College XI" },
+            { careerEntry: "c1", name: "Riverbank FC" },
+        ])
+    })
+
+    it("leave out a club from another sport, or from before the match", () => {
+        const at = (stints: never[]) =>
+            teamChoices([], stints, { sportId: "sport-1", date: "2026-05-01" })
+        expect(at([stint()])).toEqual([])
+        expect(at([stint({ is_current: true, sport: { id: "sport-2" } })])).toEqual([])
+    })
+})
+
+describe("sameFormValues", () => {
+    it("does not count a stepper taken up and back down, or an empty goal row", () => {
+        const form = playedForm()
+        expect(
+            sameFormValues(
+                playedForm({
+                    stats: [{ stat_field_id: "stat-goals", value: "" }],
+                    goals: [{ method: "", minute: "" }],
+                }),
+                form
+            )
+        ).toBe(true)
+        expect(sameFormValues(playedForm({ team_score: "4" }), form)).toBe(false)
+    })
+})
+
+// ── Opening the form on a match ───────────────────────────────
+
+describe("matchEntryToForm", () => {
+    it("round-trips a match, and leaves an old one's score blank", () => {
+        const form = matchEntryToForm(
+            makeEntry({
+                team_score: 1,
+                opponent_score: 1,
+                decided_on_penalties: true,
+                team_penalties: 4,
+                opponent_penalties: 3,
+                goals: [{ method: "header", method_label: "Header", minute: 12 }],
+                stats: [logged("Goals", 1)],
+            })
+        )
+        expect(form).toMatchObject({
+            team_score: "1",
+            opponent_score: "1",
+            team_penalties: "4",
+            goals: [{ method: "header", minute: "12" }],
+            stats: [{ stat_field_id: "stat-goals", value: "1" }],
+        })
+        expect(matchEntryToForm(makeOldEntry())).toMatchObject({ team_score: "", opponent_score: "" })
     })
 })
 
 describe("upcomingMatchToForm", () => {
-    const fixture: UpcomingMatch = {
-        id: "match-1",
-        date: "2026-08-01",
-        kickoff_time: "15:00:00",
-        opponent_name: "Riverside FC",
-        match_type: "league",
-        sport: {
-            id: "sport-1",
-            name: "Football",
-            icon_name: "football",
-            icon_url: "",
-        },
-        position: { id: "pos-1", name: "Striker" },
-        is_overdue: true,
-    }
-
     it("carries everything a fixture holds, and nothing it cannot", () => {
-        expect(upcomingMatchToForm(fixture)).toMatchObject({
+        expect(
+            upcomingMatchToForm(
+                makeUpcoming({
+                    date: "2026-08-01",
+                    kickoff_time: "15:00:00",
+                    team_name: "Kochi United",
+                    match_format: "seven",
+                    venue_type: "home",
+                    competition_name: "District League",
+                    venue: "Town ground",
+                    notes: "Away kit",
+                    position: { id: "pos-1", name: "Striker" },
+                })
+            )
+        ).toMatchObject({
             sport: "sport-1",
             status: "scheduled",
             date: "2026-08-01",
             // HH:MM:SS off the wire, HH:MM for <input type="time">.
             kickoff_time: "15:00",
+            team_name: "Kochi United",
             opponent_name: "Riverside FC",
             match_type: "league",
+            match_format: "seven",
+            venue_type: "home",
+            competition_name: "District League",
+            venue: "Town ground",
+            notes: "Away kit",
             position: "pos-1",
+            team_score: "",
             result: "na",
             minutes_played: "",
             self_rating: null,

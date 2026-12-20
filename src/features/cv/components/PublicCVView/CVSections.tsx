@@ -26,7 +26,7 @@ import {
 import type { CareerEntry } from "@/features/career/types"
 import { careerDuration, formatCareerRange } from "@/features/career/utils/careerDates"
 import type { PublicPosition } from "@/features/profile/services/publicProfile.api"
-import type { CVPrimarySport } from "../../services/cv.api"
+import type { CVPrimarySport, CVSeason } from "../../services/cv.api"
 import styles from "./PublicCVView.module.css"
 
 // ── The card frame ────────────────────────────────────────────
@@ -97,6 +97,55 @@ export function CVSportDetails({
             ) : null
           )}
         </dl>
+      )}
+    </CVSection>
+  )
+}
+
+// ── This season ───────────────────────────────────────────────
+
+const counted = (count: number, one: string, many: string) =>
+  count > 0 ? `${count} ${count === 1 ? one : many}` : null
+
+/** The season's totals from the match diary. Behind the same switch as the profile's. */
+export function CVSeasonBlock({ season }: { season: CVSeason }) {
+  const figures = [
+    { value: season.matches, label: season.matches === 1 ? "Match" : "Matches" },
+    { value: season.goals, label: season.goals === 1 ? "Goal" : "Goals" },
+    { value: season.assists, label: season.assists === 1 ? "Assist" : "Assists" },
+  ]
+  const highlights = [
+    counted(season.hat_tricks, "hat-trick", "hat-tricks"),
+    counted(season.clean_sheets, "clean sheet", "clean sheets"),
+    season.player_of_match_count > 0
+      ? `${season.player_of_match_count}× player of the match`
+      : null,
+  ].filter((line): line is string => line !== null)
+
+  return (
+    <CVSection title={`This season · ${season.season}`} icon="mdi:soccer">
+      <dl className={styles.attrGrid}>
+        {figures.map((figure) => (
+          <div key={figure.label} className={styles.attr}>
+            <dt className={styles.attrLabel}>{figure.label}</dt>
+            <dd className={styles.attrValue}>{figure.value}</dd>
+          </div>
+        ))}
+        <div className={styles.attr}>
+          <dt className={styles.attrLabel}>Won · Drawn · Lost</dt>
+          <dd className={styles.attrValue}>
+            {season.wins} · {season.draws} · {season.losses}
+          </dd>
+        </div>
+      </dl>
+      {highlights.length > 0 && (
+        <ul className={`${styles.chipRow} ${styles.seasonChips}`} aria-label="Season highlights">
+          {highlights.map((line) => (
+            <li key={line} className={styles.chip}>
+              {line}
+            </li>
+          ))}
+        </ul>
       )}
     </CVSection>
   )

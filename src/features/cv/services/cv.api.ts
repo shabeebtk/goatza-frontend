@@ -71,6 +71,20 @@ export type CVHighlight = {
   created_at: string
 }
 
+/** This year in the match diary: totals only, never a match. */
+export type CVSeason = {
+  season: number
+  matches: number
+  goals: number
+  assists: number
+  wins: number
+  draws: number
+  losses: number
+  clean_sheets: number
+  hat_tricks: number
+  player_of_match_count: number
+}
+
 /**
  * The CV bundle.
  *
@@ -90,6 +104,8 @@ export type PublicCV = {
   design?: CVDesign
   show_branding?: boolean
   contact?: CVContact
+  /** Present only while the player shows their season on their profile, and has played this year. */
+  season?: CVSeason
   career?: CareerEntry[]
   achievements?: Achievement[]
   highlights?: CVHighlight[]

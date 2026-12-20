@@ -29,11 +29,8 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { AxiosError, type AxiosResponse } from "axios"
 
-import type {
-    MatchEntry,
-    PlayerMatchSummary,
-    UpcomingMatch,
-} from "../../types"
+import { logged, makeEntry, makeSummary, makeUpcoming } from "../../testing"
+import type { MatchEntry, PlayerMatchSummary, UpcomingMatch } from "../../types"
 import MatchDiarySection from "./MatchDiarySection"
 
 vi.mock("@iconify/react", () => ({
@@ -108,61 +105,37 @@ vi.mock("../../hooks/useMatchDiary", () => ({
 // ── Fixtures ──────────────────────────────────────────────────
 
 const SUMMARY: PlayerMatchSummary = {
+    ...makeSummary({
+        total_matches: 12,
+        wins: 7,
+        draws: 2,
+        losses: 3,
+        minutes_total: 1870,
+        average_rating: 3.8,
+        form: [4, 3, null, 5, 4, 3, 4, null, 5, 4],
+        stats: [{ ...logged("Goals", 14), total: 14, entries_count: 9, zero_count: 3 }],
+    }),
     username: "riya",
-    total_matches: 12,
-    wins: 7,
-    draws: 2,
-    losses: 3,
-    minutes_total: 1870,
-    average_rating: 3.8,
-    form: [4, 3, null, 5, 4, 3, 4, null, 5, 4],
-    stats: [
-        {
-            stat_field_id: "s1",
-            name: "Goals",
-            short_label: "G",
-            unit: "",
-            value_type: "integer",
-            total: 14,
-            entries_count: 9,
-            zero_count: 3,
-        },
-    ],
     current_streak_weeks: 4,
     longest_streak_weeks: 6,
     is_owner: false,
 }
 
-const ENTRY: MatchEntry = {
+const ENTRY: MatchEntry = makeEntry({
     id: "m1",
-    sport: { id: "sp1", name: "Football", icon_name: "", icon_url: "" },
-    status: "played",
     date: "2026-08-09",
-    kickoff_time: null,
-    opponent_name: "Riverside FC",
-    match_type: "league",
-    result: "win",
-    minutes_played: 90,
-    position: null,
-    self_rating: 4,
+    team_name: "",
+    team_display: "",
     notes: "Best game of the season",
-    career_entry: null,
-    photo_url: "",
-    stats: [],
-    created_at: "2026-08-09T18:00:00Z",
-    updated_at: "2026-08-09T18:00:00Z",
-}
+    self_rating: 4,
+})
 
-const FIXTURE: UpcomingMatch = {
+const FIXTURE: UpcomingMatch = makeUpcoming({
     id: "m2",
     date: "2099-09-01",
     kickoff_time: "15:00:00",
     opponent_name: "Northgate United",
-    match_type: "league",
-    sport: { id: "sp1", name: "Football", icon_name: "", icon_url: "" },
-    position: null,
-    is_overdue: false,
-}
+})
 
 /** Wires the three hooks for one scenario. */
 const setup = (options: {
@@ -253,7 +226,7 @@ describe("a visitor", () => {
         expect(screen.queryByText(/Northgate United/)).toBeNull()
         expect(screen.queryByText(/Best game of the season/)).toBeNull()
         // `form` is ten individual self-ratings, not an aggregate.
-        expect(screen.queryByText("Form")).toBeNull()
+        expect(screen.queryByText(/^Form/)).toBeNull()
         // And no way into the owner's own diary.
         expect(screen.queryByText(/View all matches/)).toBeNull()
         expect(screen.queryByText(/Log a match/)).toBeNull()
@@ -306,8 +279,8 @@ describe("the owner", () => {
         expect(screen.getByText(/Active 4 weeks running/)).toBeTruthy()
         expect(screen.getByText("Up next")).toBeTruthy()
         expect(screen.getByText(/Northgate United/)).toBeTruthy()
-        expect(screen.getByText("Riverside FC")).toBeTruthy()
-        expect(screen.getByText("Form")).toBeTruthy()
+        expect(screen.getByText("vs Riverside FC")).toBeTruthy()
+        expect(screen.getByText(/^Form · last 10/)).toBeTruthy()
         expect(screen.getByText(/View all matches/)).toBeTruthy()
         expect(screen.getByText(/Log a match/)).toBeTruthy()
     })
@@ -321,32 +294,26 @@ describe("the owner", () => {
         expect(screen.getAllByText(/Northgate United/)).toHaveLength(1)
     })
 
-    it("shows a recent row as a badge, the opponent, the date and one key stat", () => {
+    it("shows a recent row as the score, who played, the day and what I did", () => {
         setup({
             summary: SUMMARY,
             entries: [
                 {
                     ...ENTRY,
-                    stats: [
-                        {
-                            stat_field_id: "s1",
-                            name: "Goals",
-                            short_label: "G",
-                            unit: "",
-                            value_type: "integer",
-                            is_primary: true,
-                            value: 2,
-                        },
-                    ],
+                    competition_name: "District League",
+                    highlights: ["player_of_match"],
+                    stats: [logged("Goals", 2)],
                 },
             ],
         })
 
         render(<MatchDiarySection username="riya" isOwn />)
 
-        expect(screen.getByRole("img", { name: "Won" }).textContent).toBe("W")
-        expect(screen.getByText("Riverside FC")).toBeTruthy()
-        expect(screen.getByText("9 Aug · 2 Goals")).toBeTruthy()
+        expect(screen.getByRole("img", { name: "Won 3–1" }).textContent).toBe("3–1W")
+        expect(screen.getByText("vs Riverside FC")).toBeTruthy()
+        expect(screen.getByText(/^9 Aug.* · District League$/)).toBeTruthy()
+        expect(screen.getByText("MOTM")).toBeTruthy()
+        expect(screen.getByRole("img", { name: "2 goals" })).toBeTruthy()
     })
 
     it("opens a recent row as a read, not as the edit form", () => {
@@ -432,7 +399,7 @@ describe("the owner", () => {
 
         expect(screen.getByText("Match diary")).toBeTruthy()
         expect(screen.queryByText(/Log a match/)).toBeNull()
-        expect(screen.queryByText("Riverside FC")).toBeNull()
+        expect(screen.queryByText(/Riverside FC/)).toBeNull()
     })
 
     it("renders nothing for a coach — they have no diary", () => {
