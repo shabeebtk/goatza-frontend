@@ -25,6 +25,7 @@ import { useEntitlements } from "@/features/plans/hooks/usePlans"
 import { openUpgradeForKey } from "@/features/plans/store/upgradeSheet.store"
 import { useAuthStore } from "@/store/auth.store"
 import { useMatchInsights } from "../../hooks/useMatchDiary"
+import { formatMatchDate, formatMatchDayShort } from "../../matchDates"
 import { formatStatValue } from "../../matchDiaryMeta"
 import { getMatchDiaryErrorMessage } from "../../services/matches.api"
 import {
@@ -35,13 +36,17 @@ import {
     type MatchInsightStat,
     type MatchInsightsUnlocked,
 } from "../../types"
+import { formatRate } from "./formatRate"
+import {
+    ByFormat,
+    HeadToHeadList,
+    HomeAway,
+    HowYouScore,
+    SeasonCompare,
+} from "./InsightSections"
 import styles from "./AdvancedStatsCard.module.css"
 
 export const PER_90_FOOTNOTE = "Per 90 uses matches where you logged minutes"
-
-/** A per-match or per-90 figure: two decimals at most, no trailing zeros. */
-export const formatRate = (value: number | null): string =>
-    value === null || !Number.isFinite(value) ? "—" : String(parseFloat(value.toFixed(2)))
 
 /**
  * A stat nobody has logged in scope: nothing in total and no best match. The
@@ -70,8 +75,18 @@ export const perMatchDelta = (
     return Math.round((current - previous) * 100) / 100
 }
 
-function Delta({ value, season }: { value: number; season: number }) {
-    const amount = String(parseFloat(Math.abs(value).toFixed(2)))
+/** `unit` is what a screen reader hears after the amount: " per match", or nothing. */
+function Delta({
+    value,
+    season,
+    text = formatRate(Math.abs(value)),
+    unit = " per match",
+}: {
+    value: number
+    season: number
+    text?: string
+    unit?: string
+}) {
     if (value === 0) {
         return (
             <span className={`${styles.delta} ${styles.deltaSame}`} aria-label={`Same as ${season}`}>
@@ -83,9 +98,9 @@ function Delta({ value, season }: { value: number; season: number }) {
     return (
         <span
             className={`${styles.delta} ${up ? styles.deltaUp : styles.deltaDown}`}
-            aria-label={`${up ? "Up" : "Down"} ${amount} per match on ${season}`}
+            aria-label={`${up ? "Up" : "Down"} ${text}${unit} on ${season}`}
         >
-            {up ? "▲" : "▼"} {amount}
+            {up ? "▲" : "▼"} {text}
         </span>
     )
 }
@@ -160,18 +175,17 @@ function BestCell({
     if (!best) return <span className={styles.muted}>—</span>
 
     const value = formatStatValue(best.value, stat.value_type)
-    const day = dayjs(best.date)
-    const against = best.opponent_name ? ` against ${best.opponent_name}` : ""
+        const against = best.opponent_name ? ` against ${best.opponent_name}` : ""
 
     return (
         <button
             type="button"
             className={styles.bestBtn}
             onClick={() => onOpenMatch(best)}
-            aria-label={`Best ${stat.name}: ${value}${against} on ${day.format("D MMM YYYY")}. Open the match`}
+            aria-label={`Best ${stat.name}: ${value}${against} on ${formatMatchDate(best.date)}. Open the match`}
         >
             <span className={styles.bestValue}>{value}</span>
-            <span className={styles.bestDate}>{day.format("D MMM")}</span>
+            <span className={styles.bestDate}>{formatMatchDayShort(best.date)}</span>
         </button>
     )
 }
@@ -436,7 +450,17 @@ export default function AdvancedStatsCard({
             {data.per_stat.length > 0 && <StatTable data={data} onOpenMatch={onOpenMatch} />}
             <RatingTrend data={data} />
             <ByMonth data={data} />
+            <HomeAway data={data} />
+            <ByFormat data={data} />
             <ByMatchType data={data} />
+            <HeadToHeadList data={data} />
+            <SeasonCompare
+                data={data}
+                renderDelta={(value, season, text) => (
+                    <Delta value={value} season={season} text={text} unit="" />
+                )}
+            />
+            <HowYouScore data={data} />
         </section>
     )
 }

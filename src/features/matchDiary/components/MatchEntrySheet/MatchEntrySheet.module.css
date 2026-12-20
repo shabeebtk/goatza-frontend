@@ -357,27 +357,27 @@
   gap: var(--space-3);
 }
 
-.row2Single { grid-template-columns: 1fr; }
-
 @media (max-width: 379px) {
   .row2 { grid-template-columns: 1fr; }
 }
 
-.dateRow { display: flex; gap: var(--space-2); }
+/* ── Chips ───────────────────────────────────────────────────── */
 
-/* ── Chips (date shortcuts, opponent suggestions) ────────────── */
-
-.chipRow {
+.chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: var(--space-2);
+  padding-block: var(--space-1);
 }
 
 /* 36px to look at, 44px to hit. Rows wrap with an 8px gap, so two rows' hit
    areas meet without overlapping. */
 .chip {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
   min-height: 36px;
   padding: 6px 12px;
   border: 1px solid var(--color-border);
@@ -713,61 +713,6 @@
 .moreStatsBtn:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 .moreStatsBtn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-/* ── More details ────────────────────────────────────────────── */
-
-.divider {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
-}
-
-.divider::before,
-.divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--color-border);
-}
-
-.dividerLabel {
-  font-family: var(--font-ui);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semi);
-  letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.disclosureBtn {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-
-  padding: var(--space-2) var(--space-4);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-full);
-
-  font-family: var(--font-ui);
-  font-size: var(--text-sm);
-
-  background: transparent;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-
-  transition: border-color var(--duration-fast), color var(--duration-fast);
-}
-
-.disclosureBtn:hover:not(:disabled) {
-  border-color: var(--color-brand);
-  color: var(--color-brand-strong);
-}
-
-.disclosureBtn:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
-.disclosureBtn:disabled { opacity: 0.5; cursor: not-allowed; }
-
 /* ── Rating ──────────────────────────────────────────────────── */
 
 .ratingRow {
@@ -797,57 +742,6 @@
 
 .ratingBtnOn { color: var(--color-brand); }
 
-/* ── Photo ───────────────────────────────────────────────────── */
-
-.photoBlock {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.photoCard {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-
-  padding: var(--space-3);
-  border: 1.5px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
-
-.photoThumb {
-  flex: 0 0 auto;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-sm);
-  object-fit: cover;
-  background: var(--color-surface-raised);
-}
-
-.photoMeta {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.photoStatus {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-
-  font-family: var(--font-ui);
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
-}
-
-.photoActions {
-  display: flex;
-  gap: var(--space-3);
-}
-
 .linkBtn {
   min-height: 44px;
   padding: 0;
@@ -866,49 +760,11 @@
 
 .fileInput { display: none; }
 
-/* ── Career stint ────────────────────────────────────────────── */
-
-.stintList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.stintBtn {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-
-  padding: var(--space-3);
-  border: 1.5px solid var(--color-border);
-  border-radius: var(--radius-md);
-
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  text-align: left;
-
-  background: var(--color-surface);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-
-  transition: background var(--duration-fast), border-color var(--duration-fast),
-    color var(--duration-fast);
-}
-
-.stintBtn:hover:not(:disabled) { border-color: var(--color-brand-muted); }
-.stintBtn:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
-.stintBtn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-.stintBtnActive {
-  background: var(--color-brand-subtle);
-  border-color: var(--color-brand);
-  color: var(--color-brand-strong);
-  font-weight: var(--weight-semi);
-}
-
 /* ── Submit error ────────────────────────────────────────────── */
 
 .submitError {
+  margin-bottom: var(--space-3);
+
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
@@ -980,10 +836,12 @@
 .resultBtn,
 .stepBtn,
 .moreStatsBtn,
-.disclosureBtn,
+.detailsToggle,
+.scoreBtn,
+.photoAdd,
+.photoRemove,
 .ratingBtn,
 .linkBtn,
-.stintBtn,
 .saveBtn {
   touch-action: manipulation;
 }
@@ -1001,4 +859,432 @@
   border-radius: 50%;
 
   animation: spin 0.65s linear infinite;
+}
+
+/* ── Date chip ───────────────────────────────────────────────── */
+/* The native input lies over the whole chip, invisible: it opens the phone's
+   picker, and the chip writes the day its own way. */
+
+.dateChip { overflow: hidden; }
+
+.dateChip:focus-within { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+
+.dateNative {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+
+  /* 16px, or iOS zooms the page when it opens. */
+  font-size: var(--input-font-size);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.chipAdd { border-style: dashed; }
+
+/* ── Score ───────────────────────────────────────────────────── */
+/* The one thing a played match has to have, so it is the biggest thing here. */
+
+.scoreBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  padding: var(--space-4);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+}
+
+/* The pill comes and goes: the row keeps its height so nothing under it moves
+   while somebody is tapping. */
+.scoreHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 28px;
+}
+
+.resultPill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+}
+
+.resultPill[data-tone="win"] {
+  background: var(--color-brand-muted);
+  color: var(--color-brand-strong);
+}
+
+.resultPill[data-tone="loss"] { color: var(--color-error-strong); }
+
+.scoreRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-1);
+}
+
+.score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.scoreControls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.scoreBtn {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-full);
+
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.scoreBtn:hover:not(:disabled) {
+  border-color: var(--color-brand);
+  color: var(--color-brand-strong);
+}
+
+.scoreBtn:active:not(:disabled) { background: var(--color-brand-subtle); }
+.scoreBtn:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.scoreBtn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.scoreInput {
+  flex: 0 1 60px;
+  min-width: 0;
+  width: 60px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+
+  font-family: var(--font-display);
+  font-size: 52px;
+  line-height: 1;
+  text-align: center;
+
+  background: transparent;
+  color: var(--color-ink);
+  outline: none;
+}
+
+.scoreInput:focus { box-shadow: 0 0 0 2px var(--color-brand); }
+.scoreInput::placeholder { color: var(--color-text-muted); }
+
+.scoreDash {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 64px;
+  color: var(--color-text-muted);
+}
+
+.scoreName {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  text-align: center;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.scoreSmall .scoreInput { height: 44px; font-size: 30px; }
+.scoreRow:has(.scoreSmall) .scoreDash { font-size: 22px; line-height: 44px; }
+
+.pens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Two 44px buttons and a number, twice, in 320px. */
+@media (max-width: 359px) {
+  .scoreBlock { padding: var(--space-3); }
+  .scoreInput { flex-basis: 40px; font-size: 42px; }
+}
+
+/* ── Quick stats ─────────────────────────────────────────────── */
+
+.quickStats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* ── More details ────────────────────────────────────────────── */
+
+.detailsToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+
+  background: transparent;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.detailsToggle svg { transition: transform var(--duration-fast) var(--ease-out); }
+.detailsToggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.detailsToggle:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .detailsToggle svg { transition: none; }
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.switches { display: flex; flex-direction: column; }
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  color: var(--color-text-secondary);
+}
+
+.switchLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+}
+
+/* ── Photos ──────────────────────────────────────────────────── */
+
+.photoGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) 0;
+  list-style: none;
+}
+
+.photoTile {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-surface-raised);
+}
+
+.photoTile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photoVeil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: var(--color-scrim);
+  color: var(--primitive-neutral-0);
+}
+
+button.photoVeil { cursor: pointer; }
+
+/* A 24px mark in a 36px target, in the corner of its own tile. */
+.photoRemove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primitive-neutral-0);
+  cursor: pointer;
+}
+
+.photoRemove::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-scrim);
+}
+
+.photoRemove svg { position: relative; }
+
+.photoAdd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 72px;
+  height: 72px;
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius-md);
+
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.photoAdd:focus-visible,
+.photoRemove:focus-visible,
+.photoVeil:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; }
+
+.inlineLink {
+  padding: var(--space-2) 0;
+  border: 0;
+  font: inherit;
+  font-weight: var(--weight-semi);
+  text-decoration: underline;
+  background: transparent;
+  color: var(--color-brand-strong);
+  cursor: pointer;
+}
+
+/* ── Goal details ────────────────────────────────────────────── */
+
+.goalRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+}
+
+.goalRow + .goalRow { border-top: 1px solid var(--color-border); }
+
+.goalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.goalMinute {
+  width: 84px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  font-family: var(--font-body);
+  font-size: var(--input-font-size);
+  text-align: center;
+
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  outline: none;
+}
+
+.goalMinute:focus {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px var(--color-brand-subtle);
+}
+
+/* ── A Pro row the plan doesn't have ─────────────────────────── */
+
+.lockedRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+}
+
+.lockedRow > svg { flex-shrink: 0; }
+
+.lockedText {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.lockedLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  color: var(--color-text-primary);
+}
+
+.lockedBadge { position: static; }
+
+/* ── Restored draft, save hint ───────────────────────────────── */
+
+.restored {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.saveHint {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  text-align: center;
+  color: var(--color-text-muted);
 }

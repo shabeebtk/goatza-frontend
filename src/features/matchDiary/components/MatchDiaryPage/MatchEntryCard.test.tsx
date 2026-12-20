@@ -1,389 +1,188 @@
 // @vitest-environment jsdom
 
 /**
- * MatchEntryCard — what the card shows, and what it refuses to show.
+ * The cards: what a match and a fixture show, and what they refuse to show.
  *
- * Most of what is worth pinning here is the failure a compact card invites: one
- * that invents something. An absent stat rendered as "0", a letter on a match
- * with no result, an empty note line — each of those is a number or a claim the
- * player never entered, and each is cheap to reintroduce.
- *
- * Layout is not tested. jsdom has no layout, so an assertion about a truncated
- * line or a card's height would only be testing the class name.
+ * Most of what is worth pinning is the failure a compact card invites: one that
+ * invents something. An absent stat drawn as "0" or a score on a match that
+ * never had one is a claim the player didn't make.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { MatchEntry, MatchEntryStat } from "../../types"
+import { logged, makeEntry, makeOldEntry, makeUpcoming } from "../../testing"
+import FixtureCard from "./FixtureCard"
 import { MatchEntryCard } from "./MatchEntryCard"
 
 vi.mock("@iconify/react", () => ({
     Icon: ({ icon }: { icon: string }) => <span data-icon={icon} />,
 }))
 
-afterEach(cleanup)
-
-const stat = (
-    name: string,
-    value: number,
-    overrides: Partial<MatchEntryStat> = {}
-): MatchEntryStat => ({
-    stat_field_id: `stat-${name.toLowerCase().replace(/\s+/g, "-")}`,
-    name,
-    short_label: name.slice(0, 2).toUpperCase(),
-    unit: "",
-    value_type: "integer",
-    is_primary: false,
-    value,
-    ...overrides,
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date(2026, 4, 12, 12, 0))
+})
+afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
 })
 
-const makeEntry = (overrides: Partial<MatchEntry> = {}): MatchEntry => ({
-    id: "match-1",
-    sport: { id: "sport-1", name: "Football", icon_name: "", icon_url: "" },
-    status: "played",
-    date: "2026-08-15",
-    kickoff_time: null,
-    opponent_name: "Kannur FC",
-    match_type: "league",
-    result: "win",
-    minutes_played: 60,
-    position: { id: "pos-lw", name: "Left wing" },
-    self_rating: 4,
-    notes: "",
-    career_entry: null,
-    photo_url: "",
-    stats: [],
-    created_at: "2026-08-15T10:00:00Z",
-    updated_at: "2026-08-15T10:00:00Z",
-    ...overrides,
-})
+const draw = (overrides = {}, make = makeEntry) =>
+    render(<MatchEntryCard entry={make(overrides)} onOpen={vi.fn()} />)
 
-describe("the compact layout", () => {
-    it("is a result badge, the opponent and one meta line", () => {
-        render(<MatchEntryCard entry={makeEntry()} onOpen={vi.fn()} />)
-
-        expect(screen.getByRole("img", { name: "Won" }).textContent).toBe("W")
-        expect(screen.getByText("Kannur FC")).toBeTruthy()
-        expect(screen.getByText("15 Aug · League · 60′")).toBeTruthy()
+describe("a match", () => {
+    it("leads with the result and the score, then who played, then when", () => {
+        draw({
+            competition_name: "District League",
+            match_format: "seven",
+            venue_type: "home",
+        })
+        expect(screen.getByRole("img", { name: "Won 3–1" }).textContent).toBe("3–1W")
+        expect(screen.getByText("Kochi United vs Riverside FC")).toBeTruthy()
+        expect(screen.getByText("Sat 9 May · District League · 7-a-side · H")).toBeTruthy()
     })
 
     it.each([
-        ["win", "W", "Won"],
-        ["draw", "D", "Drawn"],
-        ["loss", "L", "Lost"],
-    ] as const)("reads a %s without relying on colour", (result, letter, name) => {
-        render(<MatchEntryCard entry={makeEntry({ result })} onOpen={vi.fn()} />)
-
-        expect(screen.getByRole("img", { name }).textContent).toBe(letter)
+        ["win", "Won 2–1", "2–1W", "2–1"],
+        ["draw", "Drawn 1–1", "1–1D", "1–1"],
+        ["loss", "Lost 0–2", "0–2L", "0–2"],
+    ] as const)("says a %s in a letter as well as a colour", (result, name, text, score) => {
+        draw({ result, score_display: score })
+        expect(screen.getByRole("img", { name }).textContent).toBe(text)
     })
 
-    it("titles a match with no opponent 'Match'", () => {
-        render(
-            <MatchEntryCard
-                entry={makeEntry({ opponent_name: " " })}
-                onOpen={vi.fn()}
-            />
+    it("marks a shootout", () => {
+        draw({ result: "win", score_display: "1–1 (4–3 pens)" })
+        expect(screen.getByRole("img", { name: "Won 1–1 on penalties" }).textContent).toBe(
+            "1–1W · pens"
         )
+    })
 
+    it("keeps the plain letter for a match logged before there were scores", () => {
+        draw({}, makeOldEntry)
+        expect(screen.getByRole("img", { name: "Won" }).textContent).toBe("W")
+        expect(screen.queryByText(/–/)).toBeNull()
+    })
+
+    it("claims nothing for an old match with no result", () => {
+        draw({ result: "na" }, makeOldEntry)
+        expect(screen.getByRole("img", { name: "No result" }).textContent).toBe("–")
+        expect(screen.queryByText(/not applicable/i)).toBeNull()
+    })
+
+    it("falls back to the match type and leaves out the usual 11-a-side", () => {
+        draw({ match_format: "eleven" })
+        expect(screen.getByText("Sat 9 May · League")).toBeTruthy()
+    })
+
+    it("adds the year once it isn't this one", () => {
+        draw({ date: "2025-12-20" })
+        expect(screen.getByText("Sat 20 Dec 2025 · League")).toBeTruthy()
+    })
+
+    it("names what it knows about who played", () => {
+        const { unmount } = draw({ team_name: "", team_display: "" })
+        expect(screen.getByText("vs Riverside FC")).toBeTruthy()
+        unmount()
+        draw({ team_name: "", team_display: "", opponent_name: " " })
         expect(screen.getByText("Match")).toBeTruthy()
     })
 
-    it("shows the logged stats on one line, in the singular at one", () => {
-        render(
-            <MatchEntryCard
-                entry={makeEntry({
-                    stats: [
-                        stat("Goals", 2),
-                        stat("Assists", 1),
-                        stat("Shots on target", 1),
-                    ],
-                })}
-                onOpen={vi.fn()}
-            />
-        )
+    it("shows my goals and assists, in the singular at one, and never a zero", () => {
+        const { unmount } = draw({ stats: [logged("Goals", 2), logged("Assists", 1)] })
+        expect(screen.getByRole("img", { name: "2 goals" }).textContent).toBe("2")
+        expect(screen.getByRole("img", { name: "1 assist" }).textContent).toBe("1")
+        unmount()
 
+        draw({ stats: [logged("Goals", 0)] })
+        expect(screen.queryByRole("img", { name: /goal/ })).toBeNull()
+        expect(screen.queryByRole("img", { name: /assist/ })).toBeNull()
+    })
+
+    it("has room for two highlights, best first", () => {
+        draw({ highlights: ["hat_trick", "player_of_match", "captain"] })
+        expect(screen.getByText("Hat-trick")).toBeTruthy()
+        expect(screen.getByText("MOTM")).toBeTruthy()
+        expect(screen.queryByText("Captain")).toBeNull()
+    })
+
+    it("shows a photo only when there is one", () => {
+        const { container, unmount } = draw()
+        expect(container.querySelector("img")).toBeNull()
+        unmount()
         expect(
-            screen.getByText("2 Goals · 1 Assist · 1 Shot on target")
+            draw({ photo_url: "https://media.test/1.jpg" }).container.querySelector("img")
         ).toBeTruthy()
-        // A stat the player did not log is ABSENT, not zero.
-        expect(screen.queryByText(/\b0\b/)).toBeNull()
     })
 
-    it("trims a decimal column back to the number that was entered", () => {
-        const { container } = render(
-            <MatchEntryCard
-                entry={makeEntry({
-                    minutes_played: null,
-                    stats: [
-                        // Every value arrives as a decimal, integer stats
-                        // included — 2.00 must read as "2", never "2.00".
-                        stat("Goals", 2.0),
-                        stat("Distance covered", 10.5, {
-                            value_type: "decimal",
-                            unit: "km",
-                        }),
-                    ],
-                })}
-                onOpen={vi.fn()}
-            />
-        )
-
-        expect(container.textContent).toContain("2 Goals")
-        expect(container.textContent).not.toContain("2.00")
-        expect(container.textContent).toContain("10.5km")
-    })
-
-    it("caps the line at three, primaries first, and counts the rest into +N", () => {
-        const stats = [
-            ...Array.from({ length: 10 }, (_, index) =>
-                stat(`Filler ${index}`, index + 2)
-            ),
-            stat("Goals", 3, { is_primary: true }),
-            stat("Assists", 2, { is_primary: true }),
-        ]
-
-        render(<MatchEntryCard entry={makeEntry({ stats })} onOpen={vi.fn()} />)
-
-        // Primaries win a slot however far down the API returned them, then the
-        // API's own order fills what is left.
-        expect(
-            screen.getByText("3 Goals · 2 Assists · 2 Filler 0")
-        ).toBeTruthy()
-        expect(screen.getByText("+9")).toBeTruthy()
-    })
-
-    it("draws no +N when everything fits", () => {
-        render(
-            <MatchEntryCard
-                entry={makeEntry({ stats: [stat("Goals", 2)] })}
-                onOpen={vi.fn()}
-            />
-        )
-
-        expect(screen.queryByText(/^\+\d/)).toBeNull()
-    })
-
-    it("names the button with one sentence and opens the match", () => {
+    it("reads as one sentence, and opens the match", () => {
         const onOpen = vi.fn()
-        const entry = makeEntry()
-
+        const entry = makeEntry({
+            competition_name: "District League",
+            venue_type: "away",
+            stats: [logged("Goals", 3), logged("Assists", 1)],
+            highlights: ["hat_trick"],
+        })
         render(<MatchEntryCard entry={entry} onOpen={onOpen} />)
-
         fireEvent.click(
             screen.getByRole("button", {
-                name: "Won — Kannur FC, 15 August 2026. League, 60 minutes",
+                name: "Kochi United vs Riverside FC, Won 3–1, 9 May 2026, District League, Away, 3 goals, 1 assist, Hat-trick",
             })
         )
         expect(onOpen).toHaveBeenCalledWith(entry)
     })
-
-    it("says everything the card shows, because the name replaces its contents", () => {
-        const stats = [
-            ...Array.from({ length: 4 }, (_, index) =>
-                stat(`Filler ${index}`, index + 2)
-            ),
-            stat("Goals", 3, { is_primary: true }),
-            stat("Assists", 1, { is_primary: true }),
-        ]
-
-        render(
-            <MatchEntryCard
-                entry={makeEntry({
-                    minutes_played: 1,
-                    stats,
-                    career_entry: {
-                        id: "career-1",
-                        title: "Striker",
-                        organization_name: "Riverside FC",
-                        verification_status: "verified",
-                    },
-                })}
-                onOpen={vi.fn()}
-            />
-        )
-
-        // "1 minute", "and 3 more", ", verified": the visible "1′", "+3" and tick
-        // would not read aloud as anything.
-        expect(
-            screen.getByRole("button", {
-                name:
-                    "Won — Kannur FC, 15 August 2026. League, 1 minute. " +
-                    "3 Goals, 1 Assist, 2 Filler 0 and 3 more. " +
-                    "Playing for Riverside FC, verified",
-            })
-        ).toBeTruthy()
-    })
-
-    it("does not say verified for a stint that is only claimed", () => {
-        render(
-            <MatchEntryCard
-                entry={makeEntry({
-                    career_entry: {
-                        id: "career-1",
-                        title: "Striker",
-                        organization_name: "Riverside FC",
-                        verification_status: "pending",
-                    },
-                })}
-                onOpen={vi.fn()}
-            />
-        )
-
-        expect(
-            screen.getByRole("button", {
-                name: "Won — Kannur FC, 15 August 2026. League, 60 minutes. Playing for Riverside FC",
-            })
-        ).toBeTruthy()
-    })
-
-    it("leaves the note to a description, read from the line on the card", () => {
-        const note = "Cut inside on the right back all game."
-
-        const { unmount } = render(
-            <MatchEntryCard entry={makeEntry({ notes: note })} onOpen={vi.fn()} />
-        )
-
-        expect(screen.getByRole("button", { description: note })).toBeTruthy()
-        expect(screen.getByRole("button").getAttribute("aria-label")).not.toContain(
-            note
-        )
-        unmount()
-
-        render(<MatchEntryCard entry={makeEntry()} onOpen={vi.fn()} />)
-
-        expect(screen.getByRole("button").hasAttribute("aria-describedby")).toBe(
-            false
-        )
-    })
-
-    it("ticks a verified career stint and nothing else", () => {
-        const { container, unmount } = render(
-            <MatchEntryCard
-                entry={makeEntry({
-                    career_entry: {
-                        id: "career-1",
-                        title: "Striker",
-                        organization_name: "Riverside FC",
-                        verification_status: "pending",
-                    },
-                })}
-                onOpen={vi.fn()}
-            />
-        )
-
-        expect(screen.getByText("Riverside FC")).toBeTruthy()
-        expect(container.querySelector('[data-icon="mdi:check-decagram"]')).toBeNull()
-
-        unmount()
-
-        const verified = render(
-            <MatchEntryCard
-                entry={makeEntry({
-                    career_entry: {
-                        id: "career-1",
-                        title: "Striker",
-                        organization_name: "Riverside FC",
-                        verification_status: "verified",
-                    },
-                })}
-                onOpen={vi.fn()}
-            />
-        )
-
-        expect(
-            verified.container.querySelector('[data-icon="mdi:check-decagram"]')
-        ).toBeTruthy()
-    })
 })
 
-describe("what the card refuses to render", () => {
-    it("claims no result for an `na` match", () => {
+describe("a fixture", () => {
+    const show = (overrides = {}, waiting = false) => {
+        const onAddResult = vi.fn()
+        const onOpen = vi.fn()
+        const fixture = makeUpcoming(overrides)
         render(
-            <MatchEntryCard
-                entry={makeEntry({ result: "na" })}
-                onOpen={vi.fn()}
-            />
+            <ul>
+                <FixtureCard
+                    fixture={fixture}
+                    waiting={waiting}
+                    onOpen={onOpen}
+                    onAddResult={onAddResult}
+                />
+            </ul>
         )
+        return { fixture, onAddResult, onOpen }
+    }
+    const addResult = () => screen.queryByRole("button", { name: /^Add result/ })
 
-        // "Not applicable" is a database value. A friendly nobody kept score in
-        // has no result, and the badge says so without a letter.
-        expect(screen.queryByText(/not applicable/i)).toBeNull()
-        expect(screen.getByRole("img", { name: "No result" }).textContent).toBe("–")
-        expect(
-            screen.getByRole("button", { name: /^Logged — Kannur FC/ })
-        ).toBeTruthy()
+    it("counts down, with no result to add yet", () => {
+        show({ date: "2026-05-15", kickoff_time: "16:30:00", competition_name: "District League" })
+        expect(screen.getByText(/Fri 15 May · 4:30 PM/)).toBeTruthy()
+        expect(screen.getByText("in 3 days")).toBeTruthy()
+        expect(screen.getByText("District League")).toBeTruthy()
+        expect(addResult()).toBeNull()
     })
 
-    it("renders no empty lines for a match with nothing but an opponent", () => {
-        const { container } = render(
-            <MatchEntryCard
-                entry={makeEntry({
-                    result: "na",
-                    minutes_played: null,
-                    position: null,
-                    self_rating: null,
-                    stats: [],
-                    notes: "",
-                    photo_url: "",
-                })}
-                onOpen={vi.fn()}
-            />
-        )
-
-        expect(container.querySelector("img")).toBeNull()
-        expect(screen.getByText("15 Aug · League")).toBeTruthy()
-        // No stars at all: the rating lives in the detail modal.
-        expect(container.querySelector('[data-icon="mdi:star"]')).toBeNull()
-        expect(container.querySelector('[data-icon="mdi:star-outline"]')).toBeNull()
+    it("takes a result from kick-off on the day", () => {
+        show({ date: "2026-05-12", kickoff_time: "11:00:00" })
+        expect(screen.getByText("Today 11:00 AM")).toBeTruthy()
+        expect(addResult()).toBeTruthy()
     })
 
-    it("marks a scheduled fixture and claims no result", () => {
-        render(
-            <MatchEntryCard
-                entry={makeEntry({
-                    status: "scheduled",
-                    result: "na",
-                    minutes_played: null,
-                    self_rating: null,
-                    stats: [],
-                })}
-                onOpen={vi.fn()}
-            />
-        )
-
-        expect(screen.getByText("Scheduled")).toBeTruthy()
-        expect(screen.queryByRole("img", { name: "Won" })).toBeNull()
+    it("does not take one before it", () => {
+        show({ date: "2026-05-12", kickoff_time: "18:00:00" })
+        expect(addResult()).toBeNull()
     })
 
-    it("shows the note and the photo only when there is one", () => {
-        const { container, unmount } = render(
-            <MatchEntryCard
-                entry={makeEntry({ notes: "   " })}
-                onOpen={vi.fn()}
-            />
-        )
+    it("says the result is missing once its day has passed, and asks for it", () => {
+        const { fixture, onAddResult, onOpen } = show({ date: "2026-05-09", is_overdue: true })
+        expect(screen.getByText("Missing result")).toBeTruthy()
+        fireEvent.click(addResult() as HTMLElement)
+        expect(onAddResult).toHaveBeenCalledWith(fixture)
+        expect(onOpen).not.toHaveBeenCalled()
+    })
 
-        // Whitespace is not a note, and there is no photo either.
-        expect(container.querySelector("img")).toBeNull()
-
-        unmount()
-
-        const withNote = render(
-            <MatchEntryCard
-                entry={makeEntry({
-                    notes: "Cut inside on the right back all game.",
-                    // `photo_url` is a BLANK STRING when absent, never null.
-                    photo_url: "https://example.test/photo.jpg",
-                })}
-                onOpen={vi.fn()}
-            />
-        )
-
-        expect(
-            screen.getByText("Cut inside on the right back all game.")
-        ).toBeTruthy()
-        expect(withNote.container.querySelector("img")).toBeTruthy()
+    it("doesn't ask again while the result waits on this phone", () => {
+        show({ date: "2026-05-09", is_overdue: true }, true)
+        expect(screen.getByText("Waiting to send")).toBeTruthy()
+        expect(addResult()).toBeNull()
     })
 })

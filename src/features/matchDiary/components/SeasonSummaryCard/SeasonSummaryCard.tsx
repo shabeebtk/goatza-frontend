@@ -31,7 +31,7 @@
 import { Fragment, useState } from "react"
 import { Icon } from "@iconify/react"
 
-import { formatStatValue, singularStatName } from "../../matchDiaryMeta"
+import { countOf, formatStatValue, statNameFor } from "../../matchDiaryMeta"
 import type { MatchSummary } from "../../types"
 import FormTrend from "../FormTrend/FormTrend"
 import Select from "@/shared/components/ui/Select/Select"
@@ -54,25 +54,29 @@ const groupThousands = (value: number): string =>
     String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ",")
 
 /** "14 goals", "10.5km" — the headline form of one stat total. */
-const statPhrase = (
-    label: string,
-    total: number,
-    unit: string,
-    valueType: MatchSummary["stats"][number]["value_type"]
-): string => {
+const statPhrase = (stat: MatchSummary["stats"][number]): string => {
     // Grouped only for whole numbers: `groupThousands` rounds, which would turn
     // 10.5km into 11km.
     const value =
-        valueType === "integer"
-            ? groupThousands(total)
-            : formatStatValue(total, valueType)
+        stat.value_type === "integer"
+            ? groupThousands(stat.total)
+            : formatStatValue(stat.total, stat.value_type)
 
     // A unit is a symbol ("km"), so it butts up against the number and never
     // takes an "s". A name is a word and does.
-    if (unit) return `${value}${unit}`
-
-    return `${value} ${(total === 1 ? singularStatName(label) : label).toLowerCase()}`
+    if (stat.unit) return `${value}${stat.unit}`
+    return `${value} ${statNameFor(stat, stat.total).toLowerCase()}`
 }
+
+/** What stood out this season, only what happened. "3 clean sheets", "1 hat-trick". */
+export const seasonHighlights = (summary: MatchSummary): string[] =>
+    [
+        summary.hat_tricks > 0 && countOf(summary.hat_tricks, "hat-trick", "hat-tricks"),
+        summary.clean_sheets > 0 &&
+            countOf(summary.clean_sheets, "clean sheet", "clean sheets"),
+        summary.player_of_match_count > 0 &&
+            `${summary.player_of_match_count}× player of the match`,
+    ].filter((line): line is string => Boolean(line))
 
 export type SeasonSummaryCardProps = {
     summary: MatchSummary
@@ -99,6 +103,8 @@ export type SeasonSummaryCardProps = {
      * to render the one field where that is not quite true.
      */
     isOwn?: boolean
+    /** Opens the season's share card. The owner's own card only. */
+    onShare?: () => void
     /** The stat grid stays behind a "See all stats" toggle. The diary on a phone. */
     compact?: boolean
     /** One column at every width. The diary's narrow right rail. */
@@ -112,6 +118,7 @@ export default function SeasonSummaryCard({
     year = null,
     onYearChange,
     isOwn = false,
+    onShare,
     compact = false,
     stacked = false,
 }: SeasonSummaryCardProps) {
@@ -132,14 +139,7 @@ export default function SeasonSummaryCard({
 
     const statFigures = stats
         .filter((stat) => stat.total > 0)
-        .map((stat) =>
-            statPhrase(
-                stat.name,
-                stat.total,
-                stat.unit,
-                stat.value_type
-            )
-        )
+        .map(statPhrase)
 
     // Minutes are last in the queue rather than absent: for a player who logs
     // no stats at all it is the only other number they have, and "12 matches"
@@ -147,7 +147,7 @@ export default function SeasonSummaryCard({
     const extras = [
         ...statFigures,
         ...(minutesTotal > 0
-            ? [`${groupThousands(minutesTotal)} minutes`]
+            ? [`${groupThousands(minutesTotal)} ${minutesTotal === 1 ? "minute" : "minutes"}`]
             : []),
     ].slice(0, HEADLINE_EXTRAS)
 
@@ -164,6 +164,8 @@ export default function SeasonSummaryCard({
         { key: "loss", label: "L", count: losses },
         { key: "none", label: "no result", count: unrecorded },
     ].filter((band) => band.count > 0)
+
+    const highlights = seasonHighlights(summary)
 
     const showStreak =
         streakWeeks !== undefined && streakWeeks >= MIN_STREAK_WEEKS
@@ -200,6 +202,18 @@ export default function SeasonSummaryCard({
                                 ]}
                             />
                         </>
+                    )}
+
+                    {onShare && (
+                        <button type="button" className={styles.shareBtn} onClick={onShare}>
+                            <Icon
+                                icon="mdi:share-variant-outline"
+                                width={18}
+                                height={18}
+                                aria-hidden="true"
+                            />
+                            Share
+                        </button>
                     )}
                 </div>
 
@@ -271,6 +285,14 @@ export default function SeasonSummaryCard({
                     </div>
                 )}
 
+                {highlights.length > 0 && (
+                    <ul className={styles.highlights} aria-label="Season highlights">
+                        {highlights.map((line) => (
+                            <li key={line}>{line}</li>
+                        ))}
+                    </ul>
+                )}
+
                 {/* Owner only — see `isOwn`. */}
                 {isOwn && (
                     <FormTrend ratings={summary.form} className={styles.form} />
@@ -323,7 +345,9 @@ export default function SeasonSummaryCard({
                                     </span>
                                 )}
                             </span>
-                            <span className={styles.statLabel}>{stat.name}</span>
+                            <span className={styles.statLabel}>
+                                {statNameFor(stat, stat.total)}
+                            </span>
                         </div>
                     ))}
                 </div>

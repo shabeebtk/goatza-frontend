@@ -87,3 +87,35 @@ describe("PublicCVView design", () => {
     expect(screen.getByText(URL)).toBeTruthy()
   })
 })
+
+describe("PublicCVView season", () => {
+  const season = {
+    season: 2026,
+    matches: 1,
+    goals: 1,
+    assists: 2,
+    wins: 1,
+    draws: 0,
+    losses: 0,
+    clean_sheets: 0,
+    hat_tricks: 1,
+    player_of_match_count: 0,
+  }
+
+  it("shows the season's totals in words that fit the count", () => {
+    render(<PublicCVView username="asha" cv={cv({ season })} url={URL} />)
+    const block = screen.getByRole("heading", { name: "This season · 2026" }).closest("section")
+    const text = block?.textContent ?? ""
+    expect(text).toContain("Match1")
+    expect(text).toContain("Goal1")
+    expect(text).toContain("Assists2")
+    expect(text).toContain("1 · 0 · 0")
+    expect(screen.getByText("1 hat-trick")).toBeTruthy()
+    expect(text).not.toContain("clean sheet")
+  })
+
+  it("has no season section when the server sends none", () => {
+    render(<PublicCVView username="asha" cv={cv()} url={URL} />)
+    expect(screen.queryByText(/This season/)).toBeNull()
+  })
+})

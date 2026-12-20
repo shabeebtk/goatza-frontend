@@ -112,3 +112,26 @@ describe("Trial alert rows", () => {
     expect(container.querySelector('[data-icon="mdi:format-list-bulleted-square"]')).toBeTruthy()
   })
 })
+
+describe("Match result reminder", () => {
+  it("comes from Goatza and opens the match to add its result", () => {
+    mocks.rows = [
+      {
+        ...base,
+        id: "n3",
+        type: "match_result_reminder",
+        actor_type: "user",
+        text: "How did it go against Riverside FC? Add the result.",
+        actors: [],
+        url: "/matches?log=match-1",
+        recruitment: null,
+        data: { match_id: "match-1", opponent_name: "Riverside FC", date: "2026-05-09" },
+      },
+    ]
+    const { container } = render(<NotificationsList />)
+
+    const row = screen.getByText(/How did it go against Riverside FC/).closest("a") as HTMLElement
+    expect(row.getAttribute("href")).toBe("/matches?log=match-1")
+    expect(container.querySelector('[data-icon="mdi:scoreboard-outline"]')).toBeTruthy()
+  })
+})

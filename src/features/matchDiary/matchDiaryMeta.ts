@@ -11,11 +11,15 @@
  */
 
 import type {
+    GoalMethod,
     MatchEntry,
     MatchEntryStat,
+    MatchFormat,
+    MatchHighlight,
     MatchResult,
     MatchType,
     StatValueType,
+    VenueType,
 } from "./types"
 
 export const MATCH_TYPE_LABELS: Record<MatchType, string> = {
@@ -25,6 +29,67 @@ export const MATCH_TYPE_LABELS: Record<MatchType, string> = {
     school_college: "School / College",
     practice: "Practice",
     other: "Other",
+}
+
+export const MATCH_FORMAT_LABELS: Record<MatchFormat, string> = {
+    eleven: "11-a-side",
+    seven: "7-a-side",
+    five: "5-a-side",
+    other: "Other",
+}
+
+export const VENUE_TYPE_LABELS: Record<VenueType, string> = {
+    home: "Home",
+    away: "Away",
+    neutral: "Neutral",
+}
+
+/** Beside a date on a card, where "Home" would push the rest off the line. */
+export const VENUE_TYPE_LETTERS: Record<VenueType, string> = {
+    home: "H",
+    away: "A",
+    neutral: "N",
+}
+
+export const GOAL_METHOD_LABELS: Record<GoalMethod, string> = {
+    right_foot: "Right foot",
+    left_foot: "Left foot",
+    header: "Header",
+    penalty: "Penalty",
+    free_kick: "Free kick",
+    other: "Other",
+}
+
+export const HIGHLIGHT_LABELS: Record<MatchHighlight, string> = {
+    hat_trick: "Hat-trick",
+    player_of_match: "Player of the match",
+    clean_sheet: "Clean sheet",
+    captain: "Captain",
+    penalty_win: "Won on pens",
+}
+
+/** The short form, for a chip on a card that has room for two. */
+export const HIGHLIGHT_SHORT_LABELS: Record<MatchHighlight, string> = {
+    ...HIGHLIGHT_LABELS,
+    player_of_match: "MOTM",
+}
+
+export const HIGHLIGHT_ICONS: Record<MatchHighlight, string> = {
+    hat_trick: "mdi:soccer",
+    player_of_match: "mdi:star-circle",
+    clean_sheet: "mdi:shield-check",
+    captain: "mdi:alpha-c-circle",
+    penalty_win: "mdi:bullseye-arrow",
+}
+
+/**
+ * The live pill's words for a score: "Win", "Draw", "Loss", and "Won on pens"
+ * when the shootout decided it.
+ */
+export const scoreResultLabel = (result: MatchResult, onPenalties: boolean): string => {
+    if (result === "win") return onPenalties ? "Won on pens" : "Win"
+    if (result === "loss") return onPenalties ? "Lost on pens" : "Loss"
+    return result === "draw" ? "Draw" : ""
 }
 
 /**
@@ -97,35 +162,28 @@ export const singularStatName = (name: string): string => {
 }
 
 /**
+ * A stat's name beside a number: "1 Goal", "2 Goals". The catalog's own singular
+ * wins; `singularStatName` is the guess for a row seeded before it had one.
+ */
+export const statNameFor = (
+    stat: { name: string; name_singular?: string },
+    value: number
+): string =>
+    value === 1 ? stat.name_singular || singularStatName(stat.name) : stat.name
+
+/**
  * One logged stat as a phrase: "2 Goals", "1 Shot on target", "10.5km". A unit
  * is a symbol, so it butts up against the number and stands in for the name.
  */
 export const statPhrase = (stat: MatchEntryStat): string => {
     const value = formatStatValue(stat.value, stat.value_type)
     if (stat.unit) return `${value}${stat.unit}`
-    return `${value} ${stat.value === 1 ? singularStatName(stat.name) : stat.name}`
+    return `${value} ${statNameFor(stat, stat.value)}`
 }
 
-/**
- * The ONE stat a collapsed diary row shows.
- *
- * A row that printed all twelve would be unreadable on a phone and would bury
- * the one number the player actually wants to see. The catalog already says
- * which those are — `is_primary` marks the three the quick-add form leads with
- * — so the first primary stat the player logged wins. Falling back to the first
- * logged stat means a row is never blank just because someone logged only
- * tackles.
- *
- * Returns the rendered string ("2 Goals", "10.5km") or null when nothing was
- * logged.
- */
-export const headlineStat = (entry: MatchEntry): string | null => {
-    if (entry.stats.length === 0) return null
-
-    return statPhrase(
-        entry.stats.find((stat) => stat.is_primary) ?? entry.stats[0]
-    )
-}
+/** What the player logged for one stat by name, or 0: "goals", "assists". */
+export const loggedStat = (entry: Pick<MatchEntry, "stats">, name: string): number =>
+    entry.stats.find((stat) => stat.name.trim().toLowerCase() === name)?.value ?? 0
 
 /**
  * Integer ball count → cricket overs notation. 27 becomes "4.3".
@@ -174,16 +232,27 @@ export const statDetail = (
         : {
             value: formatStatValue(stat.value, stat.value_type),
             unit: stat.unit,
-            label: stat.name,
+            label: statNameFor(stat, stat.value),
         }
 
 /**
- * "You played Riverside FC" vs "You played a match" — an opponent is optional
- * and a sentence with a hole in it reads worse than one without the name.
+ * "Riverside vs City FC", or "vs City FC" when no team was given. One of the two
+ * alone, or "Match", for an entry that names neither.
  */
-export const opponentLabel = (opponentName: string): string =>
-    opponentName.trim() || "a match"
+export const matchTitle = (match: {
+    team_display: string
+    opponent_name: string
+}): string => {
+    const team = match.team_display.trim()
+    const opponent = match.opponent_name.trim()
+    if (opponent) return team ? `${team} vs ${opponent}` : `vs ${opponent}`
+    return team || "Match"
+}
 
-/** The same for a heading or a card title, where "a match" would read as a typo. */
+/** "1 match", "2 matches": a count and its word, everywhere one is printed. */
+export const countOf = (count: number, one: string, many: string): string =>
+    `${count} ${count === 1 ? one : many}`
+
+/** The opponent alone, for a heading: one is optional, and "a match" there reads as a typo. */
 export const opponentHeading = (opponentName: string): string =>
     opponentName.trim() || "Match"

@@ -34,20 +34,23 @@ import {
 import type { QueryClient } from "@tanstack/react-query"
 import { useCallback, useState } from "react"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
+import { badgesKeys } from "@/features/badges/hooks/badgesKeys"
 import { streakKeys, trainingKeys } from "@/features/training/hooks/trainingKeys"
 
 import {
     createMatchApi,
     deleteMatchApi,
+    fetchMatchApi,
     fetchMatchDiarySettingsApi,
     fetchMatchInsightsApi,
     fetchMatchStatFieldsApi,
     fetchMatchSummaryApi,
     fetchMatchesApi,
     fetchPlayerMatchSummaryApi,
+    fetchSeasonReportApi,
     fetchUpcomingMatchesApi,
-    findPlayedMatchApi,
     getMatchDiaryErrorMessage,
+    isNoAnswer,
     retryMatchDiaryQuery,
     updateMatchApi,
     updateMatchDiarySettingsApi,
@@ -79,9 +82,13 @@ export const matchDiaryKeys = {
     // these too, and invalidateAfterMatchWrite already clears that prefix.
     insights: (filters: Omit<MatchListFilters, "status"> = {}) =>
         ["matchDiary", "summary", "insights", filters] as const,
+    /** Under `summaries()` like the insights. No year is "whatever the server picks". */
+    report: (season?: number) =>
+        ["matchDiary", "summary", "report", season ?? null] as const,
     // Under `lists()`, so an edit or a delete refreshes a looked-up row too.
-    entryLookup: (matchId: string, year: number, sportId?: string) =>
-        ["matchDiary", "list", "entry", matchId, year, sportId ?? ""] as const,
+    // It holds ONE entry, not pages: whoever writes to `lists()` checks for pages.
+    entryLookup: (matchId: string) =>
+        ["matchDiary", "list", "entry", matchId] as const,
     playerSummary: (
         username: string,
         filters: Omit<MatchListFilters, "status"> = {}
@@ -101,7 +108,7 @@ export const matchDiaryKeys = {
  * no way to know from here which of them the entry now qualifies for — a PATCH
  * that changed the date has moved it between years.
  */
-const invalidateAfterMatchWrite = (qc: QueryClient) => {
+export const invalidateAfterMatchWrite = (qc: QueryClient) => {
     qc.invalidateQueries({ queryKey: matchDiaryKeys.lists() })
     qc.invalidateQueries({ queryKey: matchDiaryKeys.upcoming() })
     qc.invalidateQueries({ queryKey: matchDiaryKeys.summaries() })
@@ -113,6 +120,10 @@ const invalidateAfterMatchWrite = (qc: QueryClient) => {
     qc.invalidateQueries({ queryKey: trainingKeys.home() })
     qc.invalidateQueries({ queryKey: trainingKeys.calendars() })
     qc.invalidateQueries({ queryKey: streakKeys.me() })
+    // And the badges that count matches, goals and clean sheets.
+    qc.invalidateQueries({ queryKey: badgesKeys.me() })
+    qc.invalidateQueries({ queryKey: badgesKeys.users() })
+    qc.invalidateQueries({ queryKey: badgesKeys.challenges() })
 }
 
 // ── Queries ───────────────────────────────────────────────────
@@ -219,22 +230,29 @@ export const useMatchInsights = (
         placeholderData: keepPreviousData,
     })
 
-/** What `entryLookupQuery` finds a match by. */
-export type MatchLookupTarget = { matchId: string; year: number; sportId?: string }
+/** One year, ready to print. A plan refusal is an answer: it is never retried. */
+export const useSeasonReport = (season?: number) =>
+    useQuery({
+        queryKey: matchDiaryKeys.report(season),
+        queryFn: () => fetchSeasonReportApi(season),
+        retry: retryMatchDiaryQuery,
+        staleTime: 1000 * 60,
+        placeholderData: keepPreviousData,
+    })
 
 /**
- * The query behind a "Best" link: one played match by id, found by paging that
- * year's diary. The page fetches it on the tap and then keeps it live with
- * `useMatchLookup`, so an edit made from the detail modal shows there too.
+ * The query behind every match opened by id: a "Best" link, a fixture's page,
+ * a reminder's `/matches?log=<id>`.
  */
-export const entryLookupQuery = (target: MatchLookupTarget) => ({
-    queryKey: matchDiaryKeys.entryLookup(target.matchId, target.year, target.sportId),
-    queryFn: () => findPlayedMatchApi(target),
+export const entryLookupQuery = (matchId: string) => ({
+    queryKey: matchDiaryKeys.entryLookup(matchId),
+    queryFn: () => fetchMatchApi(matchId),
     staleTime: 1000 * 60,
+    retry: retryMatchDiaryQuery,
 })
 
 /**
- * A match opened by id (an advanced-stats "Best"), for the detail modal.
+ * A match opened by id, for the detail modal.
  *
  * `find` fetches it once on the tap and says so in a toast when it can't;
  * `entry` then stays LIVE under `lists()`, so the modal reading it follows an
@@ -244,19 +262,19 @@ export const entryLookupQuery = (target: MatchLookupTarget) => ({
 export const useLookedUpMatch = () => {
     const queryClient = useQueryClient()
     const toast = useToast()
-    const [target, setTarget] = useState<MatchLookupTarget | null>(null)
+    const [target, setTarget] = useState<string | null>(null)
 
     const live = useQuery({
-        ...entryLookupQuery(target ?? { matchId: "", year: 0 }),
+        ...entryLookupQuery(target ?? ""),
         enabled: target !== null,
     })
 
     const find = useCallback(
-        async (next: MatchLookupTarget): Promise<MatchEntry | null> => {
+        async (matchId: string): Promise<MatchEntry | null> => {
             try {
-                const found = await queryClient.fetchQuery(entryLookupQuery(next))
+                const found = await queryClient.fetchQuery(entryLookupQuery(matchId))
                 if (found) {
-                    setTarget(next)
+                    setTarget(matchId)
                     return found
                 }
                 toast.show({
@@ -362,8 +380,13 @@ export const useCreateMatch = () => {
 
     return useMutation({
         mutationFn: (payload: CreateMatchPayload) => createMatchApi(payload),
+        // Never paused offline: the sheet needs the failure, to queue the match.
+        networkMode: "always",
 
         onError: (err) => {
+            // No answer is not a failure the player has to read: the sheet
+            // keeps the match on the phone and says so itself.
+            if (isNoAnswer(err)) return
             toast.show({ title: getMatchDiaryErrorMessage(err), variant: "error" })
         },
 
@@ -394,8 +417,10 @@ export const useUpdateMatch = () => {
             matchId: string
             payload: UpdateMatchPayload
         }) => updateMatchApi(matchId, payload),
+        networkMode: "always",
 
         onError: (err) => {
+            if (isNoAnswer(err)) return
             toast.show({ title: getMatchDiaryErrorMessage(err), variant: "error" })
         },
 
@@ -436,7 +461,8 @@ export const useDeleteMatch = () => {
                 qc.setQueryData<{ pages: MatchList[]; pageParams: unknown[] }>(
                     key,
                     (old) =>
-                        old
+                        // `entryLookup` sits under this prefix and has no pages.
+                        old?.pages
                             ? {
                                 ...old,
                                 pages: old.pages.map((page) => ({
@@ -489,9 +515,18 @@ export const useUpdateMatchDiarySettings = () => {
             await qc.cancelQueries({ queryKey: key })
             const previous = qc.getQueryData<MatchDiarySettings>(key)
 
-            qc.setQueryData<MatchDiarySettings>(key, (old) =>
-                old ? { ...old, ...patch } : old
-            )
+            qc.setQueryData<MatchDiarySettings>(key, (old) => {
+                if (!old) return old
+                const { dismiss_showcase_prompt, ...rest } = patch
+                return {
+                    ...old,
+                    ...rest,
+                    // Either answer to the card is an answer: it goes at once.
+                    ...(dismiss_showcase_prompt || patch.showcase_summary !== undefined
+                        ? { should_prompt_showcase: false }
+                        : {}),
+                }
+            })
 
             return { previous }
         },

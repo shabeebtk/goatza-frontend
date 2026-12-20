@@ -1,0 +1,1618 @@
+{
+  "entry": {
+    "id": "01a292b1-3cc8-7a91-8d60-e9ee39e9cb7a",
+    "client_ref": null,
+    "sport": {
+      "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+      "name": "Football",
+      "icon_name": "mdi:soccer",
+      "icon_url": ""
+    },
+    "status": "played",
+    "date": "2026-12-20",
+    "kickoff_time": null,
+    "timezone": "Asia/Kolkata",
+    "opponent_name": "Riverside FC",
+    "team_name": "Kochi United",
+    "team_display": "Kochi United",
+    "career_entry": null,
+    "match_type": "league",
+    "match_format": "eleven",
+    "venue_type": "home",
+    "competition_name": "Kerala District Premier League",
+    "venue": "",
+    "team_score": 3,
+    "opponent_score": 1,
+    "decided_on_penalties": false,
+    "team_penalties": null,
+    "opponent_penalties": null,
+    "score_display": "3–1",
+    "result": "win",
+    "highlights": [],
+    "minutes_played": 90,
+    "appearance": "started",
+    "position": null,
+    "is_captain": false,
+    "is_player_of_match": false,
+    "self_rating": 3,
+    "notes": "",
+    "photo_url": "",
+    "photos": [],
+    "video_url": "",
+    "goals": [],
+    "stats": [
+      {
+        "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+        "name": "Goals",
+        "name_singular": "Goal",
+        "short_label": "G",
+        "unit": "",
+        "value_type": "integer",
+        "is_primary": true,
+        "value": "2.00"
+      },
+      {
+        "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+        "name": "Assists",
+        "name_singular": "Assist",
+        "short_label": "A",
+        "unit": "",
+        "value_type": "integer",
+        "is_primary": true,
+        "value": "0.00"
+      }
+    ],
+    "created_at": "2026-12-20T09:03:38.698320Z",
+    "updated_at": "2026-12-20T09:03:38.698342Z",
+    "head_to_head_preview": []
+  },
+  "fixture": {
+    "id": "01a292b1-3cba-76e7-ba5f-5a99a57ff690",
+    "client_ref": null,
+    "sport": {
+      "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+      "name": "Football",
+      "icon_name": "mdi:soccer",
+      "icon_url": ""
+    },
+    "status": "scheduled",
+    "date": "2026-12-20",
+    "kickoff_time": null,
+    "timezone": "Asia/Kolkata",
+    "opponent_name": "Northgate United",
+    "team_name": "Kochi United",
+    "team_display": "Kochi United",
+    "career_entry": null,
+    "match_type": "league",
+    "match_format": "eleven",
+    "venue_type": "",
+    "competition_name": "",
+    "venue": "",
+    "team_score": null,
+    "opponent_score": null,
+    "decided_on_penalties": false,
+    "team_penalties": null,
+    "opponent_penalties": null,
+    "score_display": null,
+    "result": "na",
+    "highlights": [],
+    "minutes_played": null,
+    "appearance": "",
+    "position": null,
+    "is_captain": false,
+    "is_player_of_match": false,
+    "self_rating": null,
+    "notes": "",
+    "photo_url": "",
+    "photos": [],
+    "video_url": "",
+    "goals": [],
+    "stats": [],
+    "created_at": "2026-12-20T09:03:38.684541Z",
+    "updated_at": "2026-12-20T09:03:38.684565Z",
+    "head_to_head_preview": []
+  },
+  "list": {
+    "count": 30,
+    "limit": 20,
+    "offset": 0,
+    "results": [
+      {
+        "id": "01a292b1-3cc8-7a91-8d60-e9ee39e9cb7a",
+        "client_ref": null,
+        "sport": {
+          "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+          "name": "Football",
+          "icon_name": "mdi:soccer",
+          "icon_url": ""
+        },
+        "status": "played",
+        "date": "2026-12-20",
+        "kickoff_time": null,
+        "timezone": "Asia/Kolkata",
+        "opponent_name": "Riverside FC",
+        "team_name": "Kochi United",
+        "team_display": "Kochi United",
+        "career_entry": null,
+        "match_type": "league",
+        "match_format": "eleven",
+        "venue_type": "home",
+        "competition_name": "Kerala District Premier League",
+        "venue": "",
+        "team_score": 3,
+        "opponent_score": 1,
+        "decided_on_penalties": false,
+        "team_penalties": null,
+        "opponent_penalties": null,
+        "score_display": "3–1",
+        "result": "win",
+        "highlights": [],
+        "minutes_played": 90,
+        "appearance": "started",
+        "position": null,
+        "is_captain": false,
+        "is_player_of_match": false,
+        "self_rating": 3,
+        "notes": "",
+        "photo_url": "",
+        "photos": [],
+        "video_url": "",
+        "goals": [],
+        "stats": [
+          {
+            "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+            "name": "Goals",
+            "name_singular": "Goal",
+            "short_label": "G",
+            "unit": "",
+            "value_type": "integer",
+            "is_primary": true,
+            "value": "2.00"
+          },
+          {
+            "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+            "name": "Assists",
+            "name_singular": "Assist",
+            "short_label": "A",
+            "unit": "",
+            "value_type": "integer",
+            "is_primary": true,
+            "value": "0.00"
+          }
+        ],
+        "created_at": "2026-12-20T09:03:38.698320Z",
+        "updated_at": "2026-12-20T09:03:38.698342Z"
+      },
+      {
+        "id": "01a292b1-3d78-7104-9bfb-b6d2ebb77997",
+        "client_ref": null,
+        "sport": {
+          "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+          "name": "Football",
+          "icon_name": "mdi:soccer",
+          "icon_url": ""
+        },
+        "status": "played",
+        "date": "2026-12-09",
+        "kickoff_time": null,
+        "timezone": "Asia/Kolkata",
+        "opponent_name": "Northgate United",
+        "team_name": "Kochi United",
+        "team_display": "Kochi United",
+        "career_entry": null,
+        "match_type": "league",
+        "match_format": "eleven",
+        "venue_type": "away",
+        "competition_name": "Kerala District Premier League",
+        "venue": "",
+        "team_score": 2,
+        "opponent_score": 2,
+        "decided_on_penalties": false,
+        "team_penalties": null,
+        "opponent_penalties": null,
+        "score_display": "2–2",
+        "result": "draw",
+        "highlights": [],
+        "minutes_played": 90,
+        "appearance": "started",
+        "position": null,
+        "is_captain": false,
+        "is_player_of_match": false,
+        "self_rating": 4,
+        "notes": "",
+        "photo_url": "",
+        "photos": [],
+        "video_url": "",
+        "goals": [],
+        "stats": [
+          {
+            "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+            "name": "Goals",
+            "name_singular": "Goal",
+            "short_label": "G",
+            "unit": "",
+            "value_type": "integer",
+            "is_primary": true,
+            "value": "1.00"
+          },
+          {
+            "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+            "name": "Assists",
+            "name_singular": "Assist",
+            "short_label": "A",
+            "unit": "",
+            "value_type": "integer",
+            "is_primary": true,
+            "value": "1.00"
+          }
+        ],
+        "created_at": "2026-12-20T09:03:38.873705Z",
+        "updated_at": "2026-12-20T09:03:38.873733Z"
+      },
+      {
+        "id": "01a292b1-3dfa-7b62-a7bd-17d8289a49f1",
+        "client_ref": null,
+        "sport": {
+          "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+          "name": "Football",
+          "icon_name": "mdi:soccer",
+          "icon_url": ""
+        },
+        "status": "played",
+        "date": "2026-11-28",
+        "kickoff_time": null,
+        "timezone": "Asia/Kolkata",
+        "opponent_name": "Kannur Warriors",
+        "team_name": "Kochi United",
+        "team_display": "Kochi United",
+        "career_entry": null,
+        "match_type": "league",
+        "match_format": "eleven",
+        "venue_type": "home",
+        "competition_name": "Kerala District Premier League",
+        "venue": "",
+        "team_score": 0,
+        "opponent_score": 1,
+        "decided_on_penalties": false,
+        "team_penalties": null,
+        "opponent_penalties": null,
+        "score_display": "0–1",
+        "result": "loss",
+        "highlights": [],
+        "minutes_played": 90,
+        "appearance": "started",
+        "position": null,
+        "is_captain": false,
+        "is_player_of_match": false,
+        "self_rating": 5,
+        "notes": "",
+        "photo_url": "",
+        "photos": [],
+        "video_url": "",
+        "goals": [],
+        "stats": [
+          {
+            "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+            "name": "Goals",
+            "name_singular": "Goal",
+            "short_label": "G",
+            "unit": "",
+            "value_type": "integer",
+            "is_primary": true,
+            "value": "0.00"
+          },
+          {
+            "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+            "name": "Assists",
+            "name_singular": "Assist",
+            "short_label": "A",
+            "unit": "",
+            "value_type": "integer",
+            "is_primary": true,
+            "value": "0.00"
+          }
+        ],
+        "created_at": "2026-12-20T09:03:39.003822Z",
+        "updated_at": "2026-12-20T09:03:39.003847Z"
+      },
+      {
+        "id": "01a292b1-3e4c-714f-befc-4d621d9efd67",
+        "client_ref": null,
+        "sport": {
+          "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+          "name": "Football",
+          "icon_name": "mdi:soccer",
+          "icon_url": ""
+        },
+        "status": "played",
+        "date": "2026-11-17",
+        "kickoff_time": null,
+        "timezone": "Asia/Kolkata",
+        "opponent_name": "Calicut City",
+        "team_name": "Kochi United",
+        "team_display": "Kochi United",
+        "career_entry": null,
+        "match_type": "league",
+        "match_format": "eleven",
+        "venue_type": "away",
+        "competition_name": "Kerala District Premier League",
+        "venue": "",
+        "team_score": 4,
+        "opponent_score": 0,
+        "decided_on_penalties": false,
+        "team_penalties": null,
+        "opponent_penalties": null,
+        "score_display": "4–0",
+        "result": "win",
+        "highlights": [
+          "hat_trick",
+          "player_of_match"
+        ],
+        "minutes_played": 90,
+        "appearance": "started",
+        "position": null,
+        "is_captain": false,
+        "is_player_of_match": true,
+        "self_rating": 3,
+        "notes": "",
+        "photo_url": "",
+        "photos": [],
+        "video_url": "",
+        "goals": [],
+        "stats": [
+          {
+            "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+            "name": "Goals",
+            "name_singular": "Goal",
+            "short_label": "G",
+            "unit": "",
+            "value_type": "integer",
+            "is_primary": true,
+            "value": "3.00"
+          },
+          {
+            "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+            "name": "Assists",
+            "name_singular": "Assist",
+            "short_label": "A",
+            "unit": "",
+            "value_type": "integer",
+            "is_primary": true,
+            "value": "1.00"
+          }
+        ],
+        "created_at": "2026-12-20T09:03:39.085216Z",
+        "updated_at": "2026-12-20T09:03:39.085236Z"
+      },
+      {
+        "id": "01a292b1-3eba-7923-84a5-c76486a18206",
+        "client_ref": null,
+        "sport": {
+          "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+          "name": "Football",
+          "icon_name": "mdi:soccer",
+          "icon_url": ""
+        },
+        "status": "played",
+        "date": "2026-11-06",
+        "kickoff_time": null,
+        "timezone": "Asia/Kolkata",
+        "opponent_name": "Riverside FC",
+        "team_name": "Kochi United",
+        "team_display": "Kochi United",
+        "career_entry": null,
+        "match_type": "league",
+        "match_format": "eleven",
+        "venue_type": "home",
+        "competition_name": "Kerala District Premier League",
+        "venue": "",
+        "team_score": 1,
+        "opponent_score": 1,
+        "decided_on_penalties": true,
+        "team_penalties": 4,
+        "opponent_penalties": 3,
+        "score_display": "1–1 (4–3 pens)",
+        "result": "win",
+        "highlights": [
+          "penalty_win"
+        ],
+        "minutes_played": 90,
+        "appearance": "started",
+        "position": null,
+        "is_captain": false,
+        "is_player_of_match": false,
+        "self_rating": 4,
+        "notes": "",
+        "photo_url": "",
+        "photos": [],
+        "video_url": "",
+        "goals": [],
+        "stats": [
+          {
+            "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+            "name": "Goals",
+            "name_singular": "Goal",
+            "short_label": "G",
+            "unit": "",
+            "value_type": "integer",
+            "is_primary": true,
+            "value": "0.00"
+          },
+          {
+            "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+            "name": "Assists",
+            "name_singular": "Assist",
+            "short_label": "A",
+            "unit": "",
+            "value_type": "integer",
+            "is_primary": true,
+            "value": "0.00"
+          }
+        ],
+        "created_at": "2026-12-20T09:03:39.195660Z",
+        "updated_at": "2026-12-20T09:03:39.195685Z"
+      }
+    ]
+  },
+  "upcoming": {
+    "count": 1,
+    "results": [
+      {
+        "id": "01a292b1-3cba-76e7-ba5f-5a99a57ff690",
+        "date": "2026-12-20",
+        "kickoff_time": null,
+        "timezone": "Asia/Kolkata",
+        "opponent_name": "Northgate United",
+        "team_name": "Kochi United",
+        "team_display": "Kochi United",
+        "career_entry": null,
+        "match_type": "league",
+        "match_format": "eleven",
+        "venue_type": "",
+        "competition_name": "",
+        "venue": "",
+        "notes": "",
+        "sport": {
+          "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+          "name": "Football",
+          "icon_name": "mdi:soccer",
+          "icon_url": ""
+        },
+        "position": null,
+        "is_overdue": false,
+        "head_to_head_preview": []
+      }
+    ]
+  },
+  "summary": {
+    "total_matches": 30,
+    "wins": 18,
+    "losses": 6,
+    "draws": 6,
+    "minutes_total": 2700,
+    "average_rating": 4,
+    "clean_sheets": 0,
+    "hat_tricks": 6,
+    "captain_count": 0,
+    "player_of_match_count": 6,
+    "goals_for": 60,
+    "goals_against": 30,
+    "current_season": 2026,
+    "form": [
+      3,
+      5,
+      4,
+      3,
+      5,
+      4,
+      3,
+      5,
+      4,
+      3
+    ],
+    "stats": [
+      {
+        "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+        "name": "Goals",
+        "name_singular": "Goal",
+        "short_label": "G",
+        "unit": "",
+        "value_type": "integer",
+        "total": "36.00",
+        "entries_count": 30,
+        "zero_count": 12
+      },
+      {
+        "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+        "name": "Assists",
+        "name_singular": "Assist",
+        "short_label": "A",
+        "unit": "",
+        "value_type": "integer",
+        "total": "15.00",
+        "entries_count": 30,
+        "zero_count": 15
+      }
+    ]
+  },
+  "summaryEmpty": {
+    "total_matches": 0,
+    "wins": 0,
+    "losses": 0,
+    "draws": 0,
+    "minutes_total": 0,
+    "average_rating": null,
+    "clean_sheets": 0,
+    "hat_tricks": 0,
+    "captain_count": 0,
+    "player_of_match_count": 0,
+    "goals_for": 0,
+    "goals_against": 0,
+    "current_season": 2026,
+    "form": [],
+    "stats": []
+  },
+  "summaryUser": {
+    "total_matches": 30,
+    "wins": 18,
+    "losses": 6,
+    "draws": 6,
+    "minutes_total": 2700,
+    "average_rating": 4,
+    "clean_sheets": 0,
+    "hat_tricks": 6,
+    "captain_count": 0,
+    "player_of_match_count": 6,
+    "goals_for": 60,
+    "goals_against": 30,
+    "current_season": 2026,
+    "form": [
+      3,
+      5,
+      4,
+      3,
+      5,
+      4,
+      3,
+      5,
+      4,
+      3
+    ],
+    "stats": [
+      {
+        "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+        "name": "Goals",
+        "name_singular": "Goal",
+        "short_label": "G",
+        "unit": "",
+        "value_type": "integer",
+        "total": "36.00",
+        "entries_count": 30,
+        "zero_count": 12
+      },
+      {
+        "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+        "name": "Assists",
+        "name_singular": "Assist",
+        "short_label": "A",
+        "unit": "",
+        "value_type": "integer",
+        "total": "15.00",
+        "entries_count": 30,
+        "zero_count": 15
+      }
+    ],
+    "username": "proplayer",
+    "current_streak_weeks": 2,
+    "longest_streak_weeks": 2,
+    "is_owner": true
+  },
+  "settings": {
+    "showcase_summary": true,
+    "showcase_prompt_dismissed_at": null,
+    "should_prompt_showcase": false,
+    "current_streak_weeks": 2,
+    "longest_streak_weeks": 2,
+    "last_logged_at": "2026-12-20T09:03:41.242311Z",
+    "updated_at": "2026-12-20T09:03:48.664104Z"
+  },
+  "statFields": {
+    "count": 12,
+    "score_required": true,
+    "results": [
+      {
+        "id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+        "name": "Goals",
+        "name_singular": "Goal",
+        "short_label": "G",
+        "unit": "",
+        "value_type": "integer",
+        "is_primary": true,
+        "order": 1,
+        "position_ids": []
+      },
+      {
+        "id": "01a292b1-2b61-71d4-83ad-7961515707be",
+        "name": "Assists",
+        "name_singular": "Assist",
+        "short_label": "A",
+        "unit": "",
+        "value_type": "integer",
+        "is_primary": true,
+        "order": 2,
+        "position_ids": []
+      },
+      {
+        "id": "01a292b1-2b66-7441-a63c-89e48cb03911",
+        "name": "Shots on target",
+        "name_singular": "Shot on target",
+        "short_label": "SOT",
+        "unit": "",
+        "value_type": "integer",
+        "is_primary": true,
+        "order": 3,
+        "position_ids": []
+      }
+    ]
+  },
+  "insights": {
+    "locked": false,
+    "sport_id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+    "season": 2026,
+    "matches": 30,
+    "minutes_total": 2700,
+    "matches_with_minutes": 30,
+    "per_stat": [
+      {
+        "field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+        "name": "Goals",
+        "name_singular": "Goal",
+        "short_label": "G",
+        "unit": "",
+        "value_type": "integer",
+        "total": 36,
+        "per_match": 1.2,
+        "per_90": 1.2,
+        "best": {
+          "value": 3,
+          "match_id": "01a292b1-3e4c-714f-befc-4d621d9efd67",
+          "date": "2026-11-17",
+          "opponent_name": "Calicut City"
+        }
+      },
+      {
+        "field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+        "name": "Assists",
+        "name_singular": "Assist",
+        "short_label": "A",
+        "unit": "",
+        "value_type": "integer",
+        "total": 15,
+        "per_match": 0.5,
+        "per_90": 0.5,
+        "best": {
+          "value": 1,
+          "match_id": "01a292b1-3d78-7104-9bfb-b6d2ebb77997",
+          "date": "2026-12-09",
+          "opponent_name": "Northgate United"
+        }
+      },
+      {
+        "field_id": "01a292b1-2b66-7441-a63c-89e48cb03911",
+        "name": "Shots on target",
+        "name_singular": "Shot on target",
+        "short_label": "SOT",
+        "unit": "",
+        "value_type": "integer",
+        "total": 0,
+        "per_match": 0,
+        "per_90": 0,
+        "best": null
+      },
+      {
+        "field_id": "01a292b1-2b6a-7d73-82fc-6493f3d9002c",
+        "name": "Shots",
+        "name_singular": "Shot",
+        "short_label": "SH",
+        "unit": "",
+        "value_type": "integer",
+        "total": 0,
+        "per_match": 0,
+        "per_90": 0,
+        "best": null
+      },
+      {
+        "field_id": "01a292b1-2b6e-729d-af58-79733f2ca547",
+        "name": "Key passes",
+        "name_singular": "Key pass",
+        "short_label": "KP",
+        "unit": "",
+        "value_type": "integer",
+        "total": 0,
+        "per_match": 0,
+        "per_90": 0,
+        "best": null
+      },
+      {
+        "field_id": "01a292b1-2b72-701c-8e35-1e92ce46841e",
+        "name": "Tackles",
+        "name_singular": "Tackle",
+        "short_label": "TKL",
+        "unit": "",
+        "value_type": "integer",
+        "total": 0,
+        "per_match": 0,
+        "per_90": 0,
+        "best": null
+      },
+      {
+        "field_id": "01a292b1-2b77-7901-9c5e-b488d81ec680",
+        "name": "Interceptions",
+        "name_singular": "Interception",
+        "short_label": "INT",
+        "unit": "",
+        "value_type": "integer",
+        "total": 0,
+        "per_match": 0,
+        "per_90": 0,
+        "best": null
+      },
+      {
+        "field_id": "01a292b1-2b7b-759c-85aa-828559a586b9",
+        "name": "Saves",
+        "name_singular": "Save",
+        "short_label": "SV",
+        "unit": "",
+        "value_type": "integer",
+        "total": 0,
+        "per_match": 0,
+        "per_90": 0,
+        "best": null
+      },
+      {
+        "field_id": "01a292b1-2b89-733b-aef6-b95cb1985e65",
+        "name": "Goals conceded",
+        "name_singular": "Goal conceded",
+        "short_label": "GC",
+        "unit": "",
+        "value_type": "integer",
+        "total": 0,
+        "per_match": 0,
+        "per_90": 0,
+        "best": null
+      },
+      {
+        "field_id": "01a292b1-2b90-74f4-bc1e-a922afa244bd",
+        "name": "Yellow cards",
+        "name_singular": "Yellow card",
+        "short_label": "YC",
+        "unit": "",
+        "value_type": "integer",
+        "total": 0,
+        "per_match": 0,
+        "per_90": 0,
+        "best": null
+      },
+      {
+        "field_id": "01a292b1-2b93-7bcd-aa4d-4b19338ddb3b",
+        "name": "Red cards",
+        "name_singular": "Red card",
+        "short_label": "RC",
+        "unit": "",
+        "value_type": "integer",
+        "total": 0,
+        "per_match": 0,
+        "per_90": 0,
+        "best": null
+      },
+      {
+        "field_id": "01a292b1-2b97-7dac-a219-3c9094fbd96d",
+        "name": "Distance covered",
+        "name_singular": "Distance covered",
+        "short_label": "DIST",
+        "unit": "km",
+        "value_type": "decimal",
+        "total": 0,
+        "per_match": 0,
+        "per_90": null,
+        "best": null
+      }
+    ],
+    "rating": {
+      "average": 4,
+      "trend": [
+        {
+          "match_id": "01a292b1-4042-7642-9f67-c67d0279dd15",
+          "date": "2026-09-12",
+          "rating": 3
+        },
+        {
+          "match_id": "01a292b1-3ff4-7868-b77e-993364c9f083",
+          "date": "2026-09-23",
+          "rating": 5
+        },
+        {
+          "match_id": "01a292b1-3fae-706a-8a4c-2a3e1ba63610",
+          "date": "2026-10-04",
+          "rating": 4
+        },
+        {
+          "match_id": "01a292b1-3f62-7508-a17c-06e292d615a8",
+          "date": "2026-10-15",
+          "rating": 3
+        },
+        {
+          "match_id": "01a292b1-3f17-7395-b997-b70b3d66127d",
+          "date": "2026-10-26",
+          "rating": 5
+        },
+        {
+          "match_id": "01a292b1-3eba-7923-84a5-c76486a18206",
+          "date": "2026-11-06",
+          "rating": 4
+        },
+        {
+          "match_id": "01a292b1-3e4c-714f-befc-4d621d9efd67",
+          "date": "2026-11-17",
+          "rating": 3
+        },
+        {
+          "match_id": "01a292b1-3dfa-7b62-a7bd-17d8289a49f1",
+          "date": "2026-11-28",
+          "rating": 5
+        },
+        {
+          "match_id": "01a292b1-3d78-7104-9bfb-b6d2ebb77997",
+          "date": "2026-12-09",
+          "rating": 4
+        },
+        {
+          "match_id": "01a292b1-3cc8-7a91-8d60-e9ee39e9cb7a",
+          "date": "2026-12-20",
+          "rating": 3
+        }
+      ]
+    },
+    "by_month": [
+      {
+        "month": "2026-02",
+        "matches": 3,
+        "wins": 2,
+        "draws": 0,
+        "losses": 1,
+        "minutes": 270
+      },
+      {
+        "month": "2026-03",
+        "matches": 3,
+        "wins": 2,
+        "draws": 1,
+        "losses": 0,
+        "minutes": 270
+      },
+      {
+        "month": "2026-04",
+        "matches": 2,
+        "wins": 1,
+        "draws": 0,
+        "losses": 1,
+        "minutes": 180
+      },
+      {
+        "month": "2026-05",
+        "matches": 3,
+        "wins": 2,
+        "draws": 1,
+        "losses": 0,
+        "minutes": 270
+      },
+      {
+        "month": "2026-06",
+        "matches": 3,
+        "wins": 1,
+        "draws": 1,
+        "losses": 1,
+        "minutes": 270
+      },
+      {
+        "month": "2026-07",
+        "matches": 3,
+        "wins": 3,
+        "draws": 0,
+        "losses": 0,
+        "minutes": 270
+      },
+      {
+        "month": "2026-08",
+        "matches": 2,
+        "wins": 0,
+        "draws": 1,
+        "losses": 1,
+        "minutes": 180
+      },
+      {
+        "month": "2026-09",
+        "matches": 3,
+        "wins": 3,
+        "draws": 0,
+        "losses": 0,
+        "minutes": 270
+      },
+      {
+        "month": "2026-10",
+        "matches": 3,
+        "wins": 1,
+        "draws": 1,
+        "losses": 1,
+        "minutes": 270
+      },
+      {
+        "month": "2026-11",
+        "matches": 3,
+        "wins": 2,
+        "draws": 0,
+        "losses": 1,
+        "minutes": 270
+      },
+      {
+        "month": "2026-12",
+        "matches": 2,
+        "wins": 1,
+        "draws": 1,
+        "losses": 0,
+        "minutes": 180
+      }
+    ],
+    "by_match_type": [
+      {
+        "match_type": "league",
+        "label": "League",
+        "matches": 30,
+        "wins": 18,
+        "draws": 6,
+        "losses": 6
+      }
+    ],
+    "by_format": [
+      {
+        "match_format": "eleven",
+        "label": "11-a-side",
+        "matches": 30,
+        "wins": 18,
+        "draws": 6,
+        "losses": 6,
+        "goals_for": 60,
+        "goals_against": 30
+      }
+    ],
+    "by_venue_type": [
+      {
+        "venue_type": "home",
+        "label": "Home",
+        "matches": 15,
+        "wins": 9,
+        "draws": 3,
+        "losses": 3,
+        "goals_for": 30,
+        "goals_against": 15
+      },
+      {
+        "venue_type": "away",
+        "label": "Away",
+        "matches": 15,
+        "wins": 9,
+        "draws": 3,
+        "losses": 3,
+        "goals_for": 30,
+        "goals_against": 15
+      }
+    ],
+    "head_to_head": [
+      {
+        "opponent_name": "Riverside FC",
+        "matches": 8,
+        "wins": 6,
+        "draws": 1,
+        "losses": 1,
+        "goals_for": 18,
+        "goals_against": 7,
+        "my_goals": 11,
+        "my_assists": 0,
+        "last_played": "2026-12-20"
+      },
+      {
+        "opponent_name": "Northgate United",
+        "matches": 8,
+        "wins": 5,
+        "draws": 2,
+        "losses": 1,
+        "goals_for": 16,
+        "goals_against": 9,
+        "my_goals": 9,
+        "my_assists": 8,
+        "last_played": "2026-12-09"
+      },
+      {
+        "opponent_name": "Kannur Warriors",
+        "matches": 7,
+        "wins": 3,
+        "draws": 2,
+        "losses": 2,
+        "goals_for": 12,
+        "goals_against": 8,
+        "my_goals": 7,
+        "my_assists": 0,
+        "last_played": "2026-11-28"
+      },
+      {
+        "opponent_name": "Calicut City",
+        "matches": 7,
+        "wins": 4,
+        "draws": 1,
+        "losses": 2,
+        "goals_for": 14,
+        "goals_against": 6,
+        "my_goals": 9,
+        "my_assists": 7,
+        "last_played": "2026-11-17"
+      }
+    ],
+    "season_compare": {
+      "season": 2026,
+      "previous_season": 2025,
+      "this": {
+        "season": 2026,
+        "matches": 30,
+        "wins": 18,
+        "draws": 6,
+        "losses": 6,
+        "goals_for": 60,
+        "goals_against": 30,
+        "minutes": 2700,
+        "goals": 36,
+        "assists": 15,
+        "goals_per_90": 1.2,
+        "assists_per_90": 0.5,
+        "average_rating": 4,
+        "win_pct": 60
+      },
+      "last": null
+    },
+    "goals_by_method": [],
+    "previous": null
+  },
+  "insightsLocked": {
+    "locked": true,
+    "sport_id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+    "season": "all",
+    "matches": 0
+  },
+  "report": {
+    "season": 2026,
+    "player": {
+      "name": "Aravind Krishnan",
+      "username": "proplayer",
+      "photo_url": null,
+      "position": "Striker"
+    },
+    "teams": [
+      "Kochi United"
+    ],
+    "totals": {
+      "matches": 30,
+      "wins": 18,
+      "draws": 6,
+      "losses": 6,
+      "minutes": 2700,
+      "goals": 36,
+      "assists": 15,
+      "goals_for": 60,
+      "goals_against": 30,
+      "average_rating": 4
+    },
+    "stats": [
+      {
+        "field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+        "name": "Goals",
+        "name_singular": "Goal",
+        "unit": "",
+        "value_type": "integer",
+        "total": 36,
+        "per_90": 1.2
+      },
+      {
+        "field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+        "name": "Assists",
+        "name_singular": "Assist",
+        "unit": "",
+        "value_type": "integer",
+        "total": 15,
+        "per_90": 0.5
+      }
+    ],
+    "highlights": {
+      "hat_tricks": 6,
+      "clean_sheets": 0,
+      "player_of_match": 6,
+      "captain": 0,
+      "penalty_wins": 6
+    },
+    "best_matches": [
+      {
+        "match_id": "01a292b1-449f-707c-8072-17c7386ed5bc",
+        "date": "2026-04-11",
+        "team": "Kochi United",
+        "opponent_name": "Calicut City",
+        "competition_name": "Kerala District Premier League",
+        "match_type": "league",
+        "match_type_label": "League",
+        "score_display": "4–0",
+        "result": "win",
+        "minutes_played": 90,
+        "goals": 3,
+        "assists": 1,
+        "self_rating": 5,
+        "highlights": [
+          "hat_trick",
+          "player_of_match"
+        ]
+      },
+      {
+        "match_id": "01a292b1-41ab-7d46-94eb-bd2fd96edfae",
+        "date": "2026-07-30",
+        "team": "Kochi United",
+        "opponent_name": "Northgate United",
+        "competition_name": "Kerala District Premier League",
+        "match_type": "league",
+        "match_type_label": "League",
+        "score_display": "4–0",
+        "result": "win",
+        "minutes_played": 90,
+        "goals": 3,
+        "assists": 1,
+        "self_rating": 4,
+        "highlights": [
+          "hat_trick",
+          "player_of_match"
+        ]
+      },
+      {
+        "match_id": "01a292b1-3e4c-714f-befc-4d621d9efd67",
+        "date": "2026-11-17",
+        "team": "Kochi United",
+        "opponent_name": "Calicut City",
+        "competition_name": "Kerala District Premier League",
+        "match_type": "league",
+        "match_type_label": "League",
+        "score_display": "4–0",
+        "result": "win",
+        "minutes_played": 90,
+        "goals": 3,
+        "assists": 1,
+        "self_rating": 3,
+        "highlights": [
+          "hat_trick",
+          "player_of_match"
+        ]
+      },
+      {
+        "match_id": "01a292b1-3f17-7395-b997-b70b3d66127d",
+        "date": "2026-10-26",
+        "team": "Kochi United",
+        "opponent_name": "Northgate United",
+        "competition_name": "Kerala District Premier League",
+        "match_type": "league",
+        "match_type_label": "League",
+        "score_display": "3–1",
+        "result": "win",
+        "minutes_played": 90,
+        "goals": 2,
+        "assists": 1,
+        "self_rating": 5,
+        "highlights": []
+      },
+      {
+        "match_id": "01a292b1-3ff4-7868-b77e-993364c9f083",
+        "date": "2026-09-23",
+        "team": "Kochi United",
+        "opponent_name": "Riverside FC",
+        "competition_name": "Kerala District Premier League",
+        "match_type": "league",
+        "match_type_label": "League",
+        "score_display": "4–0",
+        "result": "win",
+        "minutes_played": 90,
+        "goals": 3,
+        "assists": 0,
+        "self_rating": 5,
+        "highlights": [
+          "hat_trick",
+          "player_of_match"
+        ]
+      }
+    ],
+    "by_month": [
+      {
+        "month": "2026-02",
+        "matches": 3,
+        "wins": 2,
+        "draws": 0,
+        "losses": 1,
+        "minutes": 270,
+        "goals": 3,
+        "assists": 2,
+        "goals_for": 5,
+        "goals_against": 2,
+        "average_rating": 4
+      },
+      {
+        "month": "2026-03",
+        "matches": 3,
+        "wins": 2,
+        "draws": 1,
+        "losses": 0,
+        "minutes": 270,
+        "goals": 3,
+        "assists": 1,
+        "goals_for": 6,
+        "goals_against": 4,
+        "average_rating": 4
+      },
+      {
+        "month": "2026-04",
+        "matches": 2,
+        "wins": 1,
+        "draws": 0,
+        "losses": 1,
+        "minutes": 180,
+        "goals": 3,
+        "assists": 1,
+        "goals_for": 4,
+        "goals_against": 1,
+        "average_rating": 4.5
+      },
+      {
+        "month": "2026-05",
+        "matches": 3,
+        "wins": 2,
+        "draws": 1,
+        "losses": 0,
+        "minutes": 270,
+        "goals": 3,
+        "assists": 2,
+        "goals_for": 6,
+        "goals_against": 4,
+        "average_rating": 4
+      },
+      {
+        "month": "2026-06",
+        "matches": 3,
+        "wins": 1,
+        "draws": 1,
+        "losses": 1,
+        "minutes": 270,
+        "goals": 4,
+        "assists": 1,
+        "goals_for": 6,
+        "goals_against": 3,
+        "average_rating": 4
+      },
+      {
+        "month": "2026-07",
+        "matches": 3,
+        "wins": 3,
+        "draws": 0,
+        "losses": 0,
+        "minutes": 270,
+        "goals": 5,
+        "assists": 2,
+        "goals_for": 8,
+        "goals_against": 2,
+        "average_rating": 4
+      },
+      {
+        "month": "2026-08",
+        "matches": 2,
+        "wins": 0,
+        "draws": 1,
+        "losses": 1,
+        "minutes": 180,
+        "goals": 1,
+        "assists": 1,
+        "goals_for": 2,
+        "goals_against": 3,
+        "average_rating": 4
+      },
+      {
+        "month": "2026-09",
+        "matches": 3,
+        "wins": 3,
+        "draws": 0,
+        "losses": 0,
+        "minutes": 270,
+        "goals": 5,
+        "assists": 1,
+        "goals_for": 8,
+        "goals_against": 2,
+        "average_rating": 4
+      },
+      {
+        "month": "2026-10",
+        "matches": 3,
+        "wins": 1,
+        "draws": 1,
+        "losses": 1,
+        "minutes": 270,
+        "goals": 3,
+        "assists": 2,
+        "goals_for": 5,
+        "goals_against": 4,
+        "average_rating": 4
+      },
+      {
+        "month": "2026-11",
+        "matches": 3,
+        "wins": 2,
+        "draws": 0,
+        "losses": 1,
+        "minutes": 270,
+        "goals": 3,
+        "assists": 1,
+        "goals_for": 5,
+        "goals_against": 2,
+        "average_rating": 4
+      },
+      {
+        "month": "2026-12",
+        "matches": 2,
+        "wins": 1,
+        "draws": 1,
+        "losses": 0,
+        "minutes": 180,
+        "goals": 3,
+        "assists": 1,
+        "goals_for": 5,
+        "goals_against": 3,
+        "average_rating": 3.5
+      }
+    ],
+    "matches": [
+      {
+        "match_id": "01a292b1-46a7-720f-8e22-fece7c5f1d48",
+        "date": "2026-02-04",
+        "team": "Kochi United",
+        "opponent_name": "Northgate United",
+        "competition_name": "Kerala District Premier League",
+        "match_type": "league",
+        "match_type_label": "League",
+        "score_display": "1–1 (4–3 pens)",
+        "result": "win",
+        "minutes_played": 90,
+        "goals": 0,
+        "assists": 1,
+        "self_rating": 5,
+        "highlights": [
+          "penalty_win"
+        ]
+      },
+      {
+        "match_id": "01a292b1-4658-7889-9b72-8e8bbfab025b",
+        "date": "2026-02-15",
+        "team": "Kochi United",
+        "opponent_name": "Riverside FC",
+        "competition_name": "Kerala District Premier League",
+        "match_type": "league",
+        "match_type_label": "League",
+        "score_display": "4–0",
+        "result": "win",
+        "minutes_played": 90,
+        "goals": 3,
+        "assists": 0,
+        "self_rating": 4,
+        "highlights": [
+          "hat_trick",
+          "player_of_match"
+        ]
+      },
+      {
+        "match_id": "01a292b1-45f7-7c14-9fc7-c897d2e6897c",
+        "date": "2026-02-26",
+        "team": "Kochi United",
+        "opponent_name": "Calicut City",
+        "competition_name": "Kerala District Premier League",
+        "match_type": "league",
+        "match_type_label": "League",
+        "score_display": "0–1",
+        "result": "loss",
+        "minutes_played": 90,
+        "goals": 0,
+        "assists": 1,
+        "self_rating": 3,
+        "highlights": []
+      },
+      {
+        "match_id": "01a292b1-45a9-7710-bf4f-29fb665bdd24",
+        "date": "2026-03-09",
+        "team": "Kochi United",
+        "opponent_name": "Kannur Warriors",
+        "competition_name": "Kerala District Premier League",
+        "match_type": "league",
+        "match_type_label": "League",
+        "score_display": "2–2",
+        "result": "draw",
+        "minutes_played": 90,
+        "goals": 1,
+        "assists": 0,
+        "self_rating": 5,
+        "highlights": []
+      },
+      {
+        "match_id": "01a292b1-4554-7c88-b48b-922075cf48b9",
+        "date": "2026-03-20",
+        "team": "Kochi United",
+        "opponent_name": "Northgate United",
+        "competition_name": "Kerala District Premier League",
+        "match_type": "league",
+        "match_type_label": "League",
+        "score_display": "3–1",
+        "result": "win",
+        "minutes_played": 90,
+        "goals": 2,
+        "assists": 1,
+        "self_rating": 4,
+        "highlights": []
+      }
+    ],
+    "seasons": [
+      2026
+    ]
+  },
+  "matchCard": {
+    "match_id": "01a292b1-3cc8-7a91-8d60-e9ee39e9cb7a",
+    "date": "2026-12-20",
+    "team": "Kochi United",
+    "opponent_name": "Riverside FC",
+    "competition_name": "Kerala District Premier League",
+    "match_type": "league",
+    "match_type_label": "League",
+    "score_display": "3–1",
+    "result": "win",
+    "minutes_played": 90,
+    "goals": 2,
+    "assists": 0,
+    "self_rating": 3,
+    "highlights": [],
+    "match_format": "eleven",
+    "match_format_label": "11-a-side",
+    "venue_type": "home",
+    "team_score": 3,
+    "opponent_score": 1,
+    "decided_on_penalties": false,
+    "team_penalties": null,
+    "opponent_penalties": null,
+    "player": {
+      "name": "Aravind Krishnan",
+      "username": "proplayer",
+      "photo_url": null,
+      "position": "Striker"
+    },
+    "designs": {
+      "allowed": [
+        "classic",
+        "pitch",
+        "bold",
+        "minimal"
+      ],
+      "all": [
+        "classic",
+        "pitch",
+        "bold",
+        "minimal"
+      ],
+      "can_hide_mark": true
+    }
+  },
+  "seasonCard": {
+    "season": 2026,
+    "player": {
+      "name": "Aravind Krishnan",
+      "username": "proplayer",
+      "photo_url": null,
+      "position": "Striker"
+    },
+    "totals": {
+      "matches": 30,
+      "wins": 18,
+      "draws": 6,
+      "losses": 6,
+      "minutes": 2700,
+      "goals": 36,
+      "assists": 15,
+      "goals_for": 60,
+      "goals_against": 30,
+      "average_rating": 4
+    },
+    "highlights": {
+      "hat_tricks": 6,
+      "clean_sheets": 0,
+      "player_of_match": 6,
+      "captain": 0,
+      "penalty_wins": 6
+    },
+    "best_match": {
+      "match_id": "01a292b1-449f-707c-8072-17c7386ed5bc",
+      "date": "2026-04-11",
+      "team": "Kochi United",
+      "opponent_name": "Calicut City",
+      "competition_name": "Kerala District Premier League",
+      "match_type": "league",
+      "match_type_label": "League",
+      "score_display": "4–0",
+      "result": "win",
+      "minutes_played": 90,
+      "goals": 3,
+      "assists": 1,
+      "self_rating": 5,
+      "highlights": [
+        "hat_trick",
+        "player_of_match"
+      ]
+    },
+    "designs": {
+      "allowed": [
+        "classic",
+        "pitch",
+        "bold",
+        "minimal"
+      ],
+      "all": [
+        "classic",
+        "pitch",
+        "bold",
+        "minimal"
+      ],
+      "can_hide_mark": true
+    }
+  },
+  "seasonCardEmpty": {
+    "season": 2026,
+    "player": {
+      "name": "Arun Das",
+      "username": "freeplayer",
+      "photo_url": null,
+      "position": "Striker"
+    },
+    "totals": {
+      "matches": 0,
+      "wins": 0,
+      "draws": 0,
+      "losses": 0,
+      "minutes": 0,
+      "goals": 0,
+      "assists": 0,
+      "goals_for": 0,
+      "goals_against": 0,
+      "average_rating": null
+    },
+    "highlights": {
+      "hat_tricks": 0,
+      "clean_sheets": 0,
+      "player_of_match": 0,
+      "captain": 0,
+      "penalty_wins": 0
+    },
+    "best_match": null,
+    "designs": {
+      "allowed": [
+        "classic"
+      ],
+      "all": [
+        "classic",
+        "pitch",
+        "bold",
+        "minimal"
+      ],
+      "can_hide_mark": false
+    }
+  }
+}

@@ -119,6 +119,7 @@ export const stepStatValue = (
 
 export default function StatInputRow({
     field,
+    label = field.name,
     value,
     error,
     note,
@@ -126,6 +127,8 @@ export default function StatInputRow({
     onChange,
 }: {
     field: MatchStatField
+    /** Reads better than the catalog's name in the quick section: "My goals". */
+    label?: string
     value: string
     error?: string
     note?: string | null
@@ -137,8 +140,8 @@ export default function StatInputRow({
     return (
         <div className={styles.statRow}>
             <label className={styles.statLabel} htmlFor={inputId}>
-                <span className={styles.statName}>{field.name}</span>
-                {field.short_label && (
+                <span className={styles.statName}>{label}</span>
+                {field.short_label && label === field.name && (
                     <span className={styles.statShort} aria-hidden="true">
                         {field.short_label}
                     </span>

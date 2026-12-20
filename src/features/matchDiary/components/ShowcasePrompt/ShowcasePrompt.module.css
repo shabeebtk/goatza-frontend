@@ -1,0 +1,47 @@
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--color-brand-subtle);
+}
+
+.text { display: flex; flex-direction: column; gap: 2px; }
+
+.title {
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: var(--weight-semi);
+    line-height: var(--leading-snug);
+    color: var(--color-text-primary);
+}
+
+.body {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    color: var(--color-text-secondary);
+}
+
+.actions { display: flex; gap: var(--space-2); }
+
+.yes,
+.no {
+    min-height: 44px;
+    padding: 0 var(--space-5);
+    border: 0;
+    border-radius: var(--radius-full);
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semi);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.yes { background: var(--color-brand); color: var(--color-on-brand); }
+.yes:hover { background: var(--color-brand-hover); }
+.no { background: transparent; color: var(--color-text-primary); }
+.no:hover { text-decoration: underline; }
+.yes:focus-visible,
+.no:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }

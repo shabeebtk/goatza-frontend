@@ -135,6 +135,13 @@ export type NotificationType =
    */
   | "training_reminder"
   /**
+   * Player-side: the day after a fixture nobody put a result on. Platform-
+   * voiced, like training_reminder: NO actor, from Goatza. data carries
+   * match_id, opponent_name and date; the url is "/matches?log=<match_id>",
+   * which opens that fixture's Add result sheet. Text is the server's.
+   */
+  | "match_result_reminder"
+  /**
    * Player-side: their weekly streak ends unless they train (or play) before
    * the week does ("Keep your {n}-week streak"). Platform-voiced, NO actor.
    * data carries streak_weeks; the url is "/training".
@@ -240,6 +247,10 @@ export type NotificationData = {
   goal?: number
   /** training_reminder / streak_at_risk: the streak at stake, in weeks. */
   streak_weeks?: number
+  /** match_result_reminder: the fixture, who it was against and when. */
+  match_id?: string
+  opponent_name?: string
+  date?: string
   /** badge_earned: which badge, at which tier, and its icon. */
   badge_key?: string
   name?: string

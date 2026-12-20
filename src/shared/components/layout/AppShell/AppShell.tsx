@@ -1,7 +1,9 @@
 "use client"
 
+import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
 import NotificationsSocket from "@/core/ws/NotificationsSocket"
+import MatchSyncRunner from "@/features/matchDiary/components/MatchSyncRunner/MatchSyncRunner"
 import { useOrgMembershipEvents } from "@/features/orgMembers/hooks/useOrgMembershipEvents"
 import LiveSessionPill from "@/features/training/components/LiveSessionPill/LiveSessionPill"
 import TrainingSyncRunner from "@/features/training/components/TrainingSyncRunner/TrainingSyncRunner"
@@ -12,6 +14,13 @@ import UploadScreen from "@/shared/components/ui/UploadScreen/UploadScreen"
 import { useFcmNotifications } from "@/shared/hooks/useFcmNotifications"
 import { usePrefetchMediaCapabilities } from "@/shared/services/mediaCapabilities"
 import styles from "./AppShell.module.css"
+
+// A match or season share card, opened from a toast that outlives its page.
+// Loaded on its own: nobody needs it until they share.
+const MatchShareHost = dynamic(
+  () => import("@/features/matchDiary/components/MatchShareSheet/MatchShareHost"),
+  { ssr: false }
+)
 
 interface AppShellProps {
   children: React.ReactNode
@@ -41,6 +50,9 @@ export default function AppShell({ children }: AppShellProps) {
           session in progress stays one tap away. Person-only, so OrgShell
           mounts neither. */}
       <TrainingSyncRunner />
+      {/* And matches logged with no signal. */}
+      <MatchSyncRunner />
+      <MatchShareHost />
       <LiveSessionPill />
       <main className={`${styles.content} ${focused ? styles.contentFocused : ""}`}>{children}</main>
     </div>

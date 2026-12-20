@@ -94,3 +94,23 @@ describe("A follow-up reminder in the foreground", () => {
     expect(queriesToRefresh("enquiry_follow_up")).toEqual([["enquiries"]])
   })
 })
+
+describe("A match with no result yet, in the foreground", () => {
+  it("goes straight to the sheet through the server's url", () => {
+    const show = vi.fn()
+    const navigate = vi.fn()
+    const url = "/matches?log=match-1"
+
+    handleNotificationToast(
+      { type: "match_result_reminder", url, title: "Goatza", body: "How did it go?" },
+      { show, dismiss: vi.fn(), dismissAll: vi.fn() },
+      navigate
+    )
+
+    const toast = show.mock.calls[0][0]
+    expect(toast.action.label).toBe("Add result")
+    expect(toast.icon).not.toBe("mdi:bell")
+    toast.action.onClick()
+    expect(navigate).toHaveBeenCalledWith(url)
+  })
+})

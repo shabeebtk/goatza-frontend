@@ -250,6 +250,13 @@ const TOAST_PRESENTATION: Record<NotificationType, ToastPresentation> = {
     duration: 6000,
     actionLabel: "Start training",
   },
+  // A fixture still waiting for its result. data.url is "/matches?log=<id>".
+  match_result_reminder: {
+    icon: "mdi:scoreboard-outline",
+    variant: "info",
+    duration: 7000,
+    actionLabel: "Add result",
+  },
   // Their weekly streak is about to end. data.url is "/training".
   streak_at_risk: {
     icon: "mdi:fire",
