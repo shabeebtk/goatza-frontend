@@ -128,6 +128,8 @@ export const SCORE_REQUIRED_MESSAGE =
     "Add the score — your team's goals and the other team's."
 export const GOALS_OVER_SCORE_MESSAGE =
     "Your goals can't be more than your team's score."
+export const GOALS_AND_ASSISTS_OVER_SCORE_MESSAGE =
+    "Your goals and assists together can't be more than your team's score."
 
 /** Server rule: `MatchListAPIView.DEFAULT_PAGE_SIZE`. */
 export const MATCH_PAGE_SIZE = 20
@@ -737,16 +739,28 @@ const matchEntryFormBaseSchema = z.object({
 
 export type MatchEntryFormValues = z.infer<typeof matchEntryFormBaseSchema>
 
+/** One of the player's own stats as typed, or 0 (none, blank or not a number). */
+export const myStatOf = (
+    values: Pick<MatchEntryFormValues, "stats">,
+    fieldId: string | undefined
+): number => {
+    if (!fieldId) return 0
+    const raw = values.stats.find((stat) => stat.stat_field_id === fieldId)?.value
+    const value = Number(raw?.trim() || 0)
+    return Number.isFinite(value) ? value : 0
+}
+
 /** The player's own goals as typed, or 0. `goalsFieldId` is the sport's Goals stat. */
 export const myGoalsOf = (
     values: Pick<MatchEntryFormValues, "stats">,
     goalsFieldId: string | undefined
-): number => {
-    if (!goalsFieldId) return 0
-    const raw = values.stats.find((stat) => stat.stat_field_id === goalsFieldId)?.value
-    const goals = Number(raw?.trim() || 0)
-    return Number.isFinite(goals) ? goals : 0
-}
+): number => myStatOf(values, goalsFieldId)
+
+/** The player's own assists as typed, or 0. `assistsFieldId` is the sport's Assists stat. */
+export const myAssistsOf = (
+    values: Pick<MatchEntryFormValues, "stats">,
+    assistsFieldId: string | undefined
+): number => myStatOf(values, assistsFieldId)
 
 /** Both sides of the score are filled in with whole numbers. */
 export const isScoreSet = (
@@ -797,6 +811,12 @@ export type MatchEntryFormContext = {
     scoreRequired?: boolean
     /** The sport's Goals stat, for "my goals ≤ the team's". */
     goalsFieldId?: string
+    /**
+     * The sport's Assists stat. With goalsFieldId it adds "my goals + assists ≤
+     * the team's" (the server's GOALS_AND_ASSISTS_OVER_SCORE): one player can't
+     * score and assist the same goal. Only a sport with both stats gets it.
+     */
+    assistsFieldId?: string
 }
 
 /**
@@ -855,8 +875,17 @@ export const makeMatchEntryFormSchema = (
                 }
             }
 
-            if (myGoalsOf(values, context.goalsFieldId) > Number(values.team_score)) {
+            const teamScore = Number(values.team_score)
+            const goals = myGoalsOf(values, context.goalsFieldId)
+            if (goals > teamScore) {
                 issue("stats", GOALS_OVER_SCORE_MESSAGE)
+            } else if (
+                context.goalsFieldId &&
+                context.assistsFieldId &&
+                goals + myAssistsOf(values, context.assistsFieldId) > teamScore
+            ) {
+                // After the goals rule, so a goals-only problem keeps its own sentence.
+                issue("stats", GOALS_AND_ASSISTS_OVER_SCORE_MESSAGE)
             }
             return
         }

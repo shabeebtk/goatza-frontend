@@ -33,6 +33,7 @@ import {
     networkError,
 } from "../../testing"
 import {
+    GOALS_AND_ASSISTS_OVER_SCORE_MESSAGE,
     GOALS_OVER_SCORE_MESSAGE,
     emptyMatchEntryForm,
     todayIso,
@@ -213,11 +214,12 @@ const setTeam = async (name: string) => {
 // ── The short part ────────────────────────────────────────────
 
 describe("logging a played match", () => {
-    it("takes six taps, and sends only what was filled in", async () => {
+    it("takes a few taps, and sends only what was filled in", async () => {
         const { onClose } = await open()
 
         await setOpponent("Riverside FC")
-        tap("One more for Your team", 2)
+        // Three, not two: two goals and an assist need three team goals.
+        tap("One more for Your team", 3)
         tap("One more Goals", 2)
         tap("One more Assists")
         tap("Save match")
@@ -230,7 +232,7 @@ describe("logging a played match", () => {
             date: todayIso(),
             opponent_name: "Riverside FC",
             // The first tap filled the other side in with a 0.
-            team_score: 2,
+            team_score: 3,
             opponent_score: 0,
             decided_on_penalties: false,
             // From the player's main position, untouched.
@@ -280,7 +282,8 @@ describe("logging a played match", () => {
     it("stops at the player's own goals being more than the team's", async () => {
         await open()
         tap("One more for Your team")
-        tap("One more Goals", 2)
+        // The + stops at the team's score, so it takes typing to go over it.
+        type(/^My goals/, "2")
 
         expect(await screen.findByText(GOALS_OVER_SCORE_MESSAGE)).toBeTruthy()
         tap("Save match")
@@ -321,6 +324,104 @@ describe("logging a played match", () => {
         expect(saveButton().disabled).toBe(false)
         // The player can fix this one, so it is not put in the queue.
         expect(useMatchOutboxStore.getState().items).toEqual([])
+    })
+})
+
+describe("goals and assists share the team's score", () => {
+    const plus = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement
+    const ALL_THREE = "That's all 3 of your team's goals."
+
+    it("stops both + buttons once they add up to the score, and says so", async () => {
+        await open()
+        tap("One more for Your team", 3)
+        tap("One more for Opponent")
+        tap("One more Goals", 2)
+        expect(plus("One more Assists").disabled).toBe(false)
+        tap("One more Assists")
+
+        expect(plus("One more Goals").disabled).toBe(true)
+        expect(plus("One more Assists").disabled).toBe(true)
+        const note = screen.getByText(ALL_THREE)
+        expect(plus("One more Goals").getAttribute("aria-describedby")).toBe(note.id)
+        // A fact, not an error, and − is never stopped by it.
+        expect(note.closest("[role=alert]")).toBeNull()
+        expect(plus("One less Goals").disabled).toBe(false)
+        expect(valueOf(/^My goals/)).toBe("2")
+        expect(valueOf(/^My assists/)).toBe("1")
+    })
+
+    it("says it once, about the only goal, for a 1–0", async () => {
+        await open()
+        tap("One more for Your team")
+        tap("One more Assists")
+        expect(screen.getByText("That's your team's only goal.")).toBeTruthy()
+        expect(plus("One more Goals").disabled).toBe(true)
+    })
+
+    it("shows the error and blocks the save when the score is lowered under them", async () => {
+        await open()
+        tap("One more for Your team", 3)
+        tap("One more for Opponent")
+        tap("One more Goals", 2)
+        tap("One more Assists")
+        // The score's − is never stopped: the player may be fixing the score.
+        const minus = plus("One less for Your team")
+        expect(minus.disabled).toBe(false)
+        fireEvent.click(minus)
+
+        expect(await screen.findByText(GOALS_AND_ASSISTS_OVER_SCORE_MESSAGE)).toBeTruthy()
+        expect(screen.queryByText(GOALS_OVER_SCORE_MESSAGE)).toBeNull()
+        expect(screen.queryByText(ALL_THREE)).toBeNull()
+        tap("Save match")
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 30))
+        })
+        expect(api.create).not.toHaveBeenCalled()
+
+        tap("One less Assists")
+        expect(screen.queryByText(GOALS_AND_ASSISTS_OVER_SCORE_MESSAGE)).toBeNull()
+        tap("Save match")
+        await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
+        expect(api.create.mock.calls[0][0]).toMatchObject({ team_score: 2, opponent_score: 1 })
+    })
+
+    it("shows the goals message alone when the goals are over by themselves", async () => {
+        await open()
+        tap("One more for Your team")
+        type(/^My goals/, "2")
+        type(/^My assists/, "1")
+
+        expect(await screen.findByText(GOALS_OVER_SCORE_MESSAGE)).toBeTruthy()
+        expect(screen.queryByText(GOALS_AND_ASSISTS_OVER_SCORE_MESSAGE)).toBeNull()
+    })
+
+    it("never clamps what is typed", async () => {
+        await open()
+        tap("One more for Your team")
+        type(/^My assists/, "12")
+        expect(valueOf(/^My assists/)).toBe("12")
+        expect(await screen.findByText(GOALS_AND_ASSISTS_OVER_SCORE_MESSAGE)).toBeTruthy()
+    })
+
+    it("has no limit before there is a score", async () => {
+        await open()
+        tap("One more Goals", 4)
+        tap("One more Assists", 4)
+        expect(valueOf(/^My goals/)).toBe("4")
+        expect(valueOf(/^My assists/)).toBe("4")
+        expect(plus("One more Goals").disabled).toBe(false)
+        expect(plus("One more Assists").disabled).toBe(false)
+    })
+
+    it("leaves the other stats under More details without a cap", async () => {
+        await open()
+        tap("One more for Your team")
+        tap("One more Goals")
+        openDetails()
+        tap(/^Add more/)
+        tap("One more Shots on target", 3)
+        expect(valueOf(/^Shots on target/)).toBe("3")
+        expect(plus("One more Shots on target").disabled).toBe(false)
     })
 })
 

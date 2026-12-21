@@ -124,6 +124,8 @@ export default function StatInputRow({
     error,
     note,
     disabled,
+    max,
+    limitNoteId,
     onChange,
 }: {
     field: MatchStatField
@@ -133,9 +135,18 @@ export default function StatInputRow({
     error?: string
     note?: string | null
     disabled?: boolean
+    /**
+     * The highest + may step to (the team's score, `statCaps`). Only + stops
+     * there: − is never blocked by it, and typing is never clamped (typing "12"
+     * goes through "1"), so a typed value over it is the form's error instead.
+     */
+    max?: number
+    /** The visible note that says why + stopped, for its aria-describedby. */
+    limitNoteId?: string
     onChange: (change: StatInputChange) => void
 }) {
     const inputId = `stat-${field.id}`
+    const atLimit = max !== undefined && Number(value || 0) >= max
 
     return (
         <div className={styles.statRow}>
@@ -210,7 +221,8 @@ export default function StatInputRow({
                             note: null,
                         })
                     }
-                    disabled={disabled}
+                    disabled={disabled || atLimit}
+                    aria-describedby={atLimit && !disabled ? limitNoteId : undefined}
                     aria-label={`One more ${field.name}`}
                 >
                     <Icon icon="mdi:plus" width={16} height={16} />

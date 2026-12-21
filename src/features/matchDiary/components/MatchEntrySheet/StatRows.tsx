@@ -12,11 +12,17 @@ export default function StatRows({
     fields,
     labelFor,
     disabled,
+    maxFor,
+    limitNoteId,
 }: {
     fields: MatchStatField[]
     /** Another name for a row, "My goals". The catalog's own when left out. */
     labelFor?: (field: MatchStatField) => string
     disabled: boolean
+    /** How high a row's + may step (`statCaps`); undefined = no limit. */
+    maxFor?: (field: MatchStatField) => number | undefined
+    /** The note that explains a stopped +, passed to every row. */
+    limitNoteId?: string
 }) {
     const {
         control,
@@ -63,6 +69,8 @@ export default function StatRows({
             error={errorFor(field.id)}
             note={notes[field.id] ?? null}
             disabled={disabled}
+            max={maxFor?.(field)}
+            limitNoteId={limitNoteId}
             onChange={(change) => onChange(field.id, change)}
         />
     ))

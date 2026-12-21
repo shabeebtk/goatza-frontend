@@ -68,6 +68,42 @@ const named = (catalog: MatchStatField[] | undefined, name: string) =>
 /** The sport's Goals stat: the one the team's score holds a player to. */
 export const goalsFieldOf = (catalog: MatchStatField[] | undefined) => named(catalog, "goals")
 
+/** The sport's Assists stat. With Goals it shares the team's score (`statCaps`). */
+export const assistsFieldOf = (catalog: MatchStatField[] | undefined) =>
+    named(catalog, "assists")
+
+export type StatCaps = { goals?: number; assists?: number }
+
+/**
+ * How high the quick Goals and Assists "+" may go: the server's two rules,
+ * "my goals ≤ the team's score" and, for a sport with both stats, "my goals +
+ * assists ≤ the team's score" (a player can't score and assist the same goal,
+ * so each team goal gives them at most one of the two).
+ *
+ * `teamScore` null = no score yet (a fixture, a blank side, a sport with no
+ * score): no limit. A cap can be below the current value when the score was
+ * lowered afterwards; it is never below 0. Only the "+" reads it: typing is
+ * never clamped, and a typed value over it is the form's error.
+ */
+export const statCaps = ({
+    teamScore,
+    goals,
+    assists,
+    hasBoth,
+}: {
+    teamScore: number | null
+    goals: number
+    assists: number
+    hasBoth: boolean
+}): StatCaps => {
+    if (teamScore === null || !Number.isFinite(teamScore)) return {}
+    if (!hasBoth) return { goals: Math.max(0, teamScore) }
+    return {
+        goals: Math.max(0, teamScore - assists),
+        assists: Math.max(0, teamScore - goals),
+    }
+}
+
 /**
  * Which stats the quick section leads with, and which wait in More details.
  * A sport with a score leads with Goals and Assists; any other with the three
@@ -78,7 +114,7 @@ export const splitStats = (
     scored: boolean
 ): { quick: MatchStatField[]; more: MatchStatField[] } => {
     const quick = scored
-        ? [goalsFieldOf(catalog), named(catalog, "assists")].filter(
+        ? [goalsFieldOf(catalog), assistsFieldOf(catalog)].filter(
             (field): field is MatchStatField => field !== undefined
         )
         : catalog.filter((field) => field.is_primary)

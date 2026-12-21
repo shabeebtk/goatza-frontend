@@ -25,6 +25,7 @@ import {
     sameFormValues,
     sanitizeScore,
     splitStats,
+    statCaps,
     stepScore,
     stintCoversDate,
     teamChoices,
@@ -40,6 +41,7 @@ import {
     makeUpcoming,
 } from "./testing"
 import {
+    GOALS_AND_ASSISTS_OVER_SCORE_MESSAGE,
     GOALS_OVER_SCORE_MESSAGE,
     SCORE_REQUIRED_MESSAGE,
     emptyMatchEntryForm,
@@ -358,6 +360,49 @@ describe("the score's rules", () => {
         expect(check({ stats, team_score: "4" }, context)).toBeNull()
     })
 
+    describe("goals and assists together", () => {
+        const both = { goalsFieldId: "stat-goals", assistsFieldId: "stat-assists" }
+        const stats = (goals: string, assists: string) => [
+            { stat_field_id: "stat-goals", value: goals },
+            { stat_field_id: "stat-assists", value: assists },
+        ]
+        const issuesOf = (overrides: object, context = {}) => {
+            const result = makeMatchEntryFormSchema(context).safeParse(playedForm(overrides))
+            return result.success ? [] : result.error.issues
+        }
+
+        it("can't be more than the team's score, said on the stats", () => {
+            const issues = issuesOf({ stats: stats("2", "2") }, both)
+            expect(issues).toHaveLength(1)
+            expect(issues[0]).toMatchObject({
+                path: ["stats"],
+                message: GOALS_AND_ASSISTS_OVER_SCORE_MESSAGE,
+            })
+            expect(check({ stats: stats("2", "1") }, both)).toBeNull()
+        })
+
+        it("lets the goals rule speak first, and alone", () => {
+            const issues = issuesOf({ stats: stats("4", "0") }, both)
+            expect(issues.map((issue) => issue.message)).toEqual([GOALS_OVER_SCORE_MESSAGE])
+        })
+
+        it("means nothing without a score", () => {
+            expect(check({ status: "scheduled", team_score: "", opponent_score: "", stats: [] }, both)).toBeNull()
+            expect(
+                check(
+                    { team_score: "", opponent_score: "", stats: stats("4", "4") },
+                    { ...both, scoreRequired: false }
+                )
+            ).toBeNull()
+        })
+
+        it("means nothing for a sport without both stats (cricket, or Goals alone)", () => {
+            expect(check({ stats: stats("2", "2") }, { goalsFieldId: "stat-goals" })).toBeNull()
+            const runs = [{ stat_field_id: "stat-runs", value: "80" }]
+            expect(check({ stats: runs, team_score: "", opponent_score: "" }, { scoreRequired: false })).toBeNull()
+        })
+    })
+
     it("wants a winner from a shootout, and ignores one when it isn't level", () => {
         const level = { team_score: "1", opponent_score: "1", decided_on_penalties: true }
         expect(check(level)).toMatch(/penalty score for both/)
@@ -438,6 +483,39 @@ describe("splitStats", () => {
         const cricket = splitStats(CRICKET_STATS.results, false)
         expect(names(cricket.quick)).toEqual(["Runs scored"])
         expect(names(cricket.more)).toEqual(["Balls bowled"])
+    })
+})
+
+describe("statCaps", () => {
+    it("has no limit before there is a score", () => {
+        expect(statCaps({ teamScore: null, goals: 2, assists: 1, hasBoth: true })).toEqual({})
+    })
+
+    it("shares the score between goals and assists", () => {
+        // 3–1, two goals already: one assist left, and goals capped by the assists.
+        expect(statCaps({ teamScore: 3, goals: 2, assists: 0, hasBoth: true })).toEqual({
+            goals: 3,
+            assists: 1,
+        })
+        expect(statCaps({ teamScore: 3, goals: 2, assists: 1, hasBoth: true })).toEqual({
+            goals: 2,
+            assists: 1,
+        })
+    })
+
+    it("caps only the goals for a sport without both stats", () => {
+        expect(statCaps({ teamScore: 3, goals: 1, assists: 5, hasBoth: false })).toEqual({ goals: 3 })
+    })
+
+    it("can drop below the current value when the score was lowered, but never below 0", () => {
+        const caps = statCaps({ teamScore: 2, goals: 2, assists: 1, hasBoth: true })
+        expect(caps.goals).toBe(1)
+        expect(caps.goals).toBeLessThan(2)
+        expect(caps.assists).toBe(0)
+        expect(statCaps({ teamScore: 0, goals: 3, assists: 3, hasBoth: true })).toEqual({
+            goals: 0,
+            assists: 0,
+        })
     })
 })
 
