@@ -65,17 +65,20 @@ import { useMatchOutboxStore, type MatchOutboxItem } from "../../store/matchOutb
 import {
     DEFAULT_MATCH_FORMAT,
     DEFAULT_MATCH_TYPE,
+    GOALS_AND_ASSISTS_OVER_SCORE_MESSAGE,
     GOALS_OVER_SCORE_MESSAGE,
     emptyMatchEntryForm,
     isScoreSet,
     makeMatchEntryFormSchema,
     matchEntryToForm,
+    myAssistsOf,
     myGoalsOf,
     todayIso,
     upcomingMatchToForm,
     type MatchEntry,
     type MatchEntryFormValues,
     type MatchResult,
+    type MatchStatField,
     type MatchStatFieldList,
     type MatchStatus,
     type UpcomingMatch,
@@ -86,9 +89,11 @@ import DraftKeeper from "./DraftKeeper"
 import { Field, FieldError } from "./fields"
 import {
     PLAYED_ONLY_BLANK,
+    assistsFieldOf,
     goalsFieldOf,
     sameFormValues,
     splitStats,
+    statCaps,
     teamChoices,
 } from "./formLogic"
 import MatchUpField, { MATCH_UP_FIELD } from "./MatchUpField"
@@ -103,6 +108,9 @@ const RESULT_CHOICES: { value: MatchResult; label: string }[] = [
     { value: "draw", label: "Drawn" },
     { value: "loss", label: "Lost" },
 ]
+
+/** The note under the quick stats that says why their + stopped (one sheet at a time). */
+const STAT_LIMIT_NOTE_ID = "match-stat-limit-note"
 
 /** Top of the form down, so a failed save goes to the FIRST problem. */
 const QUICK_FIELDS = [
@@ -306,6 +314,7 @@ export default function MatchEntryForm({
             isExistingFixture: isEdit,
             scoreRequired: catalog?.score_required,
             goalsFieldId: goalsFieldOf(catalog?.results)?.id,
+            assistsFieldId: assistsFieldOf(catalog?.results)?.id,
         })
         return (zodResolver(schema) as Resolver<MatchEntryFormValues>)(values, context, options)
     }
@@ -362,10 +371,33 @@ export default function MatchEntryForm({
     const scored = statFieldsQuery.data?.score_required ?? true
     const { quick: quickStats, more: moreStats } = splitStats(catalog ?? [], scored)
     const goalsField = goalsFieldOf(catalog)
+    const assistsField = assistsFieldOf(catalog)
     const myGoals = myGoalsOf({ stats }, goalsField?.id)
+    const myAssists = myAssistsOf({ stats }, assistsField?.id)
+    // Goals and Assists share the team's score only when the sport has both.
+    const hasBoth = Boolean(goalsField && assistsField)
 
     const scoreSet = isScoreSet({ team_score: teamScore, opponent_score: opponentScore })
     const goalsOverScore = scoreSet && myGoals > Number(teamScore)
+    // One message, never both: the goals rule first, as on the server.
+    const goalsAndAssistsOverScore =
+        scoreSet && hasBoth && !goalsOverScore && myGoals + myAssists > Number(teamScore)
+    const caps = statCaps({
+        teamScore: scored && scoreSet ? Number(teamScore) : null,
+        goals: myGoals,
+        assists: myAssists,
+        hasBoth,
+    })
+    const capFor = (field: MatchStatField): number | undefined =>
+        field.id === goalsField?.id
+            ? caps.goals
+            : field.id === assistsField?.id
+                ? caps.assists
+                : undefined
+    // "That's all 3 of your team's goals." once the + buttons have used them up.
+    const statsUsed = myGoals + (hasBoth ? myAssists : 0)
+    const usedAllGoals =
+        scored && scoreSet && Number(teamScore) >= 1 && statsUsed === Number(teamScore)
     const needsScore = !isFixture && scored && !scoreSet
 
     const careerQuery = useUserCareer(userId)
@@ -979,9 +1011,24 @@ export default function MatchEntryForm({
                                                     : field.name
                                             }
                                             disabled={saving}
+                                            maxFor={capFor}
+                                            limitNoteId={usedAllGoals ? STAT_LIMIT_NOTE_ID : undefined}
                                         />
-                                        {goalsOverScore && (
+                                        {goalsOverScore ? (
                                             <FieldError>{GOALS_OVER_SCORE_MESSAGE}</FieldError>
+                                        ) : goalsAndAssistsOverScore ? (
+                                            <FieldError>{GOALS_AND_ASSISTS_OVER_SCORE_MESSAGE}</FieldError>
+                                        ) : (
+                                            usedAllGoals && (
+                                                <p
+                                                    id={STAT_LIMIT_NOTE_ID}
+                                                    className={styles.statLimitNote}
+                                                >
+                                                    {Number(teamScore) === 1
+                                                        ? "That's your team's only goal."
+                                                        : `That's all ${Number(teamScore)} of your team's goals.`}
+                                                </p>
+                                            )
                                         )}
                                     </div>
                                 )}

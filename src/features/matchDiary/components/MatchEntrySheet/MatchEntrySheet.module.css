@@ -1366,6 +1366,13 @@
   gap: var(--space-3);
 }
 
+/* Why the + under Goals / Assists stopped: a fact, not an error. */
+.statLimitNote {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
 /* ── More details ────────────────────────────────────────────── */
 
 .detailsToggle {
