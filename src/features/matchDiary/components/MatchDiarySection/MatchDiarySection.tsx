@@ -57,6 +57,7 @@ import {
 import { UPCOMING_LIMIT, type MatchEntry, type UpcomingMatch } from "../../types"
 import MatchDetailModal from "../MatchDetailModal/MatchDetailModal"
 import MatchEntrySheet from "../MatchEntrySheet/MatchEntrySheet"
+import CrestMatchLine from "../TeamCrest/CrestMatchLine"
 import { HighlightChips, MyNumbers, ScoreBlock } from "../MatchPieces/MatchPieces"
 import SeasonSummaryCard, {
     SeasonSummaryCardSkeleton,
@@ -415,12 +416,18 @@ export default function MatchDiarySection({
                                     Up next
                                 </span>
                                 <span className={styles.fixtureMatch}>
-                                    {matchTitle(nextFixture)}
-                                    {" · "}
-                                    {matchCountdown(
-                                        nextFixture.date,
-                                        nextFixture.kickoff_time
-                                    ) || formatMatchDay(nextFixture.date)}
+                                    <CrestMatchLine
+                                        team={nextFixture.team_display}
+                                        opponent={nextFixture.opponent_name}
+                                        className={styles.fixtureTeams}
+                                    />
+                                    <span className={styles.fixtureWhen}>
+                                        {" · "}
+                                        {matchCountdown(
+                                            nextFixture.date,
+                                            nextFixture.kickoff_time
+                                        ) || formatMatchDay(nextFixture.date)}
+                                    </span>
                                 </span>
                             </span>
                             <Icon

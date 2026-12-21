@@ -21,7 +21,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { act, cleanup, fireEvent, render as renderBare, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render as renderBare, screen, within } from "@testing-library/react"
 
 import { useMatchShareStore } from "../../store/matchShare.store"
 import { logged, makeEntry as makeRow, makeFixtureEntry } from "../../testing"
@@ -203,7 +203,72 @@ describe("reading a match", () => {
                 onClose={vi.fn()}
             />
         )
-        expect(screen.getByRole("heading", { name: "Match" })).toBeTruthy()
+        // STALE (was "Match", from matchTitle): the header is the match-up now,
+        // so a match with no names says whose sides they were.
+        expect(screen.getByRole("heading", { name: "My team vs Opponent" })).toBeTruthy()
+    })
+
+    describe("the match-up header", () => {
+        const header = () => screen.getByRole("heading").parentElement as HTMLElement
+
+        it("puts the score between two crests, and the heading reads as a scoreline", () => {
+            render(
+                <MatchDetailModal
+                    entry={makeEntry({ venue_type: "home" })}
+                    onEdit={vi.fn()}
+                    onClose={vi.fn()}
+                />
+            )
+            const heading = screen.getByRole("heading")
+            expect(heading.textContent).toBe("Kochi United 3 – 1 Kannur FC")
+            expect(heading.id).toBe(screen.getByRole("dialog").getAttribute("aria-labelledby"))
+            // The crests are beside the heading, hidden from a screen reader.
+            const mine = header().querySelector('svg[data-crest="mine"]')
+            const theirs = header().querySelector('svg[data-crest="opponent"]')
+            expect(mine?.getAttribute("aria-hidden")).toBe("true")
+            expect(theirs?.textContent).toBe("KF")
+            expect(heading.contains(mine)).toBe(false)
+            // HOME under my team, out of the heading too.
+            const tag = within(header()).getByText("Home")
+            expect(tag.getAttribute("aria-hidden")).toBe("true")
+            expect(within(header()).queryByText("VS")).toBeNull()
+        })
+
+        it("says VS and the result's letter when there is no score", () => {
+            render(
+                <MatchDetailModal
+                    entry={makeEntry({
+                        team_score: null,
+                        opponent_score: null,
+                        score_display: null,
+                        result: "draw",
+                    })}
+                    onEdit={vi.fn()}
+                    onClose={vi.fn()}
+                />
+            )
+            expect(screen.getByRole("heading", { name: "Kochi United vs Kannur FC" })).toBeTruthy()
+            expect(within(header()).getByText("VS")).toBeTruthy()
+            expect(within(header()).getByText("D")).toBeTruthy()
+        })
+
+        it("keeps the shootout under it", () => {
+            render(
+                <MatchDetailModal
+                    entry={makeEntry({
+                        team_score: 2,
+                        opponent_score: 2,
+                        decided_on_penalties: true,
+                        team_penalties: 5,
+                        opponent_penalties: 4,
+                    })}
+                    onEdit={vi.fn()}
+                    onClose={vi.fn()}
+                />
+            )
+            expect(screen.getByRole("heading").textContent).toBe("Kochi United 2 – 2 Kannur FC")
+            expect(screen.getByText("5–4 on penalties")).toBeTruthy()
+        })
     })
 
     it("drops the kick-off when there is no time on the entry", () => {
@@ -241,6 +306,22 @@ describe("reading a match", () => {
         const video = screen.getByRole("link", { name: "Watch video" })
         expect(video.getAttribute("href")).toBe("https://youtu.be/abc")
         expect(video.getAttribute("rel")).toContain("noopener")
+    })
+
+    it("heads them by what they are, however many were described", () => {
+        // Two scored, one described: "My goal" would be wrong.
+        render(
+            <MatchDetailModal
+                entry={makeEntry({
+                    stats: [logged("Goals", 2)],
+                    goals: [{ method: "header", method_label: "Header", minute: 12 }],
+                })}
+                onEdit={vi.fn()}
+                onClose={vi.fn()}
+            />
+        )
+        expect(screen.getByRole("heading", { name: "How I scored" })).toBeTruthy()
+        expect(screen.queryByRole("heading", { name: /^My goals?$/ })).toBeNull()
     })
 
     it("shares the match from its main button", () => {

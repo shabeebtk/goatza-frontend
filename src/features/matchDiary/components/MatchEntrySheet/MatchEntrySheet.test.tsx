@@ -108,9 +108,12 @@ vi.mock("@/features/profile/hooks/useSportsQueries", () => {
     }
 })
 
-/** The name fields, not the score steppers that borrow the same words. */
-const OPPONENT = /^Opponent(?! goals| penalties)/
-const YOUR_TEAM = /^Your team(?! goals| penalties)/
+/**
+ * The two names on the match-up card. Each is a button that opens a picker
+ * sheet; its label says what is set ("Opponent, Riverside FC") or asks for it.
+ */
+const TEAM_BUTTON = /^(Choose your team|Your team, )/
+const OPPONENT_BUTTON = /^(Add opponent|Opponent, )/
 
 const USER = "user-1"
 let qc: QueryClient
@@ -174,13 +177,46 @@ const openDetails = () => tap("More details")
 const chip = (group: string, name: string) =>
     within(screen.getByRole("group", { name: group })).getByRole("button", { name })
 
+const teamButton = () => screen.getByRole("button", { name: TEAM_BUTTON })
+const opponentButton = () => screen.getByRole("button", { name: OPPONENT_BUTTON })
+/** What the card says about the opponent: "Opponent, Riverside FC", or "Add opponent". */
+const opponentShown = () => opponentButton().getAttribute("aria-label")
+
+/** A picker sheet has closed: it gives its history entry back on the way. */
+const pickerGone = (name: "Your team" | "Opponent") =>
+    waitFor(() => expect(screen.queryByRole("dialog", { name })).toBeNull())
+
+/** Open a picker from its name on the card. */
+const openPicker = async (name: "Your team" | "Opponent") => {
+    fireEvent.click(name === "Your team" ? teamButton() : opponentButton())
+    return screen.findByRole("dialog", { name })
+}
+
+/** The opponent, the way a player gives it: tap the name, type, Enter. */
+const setOpponent = async (name: string) => {
+    const sheet = await openPicker("Opponent")
+    const input = within(sheet).getByRole("textbox", { name: "Who did you play?" })
+    fireEvent.change(input, { target: { value: name } })
+    fireEvent.keyDown(input, { key: "Enter" })
+    await pickerGone("Opponent")
+}
+
+/** A team typed in the "Your team" picker. */
+const setTeam = async (name: string) => {
+    const sheet = await openPicker("Your team")
+    const input = within(sheet).getByRole("textbox", { name: "Type a team name" })
+    fireEvent.change(input, { target: { value: name } })
+    fireEvent.keyDown(input, { key: "Enter" })
+    await pickerGone("Your team")
+}
+
 // ── The short part ────────────────────────────────────────────
 
 describe("logging a played match", () => {
     it("takes six taps, and sends only what was filled in", async () => {
         const { onClose } = await open()
 
-        type(OPPONENT, "Riverside FC")
+        await setOpponent("Riverside FC")
         tap("One more for Your team", 2)
         tap("One more Goals", 2)
         tap("One more Assists")
@@ -274,13 +310,13 @@ describe("logging a played match", () => {
         api.create.mockRejectedValueOnce(httpError(400, { message: "That date is too old." }))
         const { onClose } = await open()
 
-        type(OPPONENT, "Riverside FC")
+        await setOpponent("Riverside FC")
         tap("One more for Your team", 3)
         tap("Save match")
 
         expect((await screen.findByText("That date is too old.")).closest("[role=alert]")).toBeTruthy()
         expect(onClose).not.toHaveBeenCalled()
-        expect(valueOf(OPPONENT)).toBe("Riverside FC")
+        expect(opponentShown()).toBe("Opponent, Riverside FC")
         expect(valueOf("Your team goals")).toBe("3")
         expect(saveButton().disabled).toBe(false)
         // The player can fix this one, so it is not put in the queue.
@@ -303,8 +339,8 @@ describe("the score", () => {
 
     it("names both sides once they are known", async () => {
         await open()
-        type(YOUR_TEAM, "Kochi United")
-        type(OPPONENT, "Riverside FC")
+        await setTeam("Kochi United")
+        await setOpponent("Riverside FC")
         expect(screen.getByRole("button", { name: "One more for Kochi United" })).toBeTruthy()
         expect(screen.getByRole("button", { name: "One more for Riverside FC" })).toBeTruthy()
     })
@@ -396,14 +432,28 @@ describe("the team", () => {
         is_current: true,
         verification_status: "verified",
     }
+    const row = (sheet: HTMLElement, name: string) =>
+        within(sheet).getByRole("button", { name })
 
-    it("opens on the last team, with the player's clubs beside it", async () => {
+    // STALE (was "opens on the last team, with the player's clubs beside it", on
+    // the chips): the same promise, read in the picker.
+    it("opens on the last team, with the player's clubs in the picker", async () => {
         seedDiary([makeEntry({ team_name: "Kochi United", team_display: "Kochi United" })])
         sportsState.career = [stint]
         await open()
+        expect(teamButton().getAttribute("aria-label")).toBe("Your team, Kochi United")
 
-        expect(chip("Your teams", "Kochi United").getAttribute("aria-pressed")).toBe("true")
-        expect(chip("Your teams", "Riverbank FC").getAttribute("aria-pressed")).toBe("false")
+        const sheet = await openPicker("Your team")
+        expect(within(sheet).getByRole("region", { name: "Your clubs" })).toBeTruthy()
+        expect(row(sheet, "Riverbank FC").getAttribute("aria-pressed")).toBe("false")
+        expect(
+            within(within(sheet).getByRole("region", { name: "Recent teams" })).getByRole(
+                "button",
+                { name: "Kochi United" }
+            ).getAttribute("aria-pressed")
+        ).toBe("true")
+        fireEvent.click(within(sheet).getByRole("button", { name: "Close" }))
+        await pickerGone("Your team")
 
         tap("One more for Kochi United")
         tap("Save match")
@@ -414,11 +464,14 @@ describe("the team", () => {
         })
     })
 
-    it("sends the club from the career rather than its name", async () => {
+    // STALE (was a tap on the "Riverbank FC" chip).
+    it("sends the club from the career rather than its name, and clears a typed team", async () => {
+        seedDiary([makeEntry({ team_name: "Kochi United", team_display: "Kochi United" })])
         sportsState.career = [stint]
         await open()
 
-        fireEvent.click(chip("Your teams", "Riverbank FC"))
+        fireEvent.click(row(await openPicker("Your team"), "Riverbank FC"))
+        await pickerGone("Your team")
         tap("One more for Riverbank FC")
         tap("Save match")
         await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
@@ -428,22 +481,223 @@ describe("the team", () => {
         })
     })
 
-    it("takes any other team typed in", async () => {
+    // STALE (was "+ Other team" and an input in the quick section).
+    it("takes any other team typed in, and unlinks the club", async () => {
         sportsState.career = [stint]
         await open()
-        expect(screen.queryByPlaceholderText("Who did you play for?")).toBeNull()
+        fireEvent.click(row(await openPicker("Your team"), "Riverbank FC"))
+        await pickerGone("Your team")
 
-        tap("Other team")
-        fireEvent.change(screen.getByPlaceholderText("Who did you play for?"), {
-            target: { value: "College XI" },
+        const sheet = await openPicker("Your team")
+        fireEvent.change(within(sheet).getByRole("textbox", { name: "Type a team name" }), {
+            target: { value: "Kerala Blasters Youth" },
         })
-        tap("One more for College XI")
+        fireEvent.click(row(sheet, "Use ‘Kerala Blasters Youth’"))
+        await pickerGone("Your team")
+
+        tap("One more for Kerala Blasters Youth")
         tap("Save match")
         await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
         expect(api.create.mock.calls[0][0]).toMatchObject({
-            team_name: "College XI",
+            team_name: "Kerala Blasters Youth",
             career_entry: null,
         })
+    })
+
+    it("clears both with No team", async () => {
+        sportsState.career = [stint]
+        await open()
+        fireEvent.click(row(await openPicker("Your team"), "Riverbank FC"))
+        await pickerGone("Your team")
+
+        fireEvent.click(row(await openPicker("Your team"), "No team"))
+        await pickerGone("Your team")
+        expect(teamButton().getAttribute("aria-label")).toBe("Choose your team")
+
+        tap("One more for Your team")
+        tap("Save match")
+        await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
+        expect(api.create.mock.calls[0][0]).toMatchObject({ team_name: "", career_entry: null })
+    })
+
+    it("narrows the list as the player types", async () => {
+        seedDiary([makeEntry({ team_name: "Kochi United", team_display: "Kochi United" })])
+        sportsState.career = [stint]
+        await open()
+
+        const sheet = await openPicker("Your team")
+        fireEvent.change(within(sheet).getByRole("textbox", { name: "Type a team name" }), {
+            target: { value: "RIVER" },
+        })
+        expect(row(sheet, "Riverbank FC")).toBeTruthy()
+        expect(within(sheet).queryByRole("button", { name: "Kochi United" })).toBeNull()
+    })
+
+    it("says where clubs come from when there are none", async () => {
+        await open()
+        const sheet = await openPicker("Your team")
+        expect(
+            within(sheet).getByText("Add your clubs to your career to pick them here")
+        ).toBeTruthy()
+        expect(within(sheet).queryByRole("button", { name: "No team" })).toBeNull()
+    })
+
+    it("gives focus back to the name it was opened from", async () => {
+        sportsState.career = [stint]
+        await open()
+        fireEvent.click(row(await openPicker("Your team"), "Riverbank FC"))
+        await pickerGone("Your team")
+        expect(document.activeElement).toBe(teamButton())
+    })
+
+    it("closes on Esc without asking about the match under it", async () => {
+        const { onClose } = await open()
+        await setOpponent("Riverside FC")
+        await openPicker("Your team")
+        fireEvent.keyDown(document, { key: "Escape" })
+        await pickerGone("Your team")
+        expect(screen.queryByRole("alertdialog")).toBeNull()
+        expect(onClose).not.toHaveBeenCalled()
+    })
+})
+
+describe("the opponent", () => {
+    it("takes a name typed in, with Use", async () => {
+        await open()
+        expect(opponentShown()).toBe("Add opponent")
+        const sheet = await openPicker("Opponent")
+        const input = within(sheet).getByRole("textbox", { name: "Who did you play?" })
+        // The sheet is for typing, so the keyboard comes up with it.
+        expect(document.activeElement).toBe(input)
+        fireEvent.change(input, { target: { value: "Malabar United" } })
+        fireEvent.click(within(sheet).getByRole("button", { name: "Use ‘Malabar United’" }))
+        await pickerGone("Opponent")
+        expect(opponentShown()).toBe("Opponent, Malabar United")
+        expect(document.activeElement).toBe(opponentButton())
+    })
+
+    it("offers the opponents played before, narrowed by what is typed", async () => {
+        seedDiary([
+            makeEntry({ id: "a", opponent_name: "Riverside FC" }),
+            makeEntry({ id: "b", opponent_name: "Northgate United" }),
+        ])
+        await open()
+        const sheet = await openPicker("Opponent")
+        fireEvent.change(within(sheet).getByRole("textbox", { name: "Who did you play?" }), {
+            target: { value: "north" },
+        })
+        expect(within(sheet).queryByRole("button", { name: "Riverside FC" })).toBeNull()
+        fireEvent.click(within(sheet).getByRole("button", { name: "Northgate United" }))
+        await pickerGone("Opponent")
+
+        tap("One more for Northgate United")
+        tap("Save match")
+        await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
+        expect(api.create.mock.calls[0][0]).toMatchObject({ opponent_name: "Northgate United" })
+    })
+
+    it("empties it with Clear", async () => {
+        await open()
+        await setOpponent("Riverside FC")
+        fireEvent.click(
+            within(await openPicker("Opponent")).getByRole("button", { name: "Clear" })
+        )
+        await pickerGone("Opponent")
+        expect(opponentShown()).toBe("Add opponent")
+    })
+
+    it("goes to the card when a save fails on it, with the message on its side", async () => {
+        // jsdom has no scrollIntoView of its own: record who was asked to scroll.
+        const scrolled: Element[] = []
+        const original = Element.prototype.scrollIntoView
+        Element.prototype.scrollIntoView = function (this: Element) {
+            scrolled.push(this)
+        }
+        await open()
+        await setOpponent("x".repeat(151))
+        tap("One more for Your team")
+        tap("Save match")
+
+        const message = await screen.findByText("Keep the opponent under 150 characters")
+        const card = screen.getByRole("group", { name: "Teams and score" })
+        await waitFor(() => expect(scrolled).toContain(card))
+        // The errors row under the card: the left column is the team's, the
+        // right one the opponent's.
+        const [left, right] = Array.from(card.nextElementSibling?.children ?? [])
+        expect(right.contains(message)).toBe(true)
+        expect(left.textContent).toBe("")
+        expect(api.create).not.toHaveBeenCalled()
+        Element.prototype.scrollIntoView = original
+    })
+})
+
+describe("the match-up card", () => {
+    const card = () => screen.getByRole("group", { name: "Teams and score" })
+
+    it("shows both sides with their crests, and a stepper under each", async () => {
+        await open()
+        expect(within(card()).getByText("My team")).toBeTruthy()
+        expect(within(card()).getByText("Add opponent")).toBeTruthy()
+        expect(card().querySelector('svg[data-crest="mine"]')).toBeTruthy()
+        // Nobody named yet: the dashed "?" shield.
+        expect(card().querySelector('svg[data-crest="empty"]')).toBeTruthy()
+        expect(within(card()).getByRole("button", { name: "One more for Your team" })).toBeTruthy()
+        expect(within(card()).getByRole("button", { name: "One less for Opponent" })).toBeTruthy()
+    })
+
+    it("shows a fixture's teams with no steppers, and adds them for its result", async () => {
+        await open({
+            fixture: makeUpcoming({ team_name: "Kochi United", team_display: "Kochi United" }),
+        })
+        expect(teamButton().getAttribute("aria-label")).toBe("Your team, Kochi United")
+        expect(opponentShown()).toBe("Opponent, Riverside FC")
+        expect(within(card()).getByText("VS")).toBeTruthy()
+        expect(screen.queryByRole("button", { name: /^One more for/ })).toBeNull()
+
+        tap("Add result")
+        expect(screen.getByRole("button", { name: "One more for Kochi United" })).toBeTruthy()
+    })
+
+    it("keeps Won / Drawn / Lost under it for a sport with no score", async () => {
+        sportsState.cricket = true
+        await open()
+        await waitFor(() =>
+            expect(screen.queryByRole("button", { name: /^One more for/ })).toBeNull()
+        )
+        expect(card()).toBeTruthy()
+        expect(screen.getByRole("radio", { name: "Won" })).toBeTruthy()
+    })
+
+    it("tags the player's side Home, Away or Neutral as More details says", async () => {
+        await open()
+        expect(within(card()).queryByText(/^(Home|Away|Neutral)$/)).toBeNull()
+        openDetails()
+        fireEvent.click(chip("Home or away", "Away"))
+        expect(within(card()).getByText("Away")).toBeTruthy()
+        fireEvent.click(chip("Home or away", "Away"))
+        expect(within(card()).queryByText("Away")).toBeNull()
+    })
+})
+
+describe("Add more stats", () => {
+    // jsdom applies no media queries, so the rule itself is what is checked.
+    it("is full width on a phone and on the right from 600px", async () => {
+        const { readFileSync } = await import("node:fs")
+        const { resolve } = await import("node:path")
+        const css = readFileSync(
+            resolve(
+                process.cwd(),
+                "src/features/matchDiary/components/MatchEntrySheet/MatchEntrySheet.module.css"
+            ),
+            "utf-8"
+        )
+        const base = css.match(/\.moreStatsBtn \{[^}]*\}/)?.[0] ?? ""
+        expect(base).toContain("align-self: stretch")
+        expect(base).toContain("justify-content: center")
+        expect(base).toContain("min-height: 44px")
+        expect(css).toMatch(
+            /@media \(min-width: 600px\) \{\s*\.moreStatsBtn \{ align-self: flex-end; \}/
+        )
     })
 })
 
@@ -731,11 +985,57 @@ describe("a fixture", () => {
         const { onClose } = await open({ fixture: overdue, startPlayed: true })
         expect(screen.getByRole("dialog", { name: "Add result" })).toBeTruthy()
         expect(screen.queryByRole("button", { name: "Add result" })).toBeNull()
-        expect(valueOf(OPPONENT)).toBe("Riverside FC")
+        expect(opponentShown()).toBe("Opponent, Riverside FC")
 
         tap("Close")
         await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
         expect(screen.queryByRole("alertdialog")).toBeNull()
+    })
+
+    describe("with no position", () => {
+        const bare = { ...overdue, position: null }
+        const position = () => screen.getByRole("combobox", { name: /^Position/ }).textContent
+
+        it("opens on the player's main one, and sends it", async () => {
+            await open({ fixture: bare, startPlayed: true })
+            openDetails()
+            expect(position()).toContain("Striker")
+            tap("One more for Kochi United")
+            tap("Save result")
+            await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1))
+            expect(api.update.mock.calls[0][1].position).toBe("pos-st")
+        })
+
+        it.each([
+            ["an overdue card", { fixture: bare, startPlayed: true }],
+            ["the reminder", {
+                entry: makeEntry({ status: "scheduled", result: "na", position: null }),
+                startPlayed: true,
+            }],
+            ["an edit", { fixture: bare }],
+        ])("asks nothing when closed at once: %s", async (_, props) => {
+            const { onClose } = await open(props)
+            // Nor is it kept as something the player typed.
+            act(() => void window.dispatchEvent(new Event("pagehide")))
+            expect(localStorage.getItem(draftKey(USER, "entry" in props ? "match-1" : "fixture-1"))).toBeNull()
+            tap("Close")
+            await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+            expect(screen.queryByRole("alertdialog")).toBeNull()
+        })
+
+        it("asks nothing after 'Not played yet' either", async () => {
+            const { onClose } = await open({ fixture: bare, startPlayed: true })
+            tap(/Not played yet/)
+            tap("Close")
+            await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+            expect(screen.queryByRole("alertdialog")).toBeNull()
+        })
+
+        it("leaves a played match that has none alone", async () => {
+            // A match already played opens with its details showing.
+            await open({ entry: makeEntry({ position: null }) })
+            expect(position()).toContain("Not set")
+        })
     })
 
     describe("after 'Not played yet'", () => {
@@ -760,7 +1060,7 @@ describe("a fixture", () => {
 
         it("still asks about a real edit", async () => {
             const { onClose } = await open({ fixture: overdue, startPlayed: true })
-            type(OPPONENT, "Northgate United")
+            await setOpponent("Northgate United")
             undo()
             tap("Close")
             expect(await screen.findByRole("alertdialog")).toBeTruthy()
@@ -801,7 +1101,7 @@ describe("the draft", () => {
 
     it("comes back after the app is killed, with the same client_ref", async () => {
         const first = await open()
-        type(OPPONENT, "Riverside FC")
+        await setOpponent("Riverside FC")
         tap("One more for Your team")
         await keep()
         const kept = readDraft(USER, NEW_MATCH, emptyMatchEntryForm())
@@ -810,7 +1110,7 @@ describe("the draft", () => {
 
         await open()
         expect(screen.getByText("We kept what you typed last time.")).toBeTruthy()
-        expect(valueOf(OPPONENT)).toBe("Riverside FC")
+        expect(opponentShown()).toBe("Opponent, Riverside FC")
         tap("Save match")
         await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1))
         expect(api.create.mock.calls[0][0].client_ref).toBe(kept?.clientRef)
@@ -822,14 +1122,14 @@ describe("the draft", () => {
 
     it("goes when the player starts again, and the new match gets its own id", async () => {
         const first = await open()
-        type(OPPONENT, "Riverside FC")
+        await setOpponent("Riverside FC")
         await keep()
         const ref = readDraft(USER, NEW_MATCH, emptyMatchEntryForm())?.clientRef
         first.unmount()
 
         await open()
         tap("Start again")
-        expect(valueOf(OPPONENT)).toBe("")
+        expect(opponentShown()).toBe("Add opponent")
         expect(screen.queryByText("We kept what you typed last time.")).toBeNull()
         expect(localStorage.getItem(draftKey(USER, NEW_MATCH))).toBeNull()
 
@@ -841,7 +1141,7 @@ describe("the draft", () => {
 
     it("is dropped on Discard", async () => {
         const { onClose } = await open()
-        type(OPPONENT, "Riverside FC")
+        await setOpponent("Riverside FC")
         await keep()
         expect(localStorage.getItem(draftKey(USER, NEW_MATCH))).not.toBeNull()
 
@@ -858,7 +1158,7 @@ describe("with no connection", () => {
     it("keeps a new match on the phone, closes, and says so", async () => {
         api.create.mockRejectedValueOnce(networkError())
         const { onClose } = await open()
-        type(OPPONENT, "Riverside FC")
+        await setOpponent("Riverside FC")
         tap("One more for Your team")
         tap("Save match")
 
@@ -903,7 +1203,7 @@ describe("with no connection", () => {
 // ── Closing ───────────────────────────────────────────────────
 
 describe("closing", () => {
-    const dirty = () => type(OPPONENT, "Riverside FC")
+    const dirty = () => setOpponent("Riverside FC")
 
     it("takes one back press when nothing has changed", async () => {
         const { onClose } = await open()
@@ -914,7 +1214,7 @@ describe("closing", () => {
 
     it("asks first on a back press when something has, and keeps the form", async () => {
         const { onClose } = await open()
-        dirty()
+        await dirty()
         act(() => window.history.back())
 
         const confirm = await screen.findByRole("alertdialog")
@@ -922,12 +1222,12 @@ describe("closing", () => {
         tap("Keep editing")
         await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull())
         expect(onClose).not.toHaveBeenCalled()
-        expect(valueOf(OPPONENT)).toBe("Riverside FC")
+        expect(opponentShown()).toBe("Opponent, Riverside FC")
     })
 
     it("lets a back press close the question and leave the sheet", async () => {
         const { onClose } = await open()
-        dirty()
+        await dirty()
         tap("Close")
         await screen.findByRole("alertdialog")
         act(() => window.history.back())
@@ -938,7 +1238,7 @@ describe("closing", () => {
 
     it("lets Esc close the question only", async () => {
         const { onClose } = await open()
-        dirty()
+        await dirty()
         tap("Close")
         await screen.findByRole("alertdialog")
         fireEvent.keyDown(document, { key: "Escape" })

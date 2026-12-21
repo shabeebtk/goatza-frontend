@@ -125,7 +125,7 @@ export default function FormTrend({
             <span className={styles.label}>
                 Form · last {recent.length}
                 <span className={styles.average}>
-                    avg {average} (last {recent.length})
+                    avg {average}
                 </span>
             </span>
 

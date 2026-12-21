@@ -223,7 +223,9 @@ export default function SeasonSummaryCard({
                     no break opportunity at all and overflows a 320px card, and
                     generated content is not something to rely on a screen
                     reader spacing correctly. Each figure is nowrap, so the line
-                    breaks BETWEEN numbers and never through one. */}
+                    breaks BETWEEN numbers and never through one. The dot is
+                    inside the figure it leads to, so the only break is the space
+                    before it: a line never ends on a dot with nothing after it. */}
                 <p className={styles.headline}>
                     <span className={styles.headlineLead}>
                         {groupThousands(totalMatches)}
@@ -232,13 +234,14 @@ export default function SeasonSummaryCard({
                     {extras.map((figure) => (
                         <Fragment key={figure}>
                             {" "}
-                            <span
-                                className={styles.headlineSep}
-                                aria-hidden="true"
-                            >
-                                ·
-                            </span>{" "}
                             <span className={styles.headlinePart}>
+                                <span
+                                    className={styles.headlineSep}
+                                    aria-hidden="true"
+                                >
+                                    ·
+                                </span>
+                                {"\u00A0"}
                                 {figure}
                             </span>
                         </Fragment>

@@ -261,15 +261,12 @@
     color: var(--color-text-primary);
 }
 
+/* The crests' line (CrestMatchLine): each name ellipsises on its own. */
 .fixtureTitle {
     font-size: var(--text-base);
     font-weight: var(--weight-semi);
     line-height: var(--leading-snug);
     color: var(--color-text-primary);
-
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .addResultBtn {

@@ -226,13 +226,23 @@
     color: var(--color-text-secondary);
 }
 
+/* The teams shrink to an ellipsis; the countdown never does. */
 .fixtureMatch {
+    display: flex;
+    align-items: center;
+    min-width: 0;
     font-size: var(--text-sm);
     color: var(--color-text-primary);
+}
 
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.fixtureTeams {
+    flex: 0 1 auto;
+}
+
+.fixtureWhen {
+    flex: none;
+    white-space: pre;
+    color: var(--color-text-secondary);
 }
 
 .fixture > svg {

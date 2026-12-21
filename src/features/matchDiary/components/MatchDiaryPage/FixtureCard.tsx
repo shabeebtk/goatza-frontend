@@ -11,6 +11,7 @@ import { Icon } from "@iconify/react"
 import { formatKickoff, formatMatchDay, hasKickedOff, matchCountdown } from "../../matchDates"
 import { MATCH_TYPE_LABELS, matchTitle } from "../../matchDiaryMeta"
 import type { UpcomingMatch } from "../../types"
+import CrestMatchLine from "../TeamCrest/CrestMatchLine"
 import styles from "./MatchDiaryPage.module.css"
 
 export default function FixtureCard({
@@ -45,7 +46,11 @@ export default function FixtureCard({
                         countdown && <span className={styles.countdown}>{countdown}</span>
                     )}
                 </span>
-                <span className={styles.fixtureTitle}>{title}</span>
+                <CrestMatchLine
+                    team={fixture.team_display}
+                    opponent={fixture.opponent_name}
+                    className={styles.fixtureTitle}
+                />
                 <span className={styles.cardMeta}>
                     {[
                         fixture.competition_name || MATCH_TYPE_LABELS[fixture.match_type],

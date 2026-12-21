@@ -1,10 +1,12 @@
 "use client"
 
 /**
- * The score: the one thing a played match has to have, so it is the biggest
- * thing on the form. Two steppers, each over its team's name, and the result
- * they make, as it changes. Nobody picks Won or Lost any more: the score already
- * says it, and the server works it out the same way.
+ * The score's parts: a stepper per side, the result they make as it changes,
+ * and the shootout when it is level. Nobody picks Won or Lost any more: the
+ * score already says it, and the server works it out the same way.
+ *
+ * Split into pieces so the match-up block (MatchUpField) can put each stepper
+ * under its own team. The rules live here once and nowhere else.
  */
 
 import { Icon } from "@iconify/react"
@@ -16,6 +18,7 @@ import {
     MAX_SCORE,
     resultFromScore,
     type MatchEntryFormValues,
+    type MatchResult,
 } from "../../types"
 import { FieldError, SwitchRow } from "./fields"
 import { isLevel, sanitizeScore, stepScore } from "./formLogic"
@@ -23,20 +26,23 @@ import styles from "./MatchEntrySheet.module.css"
 
 type ScoreKey = "team_score" | "opponent_score" | "team_penalties" | "opponent_penalties"
 
-function ScoreStepper({
+export function ScoreStepper({
     name,
     what,
     value,
     small,
+    showName = true,
     disabled,
     onStep,
     onType,
 }: {
-    /** Whose side: the visible name under the number. */
+    /** Whose side: in the buttons' labels, and under the number unless hidden. */
     name: string
     what: "goals" | "penalties"
     value: string
     small?: boolean
+    /** Off where the team's name is already printed right above the stepper. */
+    showName?: boolean
     disabled: boolean
     onStep: (direction: 1 | -1) => void
     onType: (value: string) => void
@@ -78,26 +84,19 @@ function ScoreStepper({
                     <Icon icon="mdi:plus" width={18} height={18} aria-hidden="true" />
                 </button>
             </div>
-            {!small && <span className={styles.scoreName}>{name}</span>}
+            {showName && !small && <span className={styles.scoreName}>{name}</span>}
         </div>
     )
 }
 
-export default function ScoreField({
-    teamName,
-    disabled,
-}: {
-    /** The chosen team's name, or "" when it wasn't said. */
-    teamName: string
-    disabled: boolean
-}) {
-    const {
-        control,
-        getValues,
-        setValue,
-        formState: { errors },
-    } = useFormContext<MatchEntryFormValues>()
-    const [teamScore, opponentScore, onPenalties, teamPens, opponentPens, opponent] = useWatch({
+/**
+ * The score as the form has it, and the one way to change it. Every stepper and
+ * typed number goes through `step` / `type`, so the rules (the first tap fills
+ * the blank side with 0, a shootout only on a level score) hold everywhere.
+ */
+export function useScore() {
+    const { control, getValues, setValue } = useFormContext<MatchEntryFormValues>()
+    const [teamScore, opponentScore, onPenalties, teamPens, opponentPens] = useWatch({
         control,
         name: [
             "team_score",
@@ -105,7 +104,6 @@ export default function ScoreField({
             "decided_on_penalties",
             "team_penalties",
             "opponent_penalties",
-            "opponent_name",
         ],
     })
 
@@ -116,10 +114,7 @@ export default function ScoreField({
         team_penalties: teamPens,
         opponent_penalties: opponentPens,
     }
-    const result = resultFromScore(score)
     const level = isLevel(score)
-    const team = teamName || "Your team"
-    const other = opponent.trim() || "Opponent"
 
     const write = (key: ScoreKey, value: string) =>
         setValue(key, value, { shouldDirty: true, shouldValidate: true })
@@ -148,86 +143,100 @@ export default function ScoreField({
         dropPenaltiesUnlessLevel()
     }
 
-    const error = errors.team_score?.message ?? errors.opponent_score?.message
-    const pensError = errors.team_penalties?.message ?? errors.opponent_penalties?.message
+    return {
+        ...score,
+        result: resultFromScore(score),
+        level,
+        /** Steppers for the match score; pass the side being changed first. */
+        stepGoals: (key: "team_score" | "opponent_score") =>
+            step(key, key === "team_score" ? "opponent_score" : "team_score", MAX_SCORE),
+        stepPenalties: (key: "team_penalties" | "opponent_penalties") =>
+            step(
+                key,
+                key === "team_penalties" ? "opponent_penalties" : "team_penalties",
+                MAX_PENALTIES
+            ),
+        type,
+        setPenalties: (on: boolean) =>
+            on ? setValue("decided_on_penalties", true, { shouldDirty: true }) : clearPenalties(),
+    }
+}
 
+/**
+ * WIN 3–1, DRAW, LOSS: what the score makes, as it changes. Always rendered,
+ * empty until there is a result: a live region only announces a change.
+ */
+export function ResultPill({
+    result,
+    onPenalties,
+}: {
+    result: MatchResult | null
+    onPenalties: boolean
+}) {
     return (
-        <div className={styles.scoreBlock} data-field="team_score">
-            <div className={styles.scoreHead}>
-                <h3 className={styles.statsTitle}>Score</h3>
-                <span role="status">
-                    {result && (
-                        <span className={styles.resultPill} data-tone={result}>
-                            {scoreResultLabel(result, level && onPenalties)}
-                        </span>
-                    )}
+        <span role="status" className={styles.resultSlot}>
+            {result && (
+                <span className={styles.resultPill} data-tone={result}>
+                    {scoreResultLabel(result, onPenalties)}
                 </span>
-            </div>
+            )}
+        </span>
+    )
+}
 
-            <div className={styles.scoreRow}>
-                <ScoreStepper
-                    name={team}
-                    what="goals"
-                    value={teamScore}
-                    disabled={disabled}
-                    onStep={step("team_score", "opponent_score", MAX_SCORE)}
-                    onType={type("team_score")}
-                />
-                <span className={styles.scoreDash} aria-hidden="true">
-                    –
-                </span>
-                <ScoreStepper
-                    name={other}
-                    what="goals"
-                    value={opponentScore}
-                    disabled={disabled}
-                    onStep={step("opponent_score", "team_score", MAX_SCORE)}
-                    onType={type("opponent_score")}
-                />
-            </div>
-            {error && <FieldError>{error}</FieldError>}
+/** "Decided on penalties?" and the shootout's steppers. Only for a level score. */
+export function PenaltiesField({
+    team,
+    other,
+    disabled,
+}: {
+    /** The names the steppers are labelled with, as the goals steppers are. */
+    team: string
+    other: string
+    disabled: boolean
+}) {
+    const {
+        formState: { errors },
+    } = useFormContext<MatchEntryFormValues>()
+    const score = useScore()
+    if (!score.level) return null
 
-            {level && (
-                <div className={styles.pens} data-field="team_penalties">
-                    <SwitchRow
-                        label="Decided on penalties?"
-                        icon="mdi:bullseye-arrow"
-                        checked={onPenalties}
+    const pensError = errors.team_penalties?.message ?? errors.opponent_penalties?.message
+    return (
+        <div className={styles.pens} data-field="team_penalties">
+            <SwitchRow
+                label="Decided on penalties?"
+                icon="mdi:bullseye-arrow"
+                checked={score.decided_on_penalties}
+                disabled={disabled}
+                onChange={score.setPenalties}
+            />
+            {score.decided_on_penalties && (
+                <div className={styles.scoreRow}>
+                    <ScoreStepper
+                        name={team}
+                        what="penalties"
+                        small
+                        value={score.team_penalties}
                         disabled={disabled}
-                        onChange={(next) =>
-                            next
-                                ? setValue("decided_on_penalties", true, { shouldDirty: true })
-                                : clearPenalties()
-                        }
+                        onStep={score.stepPenalties("team_penalties")}
+                        onType={score.type("team_penalties")}
                     />
-                    {onPenalties && (
-                        <div className={styles.scoreRow}>
-                            <ScoreStepper
-                                name={team}
-                                what="penalties"
-                                small
-                                value={teamPens}
-                                disabled={disabled}
-                                onStep={step("team_penalties", "opponent_penalties", MAX_PENALTIES)}
-                                onType={type("team_penalties")}
-                            />
-                            <span className={styles.scoreDash} aria-hidden="true">
-                                –
-                            </span>
-                            <ScoreStepper
-                                name={other}
-                                what="penalties"
-                                small
-                                value={opponentPens}
-                                disabled={disabled}
-                                onStep={step("opponent_penalties", "team_penalties", MAX_PENALTIES)}
-                                onType={type("opponent_penalties")}
-                            />
-                        </div>
-                    )}
-                    {pensError && <FieldError>{pensError}</FieldError>}
+                    <span className={styles.scoreDash} aria-hidden="true">
+                        –
+                    </span>
+                    <ScoreStepper
+                        name={other}
+                        what="penalties"
+                        small
+                        value={score.opponent_penalties}
+                        disabled={disabled}
+                        onStep={score.stepPenalties("opponent_penalties")}
+                        onType={score.type("opponent_penalties")}
+                    />
                 </div>
             )}
+            {pensError && <FieldError>{pensError}</FieldError>}
         </div>
     )
 }

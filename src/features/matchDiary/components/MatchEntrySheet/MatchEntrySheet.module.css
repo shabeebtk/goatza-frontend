@@ -682,10 +682,13 @@
 .statError { color: var(--color-error-strong); }
 .statNote { color: var(--color-text-muted); }
 
+/* Full width on a phone, where a small pill at the left edge looked lost;
+   on the right from 600px, under the stats it adds to. */
 .moreStatsBtn {
-  align-self: flex-start;
+  align-self: stretch;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-1);
 
   margin-top: var(--space-1);
@@ -712,6 +715,10 @@
 
 .moreStatsBtn:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 .moreStatsBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+@media (min-width: 600px) {
+  .moreStatsBtn { align-self: flex-end; }
+}
 
 /* ── Rating ──────────────────────────────────────────────────── */
 
@@ -838,6 +845,9 @@
 .moreStatsBtn,
 .detailsToggle,
 .scoreBtn,
+.muName,
+.pickerRow,
+.pickerClose,
 .photoAdd,
 .photoRemove,
 .ratingBtn,
@@ -886,26 +896,15 @@
 .chipAdd { border-style: dashed; }
 
 /* ── Score ───────────────────────────────────────────────────── */
-/* The one thing a played match has to have, so it is the biggest thing here. */
+/* The one thing a played match has to have, so it is the biggest thing here.
+   Its steppers live in the match-up card (below). */
 
-.scoreBlock {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-
-  padding: var(--space-4);
-  border: 1.5px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg);
-}
-
-/* The pill comes and goes: the row keeps its height so nothing under it moves
-   while somebody is tapping. */
-.scoreHead {
+/* The pill comes and goes: the slot keeps its height so nothing under it
+   moves while somebody is tapping. */
+.resultSlot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  justify-content: center;
   min-height: 28px;
 }
 
@@ -1030,10 +1029,333 @@
   border-top: 1px solid var(--color-border);
 }
 
-/* Two 44px buttons and a number, twice, in 320px. */
+/* Two buttons and a number, twice, in 320px. */
 @media (max-width: 359px) {
-  .scoreBlock { padding: var(--space-3); }
   .scoreInput { flex-basis: 40px; font-size: 42px; }
+}
+
+/* ── Match-up ─────────────────────────────────────────────────── */
+/* The player's team left, the opponent right, the score under each, the way a
+   scoreboard reads. ONE grid rather than two columns, so a two-line name on
+   one side never pushes its stepper below the other side's.
+
+   At 360px the card's inside is about 293px: two ~130px columns and the VS.
+   A stepper is 40 + 44 + 40 = 124px, so it fits without wrapping. */
+
+.matchUpWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.matchUp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas:
+    "crestMine vs crestOpp"
+    "nameMine  .  nameOpp"
+    "scoreMine .  scoreOpp";
+  align-items: start;
+  column-gap: var(--space-1);
+  row-gap: var(--space-2);
+
+  padding: var(--space-4) var(--space-3);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+}
+
+.muCrestMine { grid-area: crestMine; justify-self: center; }
+.muCrestOpp  { grid-area: crestOpp;  justify-self: center; }
+.muScoreMine { grid-area: scoreMine; min-width: 0; }
+.muScoreOpp  { grid-area: scoreOpp;  min-width: 0; }
+
+.muNameMine,
+.muNameOpp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.muNameMine { grid-area: nameMine; }
+.muNameOpp  { grid-area: nameOpp; }
+
+/* Level with the middle of the crests. */
+.muVs {
+  grid-area: vs;
+  align-self: center;
+  padding-inline: var(--space-1);
+
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: var(--tracking-wide);
+  color: var(--color-text-muted);
+}
+
+/* The name IS the button: a tap opens the picker. 40px tall at least. */
+.muName {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  line-height: var(--leading-snug);
+
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background var(--duration-fast), color var(--duration-fast);
+}
+
+.muName[data-empty] { color: var(--color-brand-strong); }
+.muName:hover:not(:disabled) { background: var(--color-brand-subtle); }
+.muName:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.muName:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Two lines at most, then an ellipsis; the full name is the title. */
+.muNameText {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.muChevron {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.muVenue {
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-full);
+
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+
+  background: var(--color-surface-raised);
+  color: var(--color-text-secondary);
+}
+
+/* Steppers in the card: 40px buttons, so two of them and a number fit a
+   ~130px column. Still 40px to hit. */
+.matchUp .scoreBtn {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+}
+
+.matchUp .scoreInput {
+  flex: 0 1 44px;
+  width: 44px;
+  height: 52px;
+  font-size: 44px;
+}
+
+/* Each side's errors under that side. */
+.muErrors {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.muFoot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+@media (max-width: 359px) {
+  .matchUp { padding-inline: var(--space-2); }
+  .matchUp .scoreBtn { flex-basis: 36px; width: 36px; height: 36px; }
+  .matchUp .scoreInput { flex-basis: 36px; width: 36px; font-size: 36px; }
+}
+
+/* ── Team pickers ─────────────────────────────────────────────── */
+/* The sheets the two names open. Over the log sheet, like a Select's sheet,
+   and sized from the VISIBLE area (--vv-*), so with the keyboard up the input
+   and the first rows stay above the keys. A dialog from 640px. */
+
+.pickerBackdrop {
+  position: fixed;
+  top: var(--vv-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--vv-height, 100dvh);
+  z-index: var(--z-select-panel);
+
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+
+  background: var(--color-scrim);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.pickerSheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: min(88dvh, 100%);
+
+  background: var(--color-surface);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 640px) {
+  .pickerBackdrop {
+    align-items: center;
+    padding: var(--space-6);
+  }
+
+  .pickerSheet {
+    max-width: 440px;
+    max-height: min(560px, 100%);
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-xl);
+  }
+}
+
+.pickerHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pickerSpacer {
+  width: 40px;
+  flex-shrink: 0;
+}
+
+.pickerTitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+
+.pickerClose {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-md);
+
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.pickerClose:hover { background: var(--color-brand-subtle); color: var(--color-brand); }
+.pickerClose:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+
+.pickerInputRow {
+  flex-shrink: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.pickerList {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  /* The home indicator sits over the last row otherwise. */
+  padding-bottom: calc(var(--safe-bottom) + var(--space-3));
+}
+
+.pickerSection {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-1);
+
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semi);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.pickerRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  text-align: left;
+
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background var(--duration-fast);
+}
+
+.pickerRow:hover { background: var(--color-brand-subtle); }
+.pickerRow:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; }
+.pickerRow[aria-pressed="true"] { font-weight: var(--weight-semi); }
+
+.pickerRowName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pickerCheck { flex-shrink: 0; color: var(--color-brand-strong); }
+
+.pickerUse {
+  font-weight: var(--weight-semi);
+  color: var(--color-brand-strong);
+}
+
+.pickerClear {
+  margin-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.pickerHint {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
 /* ── Quick stats ─────────────────────────────────────────────── */

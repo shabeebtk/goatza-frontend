@@ -24,7 +24,7 @@ import { HIGHLIGHT_LABELS, countOf } from "../matchDiaryMeta"
 import type { MatchCardData, MatchRow, SeasonCardData } from "../types"
 import type { CardFormat } from "./matchCardImage"
 
-type Look = { design: CardDesign; format: CardFormat; mark: boolean }
+export type Look = { design: CardDesign; format: CardFormat; mark: boolean }
 
 const clip = (text: string, length: number) =>
     text.length > length ? `${text.slice(0, length - 1).trimEnd()}…` : text
@@ -196,7 +196,8 @@ export function MatchCard({ card, look }: { card: MatchCardData; look: Look }) {
     const story = look.format === "story"
     const thin = look.design === "minimal"
     const hasScore = card.team_score !== null && card.opponent_score !== null
-    const team = clip(card.team || card.player.name || "My team", 26)
+    // Never the player's name: that is in the footer, and they are not the team.
+    const team = clip(card.team || "My team", 26)
     const opponent = clip(card.opponent_name || "Opponent", 26)
     const pens =
         card.decided_on_penalties && card.team_penalties !== null && card.opponent_penalties !== null

@@ -26,7 +26,7 @@
 
 import { useEffect } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { AxiosError, type AxiosResponse } from "axios"
 
 import { logged, makeEntry, makeSummary, makeUpcoming } from "../../testing"
@@ -283,6 +283,25 @@ describe("the owner", () => {
         expect(screen.getByText(/^Form · last 10/)).toBeTruthy()
         expect(screen.getByText(/View all matches/)).toBeTruthy()
         expect(screen.getByText(/Log a match/)).toBeTruthy()
+    })
+
+    it("shows the next fixture with a crest beside each name, then its countdown", () => {
+        setup({
+            summary: SUMMARY,
+            entries: [ENTRY],
+            fixtures: [{ ...FIXTURE, team_display: "Kochi United", team_name: "Kochi United" }],
+        })
+
+        render(<MatchDiarySection username="riya" isOwn />)
+
+        const row = screen.getByText("Up next").closest("button") as HTMLElement
+        expect(row.querySelector('svg[data-crest="mine"]')?.textContent).toBe("KU")
+        expect(row.querySelector('svg[data-crest="opponent"]')?.textContent).toBe("NU")
+        expect(within(row).getByText("Kochi United")).toBeTruthy()
+        expect(within(row).getByText("Northgate United")).toBeTruthy()
+        // The countdown (or the day) still follows the names.
+        expect(within(row).getByText(/^· /)).toBeTruthy()
+        expect(row.querySelector('[data-icon="mdi:chevron-right"]')).toBeTruthy()
     })
 
     it("asks for played matches only, so a fixture never shows twice", () => {

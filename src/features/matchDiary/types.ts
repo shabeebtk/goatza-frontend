@@ -454,6 +454,8 @@ export const matchSummarySchema = z.object({
     player_of_match_count: z.number().default(0),
     goals_for: z.number().default(0),
     goals_against: z.number().default(0),
+    /** How many matches have a score: all the two totals above speak for. */
+    scored_matches: z.number().default(0),
     /** The season it is now, a calendar year. */
     current_season: z.number().nullable().default(null),
 })
@@ -1050,6 +1052,12 @@ const matchInsightsLockedSchema = z.object({
     matches: z.number(),
 })
 
+/**
+ * How many of a row's matches have a score; read it through `scoreTotal`. An
+ * older server doesn't say, and then no total is claimed.
+ */
+const scoredMatches = z.number().default(0)
+
 /** W-D-L and goals of one bucket ("Home", "7-a-side"). */
 const insightSplitSchema = z.object({
     label: z.string(),
@@ -1059,6 +1067,7 @@ const insightSplitSchema = z.object({
     losses: z.number(),
     goals_for: z.number(),
     goals_against: z.number(),
+    scored_matches: scoredMatches,
 })
 
 export type MatchInsightSplit = z.infer<typeof insightSplitSchema>
@@ -1071,6 +1080,7 @@ const matchInsightOpponentSchema = z.object({
     losses: z.number(),
     goals_for: z.number(),
     goals_against: z.number(),
+    scored_matches: scoredMatches,
     my_goals: z.number(),
     my_assists: z.number(),
     /** `YYYY-MM-DD`. */
@@ -1087,6 +1097,7 @@ const seasonSideSchema = z.object({
     losses: z.number(),
     goals_for: z.number(),
     goals_against: z.number(),
+    scored_matches: scoredMatches,
     minutes: z.number(),
     goals: z.number(),
     assists: z.number(),
@@ -1212,6 +1223,7 @@ const seasonTotalsSchema = z.object({
     assists: z.number(),
     goals_for: z.number(),
     goals_against: z.number(),
+    scored_matches: scoredMatches,
     average_rating: z.number().nullable(),
 })
 

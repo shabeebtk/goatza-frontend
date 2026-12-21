@@ -134,8 +134,8 @@
     line-height: 1;
 }
 
-/* A figure never breaks across lines; the spaces either side of the
-   separator are where the line is allowed to break instead. */
+/* A figure and the separator before it never break across lines; the space
+   before the separator is where the line is allowed to break instead. */
 .headlinePart {
     white-space: nowrap;
 }

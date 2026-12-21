@@ -99,8 +99,24 @@ describe("the headline", () => {
         render(<SeasonSummaryCard summary={summary({ stats: [goals(14)] })} />)
 
         expect(screen.getByText(/matches/).textContent).toContain(
-            "matches · 14 goals · 1,870 minutes"
+            "matches ·\u00A014 goals ·\u00A01,870 minutes"
         )
+    })
+
+    it("keeps each separator with the figure after it, so no line ends on a dot", () => {
+        render(<SeasonSummaryCard summary={summary({ stats: [goals(14)] })} />)
+
+        const headline = screen.getByText(/matches/)
+        const dots = Array.from(headline.querySelectorAll('[aria-hidden="true"]'))
+        expect(dots).toHaveLength(2)
+        for (const dot of dots) {
+            const part = dot.parentElement as HTMLElement
+            // The nowrap part: the dot, a space that can't break, the figure.
+            expect(part).not.toBe(headline)
+            expect(part.className).toContain("headlinePart")
+            expect(part.textContent).toMatch(/^·\u00A0\S/)
+            expect(part.previousSibling?.textContent).toBe(" ")
+        }
     })
 
     it("says 'goal', not 'goals', at a total of one", () => {
@@ -245,7 +261,7 @@ describe("FormTrend", () => {
     it("says how many matches it covers, gaps included", () => {
         render(<FormTrend ratings={[4, 3, 5, null]} />)
         expect(screen.getByText(/Form · last 4/)).toBeTruthy()
-        expect(screen.getByText("avg 4.0 (last 4)")).toBeTruthy()
+        expect(screen.getByText("avg 4.0")).toBeTruthy()
     })
 
     it("breaks the line at a gap instead of drawing through it", () => {

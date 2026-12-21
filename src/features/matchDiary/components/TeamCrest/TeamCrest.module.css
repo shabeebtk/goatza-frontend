@@ -1,0 +1,72 @@
+/* ============================================================
+   GOATZA — TeamCrest
+   A shield in a 48 × 56 box. Sized by height; the width follows.
+   ============================================================ */
+
+.crest {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.lg {
+  width: 48px;
+  height: 56px;
+}
+
+.sm {
+  width: 21px;
+  height: 24px;
+}
+
+.letters {
+  font-family: var(--font-ui);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* An opponent with no name yet: an outline to fill in, not a colour. */
+.emptyShield {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+/* ── One line: "⛨ Team vs ⛨ Opponent" (CrestMatchLine) ──────── */
+/* Both names may shrink to an ellipsis; neither wraps under its crest. */
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lineSide {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* Equal shares, so a long opponent can't squeeze the team to "K…"; a short
+     name stops at its own width and the other side takes what it leaves. */
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: max-content;
+}
+
+.lineName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lineVs {
+  flex: none;
+  font-size: 0.85em;
+  font-weight: var(--weight-regular);
+  color: var(--color-text-muted);
+}

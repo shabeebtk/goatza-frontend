@@ -7,7 +7,7 @@
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { useUpgradeSheetStore } from "@/features/plans/store/upgradeSheet.store"
@@ -386,7 +386,12 @@ describe("stats nobody logs", () => {
     })
 })
 
-const split = (label: string, matches: number, goals: [number, number] = [0, 0]) => ({
+const split = (
+    label: string,
+    matches: number,
+    goals: [number, number] = [0, 0],
+    scored = matches
+) => ({
     label,
     matches,
     wins: matches,
@@ -394,6 +399,7 @@ const split = (label: string, matches: number, goals: [number, number] = [0, 0])
     losses: 0,
     goals_for: goals[0],
     goals_against: goals[1],
+    scored_matches: scored,
 })
 
 const opponent = (name: string, overrides: Record<string, unknown> = {}) => ({
@@ -404,6 +410,7 @@ const opponent = (name: string, overrides: Record<string, unknown> = {}) => ({
     losses: 1,
     goals_for: 7,
     goals_against: 4,
+    scored_matches: 3,
     my_goals: 3,
     my_assists: 1,
     last_played: "2025-08-15",
@@ -418,6 +425,7 @@ const side = (season: number, overrides: Record<string, unknown> = {}) => ({
     losses: 3,
     goals_for: 20,
     goals_against: 12,
+    scored_matches: 10,
     minutes: 800,
     goals: 8,
     assists: 3,
@@ -462,6 +470,39 @@ describe("the later sections", () => {
         expect(text).toContain("Home · 2 matches2W 0D 0L · 5–1")
         expect(text).toContain("Away · 1 match1W")
         expect(text).not.toContain("Not set")
+    })
+
+    it("claim a score only for the matches that have one", async () => {
+        await show({
+            by_venue_type: [
+                { ...split("Home", 3, [3, 1], 1), venue_type: "home" },
+                { ...split("Away", 2, [0, 0], 0), venue_type: "away" },
+            ],
+        })
+        const rows = within(section("Home vs Away") as HTMLElement)
+            .getAllByRole("listitem")
+            .map((row) => row.textContent)
+        expect(rows).toEqual([
+            "Home · 3 matches3W 0D 0L · 3–1 in 1 of 3",
+            "Away · 2 matches2W 0D 0L",
+        ])
+    })
+
+    it("give an opponent's overall score the same way, or not at all", async () => {
+        await show({
+            head_to_head: [
+                opponent("Some FC", { scored_matches: 2 }),
+                opponent("None FC", { scored_matches: 0, goals_for: 0, goals_against: 0 }),
+            ],
+        })
+        fireEvent.click(screen.getByRole("button", { name: /None FC/ }))
+        expect(screen.getByText("My goals")).toBeTruthy()
+        expect(screen.queryByText("Score overall")).toBeNull()
+
+        fireEvent.click(screen.getByRole("button", { name: /Some FC/ }))
+        expect(screen.getByText("Score overall").nextElementSibling?.textContent).toBe(
+            "7–4 in 2 of 3"
+        )
     })
 
     it("show formats only from two of them", async () => {
