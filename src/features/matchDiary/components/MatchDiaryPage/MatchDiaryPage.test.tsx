@@ -8,7 +8,7 @@
  * has its own test file, and what matters here is what they are opened with.
  */
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { useAuthStore } from "@/store/auth.store"
@@ -203,7 +203,9 @@ describe("results", () => {
             fixtures: [fixture("f", { opponent_name: "Northgate United" })],
         })
         render(<MatchDiaryPage />)
-        expect(screen.getAllByText("vs Northgate United")).toHaveLength(1)
+        // STALE (was the exact text "vs Northgate United"): the fixture's line has
+        // crests now and names each side on its own. Still exactly once.
+        expect(screen.getAllByText(/Northgate United/)).toHaveLength(1)
     })
 
     it("opens a card as a read, with the edit form over it", () => {
@@ -250,11 +252,12 @@ describe("fixtures", () => {
     it("shows three ahead, then all of them behind 'Show all (N)'", () => {
         setup({ played: [entry("a")], fixtures: five })
         render(<MatchDiaryPage />)
-        expect(screen.getByText("vs Fixture 3")).toBeTruthy()
-        expect(screen.queryByText("vs Fixture 4")).toBeNull()
+        // STALE (was "vs Fixture 3"): the crests' line names each side on its own.
+        expect(screen.getByText("Fixture 3")).toBeTruthy()
+        expect(screen.queryByText("Fixture 4")).toBeNull()
 
         fireEvent.click(button("Show all (5)"))
-        expect(screen.getByText("vs Fixture 5")).toBeTruthy()
+        expect(screen.getByText("Fixture 5")).toBeTruthy()
     })
 
     it("does not offer 'Show all' when they all fit", () => {
@@ -267,7 +270,7 @@ describe("fixtures", () => {
         const row = makeFixtureEntry({ id: "1" })
         setup({ scheduled: [row], fixtures: [fixture("1")] })
         render(<MatchDiaryPage />)
-        fireEvent.click(screen.getByText("vs Fixture 1"))
+        fireEvent.click(screen.getByText("Fixture 1"))
         expect(screen.getByText("Reading 1")).toBeTruthy()
 
         fireEvent.click(button("Result from the match page"))
@@ -281,7 +284,7 @@ describe("fixtures", () => {
         const row = makeFixtureEntry({ id: "1" })
         lookup.find.mockImplementation(async () => (lookup.entry = row))
         render(<MatchDiaryPage />)
-        fireEvent.click(screen.getByText("vs Fixture 1"))
+        fireEvent.click(screen.getByText("Fixture 1"))
         expect(await screen.findByText("Reading 1")).toBeTruthy()
         expect(lookup.find).toHaveBeenCalledWith("1")
     })
@@ -296,6 +299,28 @@ describe("fixtures", () => {
         expect(sheetProps).toHaveBeenLastCalledWith(
             expect.objectContaining({ fixture: late, startPlayed: true })
         )
+    })
+
+    it("shows small crests beside both names, and keeps Add result's label", () => {
+        const late = fixture("late", {
+            is_overdue: true,
+            date: "2020-05-09",
+            team_name: "Kozhikode Football Academy",
+            team_display: "Kozhikode Football Academy",
+            opponent_name: "Calicut FC U19",
+        })
+        setup({ fixtures: [late] })
+        render(<MatchDiaryPage />)
+
+        const card = screen.getByText("Calicut FC U19").closest("li") as HTMLElement
+        expect(card.querySelector('svg[data-crest="mine"]')?.textContent).toBe("KFA")
+        expect(card.querySelector('svg[data-crest="opponent"]')?.textContent).toBe("CF")
+        expect(within(card).getByText("Kozhikode Football Academy")).toBeTruthy()
+        expect(
+            within(card).getByRole("button", {
+                name: "Add result, Kozhikode Football Academy vs Calicut FC U19",
+            })
+        ).toBeTruthy()
     })
 })
 

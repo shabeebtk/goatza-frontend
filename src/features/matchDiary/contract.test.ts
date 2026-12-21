@@ -44,6 +44,26 @@ const SCHEMAS: Record<keyof typeof payloads, ZodType> = {
     seasonCardEmpty: seasonCardSchema,
 }
 
+it("says how many matches the goals speak for, wherever it adds them up", () => {
+    // The schemas default it, for an older server: only this would notice it gone.
+    const { insights, report, seasonCard, summary, summaryEmpty, summaryUser } = payloads
+    const rows = [
+        summary,
+        summaryEmpty,
+        summaryUser,
+        report.totals,
+        ...report.by_month,
+        seasonCard.totals,
+        ...insights.by_format,
+        ...insights.by_venue_type,
+        ...insights.head_to_head,
+        insights.season_compare.this,
+        insights.season_compare.last,
+    ].filter((row) => row !== null)
+    expect(rows.length).toBeGreaterThan(8)
+    for (const row of rows) expect(row).toHaveProperty("scored_matches", expect.any(Number))
+})
+
 it.each(Object.keys(SCHEMAS) as (keyof typeof payloads)[])("%s", (name) => {
     const parsed = SCHEMAS[name].safeParse(payloads[name])
     expect(parsed.success ? [] : parsed.error.issues).toEqual([])

@@ -12,6 +12,7 @@ import {
 } from "../../matchDiaryMeta"
 import type { MatchResult, MatchRow, SeasonReport } from "../../types"
 import { formatRate } from "../AdvancedStatsCard/formatRate"
+import { scoreTotal } from "../AdvancedStatsCard/scoreTotal"
 import styles from "./SeasonReportPage.module.css"
 
 const RESULT_LETTERS: Record<MatchResult, string> = { win: "W", draw: "D", loss: "L", na: "" }
@@ -23,6 +24,18 @@ const scoreLine = (row: MatchRow): string =>
 const rowTitle = (row: MatchRow): string =>
     matchTitle({ team_display: row.team, opponent_name: row.opponent_name })
 
+/** The columns a phone has no room for, on one line: "W 3–1 · 90' · 2 G · 0 A · 4★". */
+const phoneLine = (row: MatchRow, hasGoals: boolean): string =>
+    [
+        [RESULT_LETTERS[row.result], row.score_display].filter(Boolean).join(" "),
+        row.minutes_played !== null && `${row.minutes_played}'`,
+        hasGoals && `${row.goals} G`,
+        hasGoals && `${row.assists} A`,
+        row.self_rating !== null && `${row.self_rating}★`,
+    ]
+        .filter(Boolean)
+        .join(" · ")
+
 const highlightsLine = (row: MatchRow): string =>
     row.highlights.map((key) => HIGHLIGHT_SHORT_LABELS[key]).join(", ")
 
@@ -31,6 +44,7 @@ export default function SeasonReportDocument({ report }: { report: SeasonReport 
     // A cricketer's season has no goals in it: the columns would be all zeros.
     const hasGoals =
         totals.goals + totals.assists + totals.goals_for + totals.goals_against > 0
+    const teamGoals = scoreTotal(totals)
 
     const figures: { label: string; value: string }[] = [
         { label: totals.matches === 1 ? "Match" : "Matches", value: String(totals.matches) },
@@ -93,9 +107,11 @@ export default function SeasonReportDocument({ report }: { report: SeasonReport 
                 <p className={styles.record}>
                     <strong>{totals.wins}</strong> won · <strong>{totals.draws}</strong> drawn ·{" "}
                     <strong>{totals.losses}</strong> lost
-                    {totals.goals_for + totals.goals_against > 0 && (
+                    {teamGoals && (
                         <>
-                            {" · "}team goals {totals.goals_for}–{totals.goals_against}
+                            {" · team goals "}
+                            {/* "4–2 in 2 of 17" is one figure: never a lone "17". */}
+                            <span className={styles.keep}>{teamGoals}</span>
                         </>
                     )}
                 </p>
@@ -188,7 +204,7 @@ export default function SeasonReportDocument({ report }: { report: SeasonReport 
                                 <tr key={month.month}>
                                     <th scope="row">{dayjs(`${month.month}-01`).format("MMMM")}</th>
                                     <td>{month.matches}</td>
-                                    <td>
+                                    <td className={styles.keep}>
                                         {month.wins}–{month.draws}–{month.losses}
                                     </td>
                                     {hasGoals && <td>{month.goals}</td>}
@@ -206,24 +222,38 @@ export default function SeasonReportDocument({ report }: { report: SeasonReport 
                     {totals.matches === 1 ? "The match" : `All ${totals.matches} matches`}
                 </h2>
                 <div className={styles.scroller}>
+                    {/* On a phone the wide columns go and the line under the
+                        name says the same. `display: none` both ways, so a
+                        screen reader hears whichever one is on screen, once. */}
                     <table className={`${styles.table} ${styles.matches}`}>
                         <thead>
                             <tr>
                                 <th scope="col">Date</th>
                                 <th scope="col">Match</th>
-                                <th scope="col">Score</th>
-                                <th scope="col">Mins</th>
-                                {hasGoals && <th scope="col">Goals</th>}
-                                {hasGoals && <th scope="col">Assists</th>}
-                                <th scope="col">Rating</th>
+                                <th scope="col" className={styles.wide}>Score</th>
+                                <th scope="col" className={styles.wide}>Mins</th>
+                                {hasGoals && <th scope="col" className={styles.wide}>Goals</th>}
+                                {hasGoals && <th scope="col" className={styles.wide}>Assists</th>}
+                                <th scope="col" className={styles.wide}>Rating</th>
                             </tr>
                         </thead>
                         <tbody>
                             {report.matches.map((row) => (
                                 <tr key={row.match_id}>
-                                    <td className={styles.date}>{formatMatchDate(row.date)}</td>
+                                    <td className={styles.date}>
+                                        <span className={styles.wide}>
+                                            {formatMatchDate(row.date)}
+                                        </span>
+                                        {/* The season is in the header, whatever year it is. */}
+                                        <span className={styles.phone}>
+                                            {dayjs(row.date).format("D MMM")}
+                                        </span>
+                                    </td>
                                     <th scope="row">
                                         {rowTitle(row)}
+                                        <span className={`${styles.rowSub} ${styles.phone}`}>
+                                            {phoneLine(row, hasGoals)}
+                                        </span>
                                         <span className={styles.rowSub}>
                                             {[
                                                 row.competition_name || row.match_type_label,
@@ -233,11 +263,13 @@ export default function SeasonReportDocument({ report }: { report: SeasonReport 
                                                 .join(" · ")}
                                         </span>
                                     </th>
-                                    <td className={styles.date}>{scoreLine(row)}</td>
-                                    <td>{row.minutes_played ?? "—"}</td>
-                                    {hasGoals && <td>{row.goals}</td>}
-                                    {hasGoals && <td>{row.assists}</td>}
-                                    <td>{row.self_rating ?? "—"}</td>
+                                    <td className={`${styles.date} ${styles.wide}`}>
+                                        {scoreLine(row)}
+                                    </td>
+                                    <td className={styles.wide}>{row.minutes_played ?? "—"}</td>
+                                    {hasGoals && <td className={styles.wide}>{row.goals}</td>}
+                                    {hasGoals && <td className={styles.wide}>{row.assists}</td>}
+                                    <td className={styles.wide}>{row.self_rating ?? "—"}</td>
                                 </tr>
                             ))}
                         </tbody>

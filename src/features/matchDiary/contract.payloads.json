@@ -1,15 +1,15 @@
 {
   "entry": {
-    "id": "01a292b1-3cc8-7a91-8d60-e9ee39e9cb7a",
+    "id": "01a296f3-e2fa-7d4e-a671-38a512dff32c",
     "client_ref": null,
     "sport": {
-      "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+      "id": "01a296f3-dd5b-7232-ae61-e78991ce2976",
       "name": "Football",
       "icon_name": "mdi:soccer",
       "icon_url": ""
     },
     "status": "played",
-    "date": "2026-12-20",
+    "date": "2026-12-21",
     "kickoff_time": null,
     "timezone": "Asia/Kolkata",
     "opponent_name": "Riverside FC",
@@ -42,7 +42,7 @@
     "goals": [],
     "stats": [
       {
-        "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+        "stat_field_id": "01a296f3-dd98-727b-93c6-10a4cd59d790",
         "name": "Goals",
         "name_singular": "Goal",
         "short_label": "G",
@@ -52,7 +52,7 @@
         "value": "2.00"
       },
       {
-        "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+        "stat_field_id": "01a296f3-dd9b-70a4-882c-9564d797864a",
         "name": "Assists",
         "name_singular": "Assist",
         "short_label": "A",
@@ -62,21 +62,21 @@
         "value": "0.00"
       }
     ],
-    "created_at": "2026-12-20T09:03:38.698320Z",
-    "updated_at": "2026-12-20T09:03:38.698342Z",
+    "created_at": "2026-12-21T04:54:55.483016Z",
+    "updated_at": "2026-12-21T04:54:55.483023Z",
     "head_to_head_preview": []
   },
   "fixture": {
-    "id": "01a292b1-3cba-76e7-ba5f-5a99a57ff690",
+    "id": "01a296f3-e2f3-7493-8cb1-cabff70e932f",
     "client_ref": null,
     "sport": {
-      "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+      "id": "01a296f3-dd5b-7232-ae61-e78991ce2976",
       "name": "Football",
       "icon_name": "mdi:soccer",
       "icon_url": ""
     },
     "status": "scheduled",
-    "date": "2026-12-20",
+    "date": "2026-12-21",
     "kickoff_time": null,
     "timezone": "Asia/Kolkata",
     "opponent_name": "Northgate United",
@@ -108,8 +108,8 @@
     "video_url": "",
     "goals": [],
     "stats": [],
-    "created_at": "2026-12-20T09:03:38.684541Z",
-    "updated_at": "2026-12-20T09:03:38.684565Z",
+    "created_at": "2026-12-21T04:54:55.476418Z",
+    "updated_at": "2026-12-21T04:54:55.476424Z",
     "head_to_head_preview": []
   },
   "list": {
@@ -118,16 +118,16 @@
     "offset": 0,
     "results": [
       {
-        "id": "01a292b1-3cc8-7a91-8d60-e9ee39e9cb7a",
+        "id": "01a296f3-e2fa-7d4e-a671-38a512dff32c",
         "client_ref": null,
         "sport": {
-          "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+          "id": "01a296f3-dd5b-7232-ae61-e78991ce2976",
           "name": "Football",
           "icon_name": "mdi:soccer",
           "icon_url": ""
         },
         "status": "played",
-        "date": "2026-12-20",
+        "date": "2026-12-21",
         "kickoff_time": null,
         "timezone": "Asia/Kolkata",
         "opponent_name": "Riverside FC",
@@ -160,7 +160,7 @@
         "goals": [],
         "stats": [
           {
-            "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+            "stat_field_id": "01a296f3-dd98-727b-93c6-10a4cd59d790",
             "name": "Goals",
             "name_singular": "Goal",
             "short_label": "G",
@@ -170,7 +170,7 @@
             "value": "2.00"
           },
           {
-            "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+            "stat_field_id": "01a296f3-dd9b-70a4-882c-9564d797864a",
             "name": "Assists",
             "name_singular": "Assist",
             "short_label": "A",
@@ -180,20 +180,20 @@
             "value": "0.00"
           }
         ],
-        "created_at": "2026-12-20T09:03:38.698320Z",
-        "updated_at": "2026-12-20T09:03:38.698342Z"
+        "created_at": "2026-12-21T04:54:55.483016Z",
+        "updated_at": "2026-12-21T04:54:55.483023Z"
       },
       {
-        "id": "01a292b1-3d78-7104-9bfb-b6d2ebb77997",
+        "id": "01a296f3-e32c-72a4-9cf1-40d89bddea17",
         "client_ref": null,
         "sport": {
-          "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+          "id": "01a296f3-dd5b-7232-ae61-e78991ce2976",
           "name": "Football",
           "icon_name": "mdi:soccer",
           "icon_url": ""
         },
         "status": "played",
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "kickoff_time": null,
         "timezone": "Asia/Kolkata",
         "opponent_name": "Northgate United",
@@ -226,7 +226,7 @@
         "goals": [],
         "stats": [
           {
-            "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+            "stat_field_id": "01a296f3-dd98-727b-93c6-10a4cd59d790",
             "name": "Goals",
             "name_singular": "Goal",
             "short_label": "G",
@@ -236,7 +236,7 @@
             "value": "1.00"
           },
           {
-            "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+            "stat_field_id": "01a296f3-dd9b-70a4-882c-9564d797864a",
             "name": "Assists",
             "name_singular": "Assist",
             "short_label": "A",
@@ -246,20 +246,20 @@
             "value": "1.00"
           }
         ],
-        "created_at": "2026-12-20T09:03:38.873705Z",
-        "updated_at": "2026-12-20T09:03:38.873733Z"
+        "created_at": "2026-12-21T04:54:55.532693Z",
+        "updated_at": "2026-12-21T04:54:55.532703Z"
       },
       {
-        "id": "01a292b1-3dfa-7b62-a7bd-17d8289a49f1",
+        "id": "01a296f3-e352-70be-a47a-5bb80f07e10b",
         "client_ref": null,
         "sport": {
-          "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+          "id": "01a296f3-dd5b-7232-ae61-e78991ce2976",
           "name": "Football",
           "icon_name": "mdi:soccer",
           "icon_url": ""
         },
         "status": "played",
-        "date": "2026-11-28",
+        "date": "2026-11-29",
         "kickoff_time": null,
         "timezone": "Asia/Kolkata",
         "opponent_name": "Kannur Warriors",
@@ -292,7 +292,7 @@
         "goals": [],
         "stats": [
           {
-            "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+            "stat_field_id": "01a296f3-dd98-727b-93c6-10a4cd59d790",
             "name": "Goals",
             "name_singular": "Goal",
             "short_label": "G",
@@ -302,7 +302,7 @@
             "value": "0.00"
           },
           {
-            "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+            "stat_field_id": "01a296f3-dd9b-70a4-882c-9564d797864a",
             "name": "Assists",
             "name_singular": "Assist",
             "short_label": "A",
@@ -312,20 +312,20 @@
             "value": "0.00"
           }
         ],
-        "created_at": "2026-12-20T09:03:39.003822Z",
-        "updated_at": "2026-12-20T09:03:39.003847Z"
+        "created_at": "2026-12-21T04:54:55.570598Z",
+        "updated_at": "2026-12-21T04:54:55.570609Z"
       },
       {
-        "id": "01a292b1-3e4c-714f-befc-4d621d9efd67",
+        "id": "01a296f3-e374-7cc3-8b3e-4f69a37ab601",
         "client_ref": null,
         "sport": {
-          "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+          "id": "01a296f3-dd5b-7232-ae61-e78991ce2976",
           "name": "Football",
           "icon_name": "mdi:soccer",
           "icon_url": ""
         },
         "status": "played",
-        "date": "2026-11-17",
+        "date": "2026-11-18",
         "kickoff_time": null,
         "timezone": "Asia/Kolkata",
         "opponent_name": "Calicut City",
@@ -361,7 +361,7 @@
         "goals": [],
         "stats": [
           {
-            "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+            "stat_field_id": "01a296f3-dd98-727b-93c6-10a4cd59d790",
             "name": "Goals",
             "name_singular": "Goal",
             "short_label": "G",
@@ -371,7 +371,7 @@
             "value": "3.00"
           },
           {
-            "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+            "stat_field_id": "01a296f3-dd9b-70a4-882c-9564d797864a",
             "name": "Assists",
             "name_singular": "Assist",
             "short_label": "A",
@@ -381,20 +381,20 @@
             "value": "1.00"
           }
         ],
-        "created_at": "2026-12-20T09:03:39.085216Z",
-        "updated_at": "2026-12-20T09:03:39.085236Z"
+        "created_at": "2026-12-21T04:54:55.604667Z",
+        "updated_at": "2026-12-21T04:54:55.604674Z"
       },
       {
-        "id": "01a292b1-3eba-7923-84a5-c76486a18206",
+        "id": "01a296f3-e3a9-7f8a-8eea-4cf3ca7c4017",
         "client_ref": null,
         "sport": {
-          "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+          "id": "01a296f3-dd5b-7232-ae61-e78991ce2976",
           "name": "Football",
           "icon_name": "mdi:soccer",
           "icon_url": ""
         },
         "status": "played",
-        "date": "2026-11-06",
+        "date": "2026-11-07",
         "kickoff_time": null,
         "timezone": "Asia/Kolkata",
         "opponent_name": "Riverside FC",
@@ -429,7 +429,7 @@
         "goals": [],
         "stats": [
           {
-            "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+            "stat_field_id": "01a296f3-dd98-727b-93c6-10a4cd59d790",
             "name": "Goals",
             "name_singular": "Goal",
             "short_label": "G",
@@ -439,7 +439,7 @@
             "value": "0.00"
           },
           {
-            "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+            "stat_field_id": "01a296f3-dd9b-70a4-882c-9564d797864a",
             "name": "Assists",
             "name_singular": "Assist",
             "short_label": "A",
@@ -449,8 +449,8 @@
             "value": "0.00"
           }
         ],
-        "created_at": "2026-12-20T09:03:39.195660Z",
-        "updated_at": "2026-12-20T09:03:39.195685Z"
+        "created_at": "2026-12-21T04:54:55.657513Z",
+        "updated_at": "2026-12-21T04:54:55.657520Z"
       }
     ]
   },
@@ -458,8 +458,8 @@
     "count": 1,
     "results": [
       {
-        "id": "01a292b1-3cba-76e7-ba5f-5a99a57ff690",
-        "date": "2026-12-20",
+        "id": "01a296f3-e2f3-7493-8cb1-cabff70e932f",
+        "date": "2026-12-21",
         "kickoff_time": null,
         "timezone": "Asia/Kolkata",
         "opponent_name": "Northgate United",
@@ -473,7 +473,7 @@
         "venue": "",
         "notes": "",
         "sport": {
-          "id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+          "id": "01a296f3-dd5b-7232-ae61-e78991ce2976",
           "name": "Football",
           "icon_name": "mdi:soccer",
           "icon_url": ""
@@ -497,6 +497,7 @@
     "player_of_match_count": 6,
     "goals_for": 60,
     "goals_against": 30,
+    "scored_matches": 30,
     "current_season": 2026,
     "form": [
       3,
@@ -512,7 +513,7 @@
     ],
     "stats": [
       {
-        "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+        "stat_field_id": "01a296f3-dd98-727b-93c6-10a4cd59d790",
         "name": "Goals",
         "name_singular": "Goal",
         "short_label": "G",
@@ -523,7 +524,7 @@
         "zero_count": 12
       },
       {
-        "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+        "stat_field_id": "01a296f3-dd9b-70a4-882c-9564d797864a",
         "name": "Assists",
         "name_singular": "Assist",
         "short_label": "A",
@@ -548,6 +549,7 @@
     "player_of_match_count": 0,
     "goals_for": 0,
     "goals_against": 0,
+    "scored_matches": 0,
     "current_season": 2026,
     "form": [],
     "stats": []
@@ -565,6 +567,7 @@
     "player_of_match_count": 6,
     "goals_for": 60,
     "goals_against": 30,
+    "scored_matches": 30,
     "current_season": 2026,
     "form": [
       3,
@@ -580,7 +583,7 @@
     ],
     "stats": [
       {
-        "stat_field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+        "stat_field_id": "01a296f3-dd98-727b-93c6-10a4cd59d790",
         "name": "Goals",
         "name_singular": "Goal",
         "short_label": "G",
@@ -591,7 +594,7 @@
         "zero_count": 12
       },
       {
-        "stat_field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+        "stat_field_id": "01a296f3-dd9b-70a4-882c-9564d797864a",
         "name": "Assists",
         "name_singular": "Assist",
         "short_label": "A",
@@ -603,7 +606,7 @@
       }
     ],
     "username": "proplayer",
-    "current_streak_weeks": 2,
+    "current_streak_weeks": 1,
     "longest_streak_weeks": 2,
     "is_owner": true
   },
@@ -611,17 +614,17 @@
     "showcase_summary": true,
     "showcase_prompt_dismissed_at": null,
     "should_prompt_showcase": false,
-    "current_streak_weeks": 2,
+    "current_streak_weeks": 1,
     "longest_streak_weeks": 2,
-    "last_logged_at": "2026-12-20T09:03:41.242311Z",
-    "updated_at": "2026-12-20T09:03:48.664104Z"
+    "last_logged_at": "2026-12-21T04:54:56.504360Z",
+    "updated_at": "2026-12-21T04:58:42.271253Z"
   },
   "statFields": {
     "count": 12,
     "score_required": true,
     "results": [
       {
-        "id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+        "id": "01a296f3-dd98-727b-93c6-10a4cd59d790",
         "name": "Goals",
         "name_singular": "Goal",
         "short_label": "G",
@@ -632,7 +635,7 @@
         "position_ids": []
       },
       {
-        "id": "01a292b1-2b61-71d4-83ad-7961515707be",
+        "id": "01a296f3-dd9b-70a4-882c-9564d797864a",
         "name": "Assists",
         "name_singular": "Assist",
         "short_label": "A",
@@ -643,7 +646,7 @@
         "position_ids": []
       },
       {
-        "id": "01a292b1-2b66-7441-a63c-89e48cb03911",
+        "id": "01a296f3-dd9d-796c-af4a-cd26852ea4a2",
         "name": "Shots on target",
         "name_singular": "Shot on target",
         "short_label": "SOT",
@@ -657,14 +660,14 @@
   },
   "insights": {
     "locked": false,
-    "sport_id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+    "sport_id": "01a296f3-dd5b-7232-ae61-e78991ce2976",
     "season": 2026,
     "matches": 30,
     "minutes_total": 2700,
     "matches_with_minutes": 30,
     "per_stat": [
       {
-        "field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+        "field_id": "01a296f3-dd98-727b-93c6-10a4cd59d790",
         "name": "Goals",
         "name_singular": "Goal",
         "short_label": "G",
@@ -675,13 +678,13 @@
         "per_90": 1.2,
         "best": {
           "value": 3,
-          "match_id": "01a292b1-3e4c-714f-befc-4d621d9efd67",
-          "date": "2026-11-17",
+          "match_id": "01a296f3-e374-7cc3-8b3e-4f69a37ab601",
+          "date": "2026-11-18",
           "opponent_name": "Calicut City"
         }
       },
       {
-        "field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+        "field_id": "01a296f3-dd9b-70a4-882c-9564d797864a",
         "name": "Assists",
         "name_singular": "Assist",
         "short_label": "A",
@@ -692,13 +695,13 @@
         "per_90": 0.5,
         "best": {
           "value": 1,
-          "match_id": "01a292b1-3d78-7104-9bfb-b6d2ebb77997",
-          "date": "2026-12-09",
+          "match_id": "01a296f3-e32c-72a4-9cf1-40d89bddea17",
+          "date": "2026-12-10",
           "opponent_name": "Northgate United"
         }
       },
       {
-        "field_id": "01a292b1-2b66-7441-a63c-89e48cb03911",
+        "field_id": "01a296f3-dd9d-796c-af4a-cd26852ea4a2",
         "name": "Shots on target",
         "name_singular": "Shot on target",
         "short_label": "SOT",
@@ -710,7 +713,7 @@
         "best": null
       },
       {
-        "field_id": "01a292b1-2b6a-7d73-82fc-6493f3d9002c",
+        "field_id": "01a296f3-dd9e-7516-8ec7-cd34de6c7b4e",
         "name": "Shots",
         "name_singular": "Shot",
         "short_label": "SH",
@@ -722,7 +725,7 @@
         "best": null
       },
       {
-        "field_id": "01a292b1-2b6e-729d-af58-79733f2ca547",
+        "field_id": "01a296f3-dda0-7545-9340-cf8f5c651ed7",
         "name": "Key passes",
         "name_singular": "Key pass",
         "short_label": "KP",
@@ -734,7 +737,7 @@
         "best": null
       },
       {
-        "field_id": "01a292b1-2b72-701c-8e35-1e92ce46841e",
+        "field_id": "01a296f3-dda2-7a91-90a3-9b6b503567a9",
         "name": "Tackles",
         "name_singular": "Tackle",
         "short_label": "TKL",
@@ -746,7 +749,7 @@
         "best": null
       },
       {
-        "field_id": "01a292b1-2b77-7901-9c5e-b488d81ec680",
+        "field_id": "01a296f3-dda3-7589-8580-e99faa308478",
         "name": "Interceptions",
         "name_singular": "Interception",
         "short_label": "INT",
@@ -758,7 +761,7 @@
         "best": null
       },
       {
-        "field_id": "01a292b1-2b7b-759c-85aa-828559a586b9",
+        "field_id": "01a296f3-dda5-7cb2-bdc6-77c02c06f32c",
         "name": "Saves",
         "name_singular": "Save",
         "short_label": "SV",
@@ -770,7 +773,7 @@
         "best": null
       },
       {
-        "field_id": "01a292b1-2b89-733b-aef6-b95cb1985e65",
+        "field_id": "01a296f3-dda9-7c88-a761-a005c87c4121",
         "name": "Goals conceded",
         "name_singular": "Goal conceded",
         "short_label": "GC",
@@ -782,7 +785,7 @@
         "best": null
       },
       {
-        "field_id": "01a292b1-2b90-74f4-bc1e-a922afa244bd",
+        "field_id": "01a296f3-ddac-7f33-ad6b-716f58fa7e67",
         "name": "Yellow cards",
         "name_singular": "Yellow card",
         "short_label": "YC",
@@ -794,7 +797,7 @@
         "best": null
       },
       {
-        "field_id": "01a292b1-2b93-7bcd-aa4d-4b19338ddb3b",
+        "field_id": "01a296f3-ddae-72d2-9bd5-e92c8c85f5c6",
         "name": "Red cards",
         "name_singular": "Red card",
         "short_label": "RC",
@@ -806,7 +809,7 @@
         "best": null
       },
       {
-        "field_id": "01a292b1-2b97-7dac-a219-3c9094fbd96d",
+        "field_id": "01a296f3-ddb0-7d24-8a77-858c84b0f2d1",
         "name": "Distance covered",
         "name_singular": "Distance covered",
         "short_label": "DIST",
@@ -822,53 +825,53 @@
       "average": 4,
       "trend": [
         {
-          "match_id": "01a292b1-4042-7642-9f67-c67d0279dd15",
-          "date": "2026-09-12",
+          "match_id": "01a296f3-e44e-7421-ad12-4128095ae14a",
+          "date": "2026-09-13",
           "rating": 3
         },
         {
-          "match_id": "01a292b1-3ff4-7868-b77e-993364c9f083",
-          "date": "2026-09-23",
+          "match_id": "01a296f3-e431-7968-9e31-981baf4e08f8",
+          "date": "2026-09-24",
           "rating": 5
         },
         {
-          "match_id": "01a292b1-3fae-706a-8a4c-2a3e1ba63610",
-          "date": "2026-10-04",
+          "match_id": "01a296f3-e410-7068-8161-b7d3a6c2b85a",
+          "date": "2026-10-05",
           "rating": 4
         },
         {
-          "match_id": "01a292b1-3f62-7508-a17c-06e292d615a8",
-          "date": "2026-10-15",
+          "match_id": "01a296f3-e3ee-797c-a67f-ef8fd2fdbb2a",
+          "date": "2026-10-16",
           "rating": 3
         },
         {
-          "match_id": "01a292b1-3f17-7395-b997-b70b3d66127d",
-          "date": "2026-10-26",
+          "match_id": "01a296f3-e3ce-721d-a21e-f1ebf04ef10b",
+          "date": "2026-10-27",
           "rating": 5
         },
         {
-          "match_id": "01a292b1-3eba-7923-84a5-c76486a18206",
-          "date": "2026-11-06",
+          "match_id": "01a296f3-e3a9-7f8a-8eea-4cf3ca7c4017",
+          "date": "2026-11-07",
           "rating": 4
         },
         {
-          "match_id": "01a292b1-3e4c-714f-befc-4d621d9efd67",
-          "date": "2026-11-17",
+          "match_id": "01a296f3-e374-7cc3-8b3e-4f69a37ab601",
+          "date": "2026-11-18",
           "rating": 3
         },
         {
-          "match_id": "01a292b1-3dfa-7b62-a7bd-17d8289a49f1",
-          "date": "2026-11-28",
+          "match_id": "01a296f3-e352-70be-a47a-5bb80f07e10b",
+          "date": "2026-11-29",
           "rating": 5
         },
         {
-          "match_id": "01a292b1-3d78-7104-9bfb-b6d2ebb77997",
-          "date": "2026-12-09",
+          "match_id": "01a296f3-e32c-72a4-9cf1-40d89bddea17",
+          "date": "2026-12-10",
           "rating": 4
         },
         {
-          "match_id": "01a292b1-3cc8-7a91-8d60-e9ee39e9cb7a",
-          "date": "2026-12-20",
+          "match_id": "01a296f3-e2fa-7d4e-a671-38a512dff32c",
+          "date": "2026-12-21",
           "rating": 3
         }
       ]
@@ -884,19 +887,19 @@
       },
       {
         "month": "2026-03",
-        "matches": 3,
-        "wins": 2,
+        "matches": 2,
+        "wins": 1,
         "draws": 1,
         "losses": 0,
-        "minutes": 270
+        "minutes": 180
       },
       {
         "month": "2026-04",
-        "matches": 2,
-        "wins": 1,
+        "matches": 3,
+        "wins": 2,
         "draws": 0,
         "losses": 1,
-        "minutes": 180
+        "minutes": 270
       },
       {
         "month": "2026-05",
@@ -982,7 +985,8 @@
         "draws": 6,
         "losses": 6,
         "goals_for": 60,
-        "goals_against": 30
+        "goals_against": 30,
+        "scored_matches": 30
       }
     ],
     "by_venue_type": [
@@ -994,7 +998,8 @@
         "draws": 3,
         "losses": 3,
         "goals_for": 30,
-        "goals_against": 15
+        "goals_against": 15,
+        "scored_matches": 15
       },
       {
         "venue_type": "away",
@@ -1004,7 +1009,8 @@
         "draws": 3,
         "losses": 3,
         "goals_for": 30,
-        "goals_against": 15
+        "goals_against": 15,
+        "scored_matches": 15
       }
     ],
     "head_to_head": [
@@ -1016,9 +1022,10 @@
         "losses": 1,
         "goals_for": 18,
         "goals_against": 7,
+        "scored_matches": 8,
         "my_goals": 11,
         "my_assists": 0,
-        "last_played": "2026-12-20"
+        "last_played": "2026-12-21"
       },
       {
         "opponent_name": "Northgate United",
@@ -1028,9 +1035,10 @@
         "losses": 1,
         "goals_for": 16,
         "goals_against": 9,
+        "scored_matches": 8,
         "my_goals": 9,
         "my_assists": 8,
-        "last_played": "2026-12-09"
+        "last_played": "2026-12-10"
       },
       {
         "opponent_name": "Kannur Warriors",
@@ -1040,9 +1048,10 @@
         "losses": 2,
         "goals_for": 12,
         "goals_against": 8,
+        "scored_matches": 7,
         "my_goals": 7,
         "my_assists": 0,
-        "last_played": "2026-11-28"
+        "last_played": "2026-11-29"
       },
       {
         "opponent_name": "Calicut City",
@@ -1052,9 +1061,10 @@
         "losses": 2,
         "goals_for": 14,
         "goals_against": 6,
+        "scored_matches": 7,
         "my_goals": 9,
         "my_assists": 7,
-        "last_played": "2026-11-17"
+        "last_played": "2026-11-18"
       }
     ],
     "season_compare": {
@@ -1068,6 +1078,7 @@
         "losses": 6,
         "goals_for": 60,
         "goals_against": 30,
+        "scored_matches": 30,
         "minutes": 2700,
         "goals": 36,
         "assists": 15,
@@ -1083,7 +1094,7 @@
   },
   "insightsLocked": {
     "locked": true,
-    "sport_id": "01a292b1-2ae5-7434-ad0f-c65d8a0fdde8",
+    "sport_id": "01a296f3-dd5b-7232-ae61-e78991ce2976",
     "season": "all",
     "matches": 0
   },
@@ -1108,11 +1119,12 @@
       "assists": 15,
       "goals_for": 60,
       "goals_against": 30,
+      "scored_matches": 30,
       "average_rating": 4
     },
     "stats": [
       {
-        "field_id": "01a292b1-2b5a-72f0-8a2f-5f1f12a2fa5c",
+        "field_id": "01a296f3-dd98-727b-93c6-10a4cd59d790",
         "name": "Goals",
         "name_singular": "Goal",
         "unit": "",
@@ -1121,7 +1133,7 @@
         "per_90": 1.2
       },
       {
-        "field_id": "01a292b1-2b61-71d4-83ad-7961515707be",
+        "field_id": "01a296f3-dd9b-70a4-882c-9564d797864a",
         "name": "Assists",
         "name_singular": "Assist",
         "unit": "",
@@ -1139,8 +1151,8 @@
     },
     "best_matches": [
       {
-        "match_id": "01a292b1-449f-707c-8072-17c7386ed5bc",
-        "date": "2026-04-11",
+        "match_id": "01a296f3-e610-72cd-a3a4-15b9bd0aa252",
+        "date": "2026-04-12",
         "team": "Kochi United",
         "opponent_name": "Calicut City",
         "competition_name": "Kerala District Premier League",
@@ -1158,8 +1170,8 @@
         ]
       },
       {
-        "match_id": "01a292b1-41ab-7d46-94eb-bd2fd96edfae",
-        "date": "2026-07-30",
+        "match_id": "01a296f3-e4e4-721b-b9be-5936f237f543",
+        "date": "2026-07-31",
         "team": "Kochi United",
         "opponent_name": "Northgate United",
         "competition_name": "Kerala District Premier League",
@@ -1177,8 +1189,8 @@
         ]
       },
       {
-        "match_id": "01a292b1-3e4c-714f-befc-4d621d9efd67",
-        "date": "2026-11-17",
+        "match_id": "01a296f3-e374-7cc3-8b3e-4f69a37ab601",
+        "date": "2026-11-18",
         "team": "Kochi United",
         "opponent_name": "Calicut City",
         "competition_name": "Kerala District Premier League",
@@ -1196,8 +1208,8 @@
         ]
       },
       {
-        "match_id": "01a292b1-3f17-7395-b997-b70b3d66127d",
-        "date": "2026-10-26",
+        "match_id": "01a296f3-e3ce-721d-a21e-f1ebf04ef10b",
+        "date": "2026-10-27",
         "team": "Kochi United",
         "opponent_name": "Northgate United",
         "competition_name": "Kerala District Premier League",
@@ -1212,8 +1224,8 @@
         "highlights": []
       },
       {
-        "match_id": "01a292b1-3ff4-7868-b77e-993364c9f083",
-        "date": "2026-09-23",
+        "match_id": "01a296f3-e431-7968-9e31-981baf4e08f8",
+        "date": "2026-09-24",
         "team": "Kochi United",
         "opponent_name": "Riverside FC",
         "competition_name": "Kerala District Premier League",
@@ -1243,33 +1255,36 @@
         "assists": 2,
         "goals_for": 5,
         "goals_against": 2,
+        "scored_matches": 3,
         "average_rating": 4
       },
       {
         "month": "2026-03",
-        "matches": 3,
-        "wins": 2,
-        "draws": 1,
-        "losses": 0,
-        "minutes": 270,
-        "goals": 3,
-        "assists": 1,
-        "goals_for": 6,
-        "goals_against": 4,
-        "average_rating": 4
-      },
-      {
-        "month": "2026-04",
         "matches": 2,
         "wins": 1,
-        "draws": 0,
-        "losses": 1,
+        "draws": 1,
+        "losses": 0,
         "minutes": 180,
         "goals": 3,
         "assists": 1,
-        "goals_for": 4,
-        "goals_against": 1,
+        "goals_for": 5,
+        "goals_against": 3,
+        "scored_matches": 2,
         "average_rating": 4.5
+      },
+      {
+        "month": "2026-04",
+        "matches": 3,
+        "wins": 2,
+        "draws": 0,
+        "losses": 1,
+        "minutes": 270,
+        "goals": 3,
+        "assists": 1,
+        "goals_for": 5,
+        "goals_against": 2,
+        "scored_matches": 3,
+        "average_rating": 4
       },
       {
         "month": "2026-05",
@@ -1282,6 +1297,7 @@
         "assists": 2,
         "goals_for": 6,
         "goals_against": 4,
+        "scored_matches": 3,
         "average_rating": 4
       },
       {
@@ -1295,6 +1311,7 @@
         "assists": 1,
         "goals_for": 6,
         "goals_against": 3,
+        "scored_matches": 3,
         "average_rating": 4
       },
       {
@@ -1308,6 +1325,7 @@
         "assists": 2,
         "goals_for": 8,
         "goals_against": 2,
+        "scored_matches": 3,
         "average_rating": 4
       },
       {
@@ -1321,6 +1339,7 @@
         "assists": 1,
         "goals_for": 2,
         "goals_against": 3,
+        "scored_matches": 2,
         "average_rating": 4
       },
       {
@@ -1334,6 +1353,7 @@
         "assists": 1,
         "goals_for": 8,
         "goals_against": 2,
+        "scored_matches": 3,
         "average_rating": 4
       },
       {
@@ -1347,6 +1367,7 @@
         "assists": 2,
         "goals_for": 5,
         "goals_against": 4,
+        "scored_matches": 3,
         "average_rating": 4
       },
       {
@@ -1360,6 +1381,7 @@
         "assists": 1,
         "goals_for": 5,
         "goals_against": 2,
+        "scored_matches": 3,
         "average_rating": 4
       },
       {
@@ -1373,13 +1395,14 @@
         "assists": 1,
         "goals_for": 5,
         "goals_against": 3,
+        "scored_matches": 2,
         "average_rating": 3.5
       }
     ],
     "matches": [
       {
-        "match_id": "01a292b1-46a7-720f-8e22-fece7c5f1d48",
-        "date": "2026-02-04",
+        "match_id": "01a296f3-e6ef-73b8-a3ef-589a78749d53",
+        "date": "2026-02-05",
         "team": "Kochi United",
         "opponent_name": "Northgate United",
         "competition_name": "Kerala District Premier League",
@@ -1396,8 +1419,8 @@
         ]
       },
       {
-        "match_id": "01a292b1-4658-7889-9b72-8e8bbfab025b",
-        "date": "2026-02-15",
+        "match_id": "01a296f3-e6cf-79d7-bbaf-fc340a65bffd",
+        "date": "2026-02-16",
         "team": "Kochi United",
         "opponent_name": "Riverside FC",
         "competition_name": "Kerala District Premier League",
@@ -1415,8 +1438,8 @@
         ]
       },
       {
-        "match_id": "01a292b1-45f7-7c14-9fc7-c897d2e6897c",
-        "date": "2026-02-26",
+        "match_id": "01a296f3-e6a6-7c87-a3c9-152c510b10e9",
+        "date": "2026-02-27",
         "team": "Kochi United",
         "opponent_name": "Calicut City",
         "competition_name": "Kerala District Premier League",
@@ -1431,8 +1454,8 @@
         "highlights": []
       },
       {
-        "match_id": "01a292b1-45a9-7710-bf4f-29fb665bdd24",
-        "date": "2026-03-09",
+        "match_id": "01a296f3-e67e-7691-9a95-4a8c504ce10b",
+        "date": "2026-03-10",
         "team": "Kochi United",
         "opponent_name": "Kannur Warriors",
         "competition_name": "Kerala District Premier League",
@@ -1447,8 +1470,8 @@
         "highlights": []
       },
       {
-        "match_id": "01a292b1-4554-7c88-b48b-922075cf48b9",
-        "date": "2026-03-20",
+        "match_id": "01a296f3-e659-7be9-95e0-22a05361eb7b",
+        "date": "2026-03-21",
         "team": "Kochi United",
         "opponent_name": "Northgate United",
         "competition_name": "Kerala District Premier League",
@@ -1468,8 +1491,8 @@
     ]
   },
   "matchCard": {
-    "match_id": "01a292b1-3cc8-7a91-8d60-e9ee39e9cb7a",
-    "date": "2026-12-20",
+    "match_id": "01a296f3-e2fa-7d4e-a671-38a512dff32c",
+    "date": "2026-12-21",
     "team": "Kochi United",
     "opponent_name": "Riverside FC",
     "competition_name": "Kerala District Premier League",
@@ -1530,6 +1553,7 @@
       "assists": 15,
       "goals_for": 60,
       "goals_against": 30,
+      "scored_matches": 30,
       "average_rating": 4
     },
     "highlights": {
@@ -1540,8 +1564,8 @@
       "penalty_wins": 6
     },
     "best_match": {
-      "match_id": "01a292b1-449f-707c-8072-17c7386ed5bc",
-      "date": "2026-04-11",
+      "match_id": "01a296f3-e610-72cd-a3a4-15b9bd0aa252",
+      "date": "2026-04-12",
       "team": "Kochi United",
       "opponent_name": "Calicut City",
       "competition_name": "Kerala District Premier League",
@@ -1592,6 +1616,7 @@
       "assists": 0,
       "goals_for": 0,
       "goals_against": 0,
+      "scored_matches": 0,
       "average_rating": null
     },
     "highlights": {

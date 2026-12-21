@@ -64,7 +64,7 @@
 
 .figures {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
     gap: var(--space-4) var(--space-3);
     margin: 0;
 }
@@ -73,14 +73,17 @@
 .figures dt { font-size: var(--text-xs); color: var(--color-text-secondary); }
 
 .figures dd {
+    min-width: 0;
     margin: 0;
     font-family: var(--font-display);
-    font-size: 44px;
+    /* "1,215" has to fit a third of a phone. */
+    font-size: clamp(30px, 9vw, 44px);
     line-height: 1;
     font-variant-numeric: tabular-nums;
 }
 
 .record { margin: 0; font-size: var(--text-base); }
+.keep { white-space: nowrap; }
 
 .heading {
     margin: var(--space-2) 0 0;
@@ -157,6 +160,16 @@
     font-size: var(--text-xs);
     font-weight: 400;
     color: var(--color-text-secondary);
+}
+
+/* The phone's version of the match table. `screen` only: paper keeps every column. */
+.table .phone { display: none; }
+
+@media screen and (max-width: 599.98px) {
+    .matches { min-width: 0; }
+    .matches th:nth-child(2) { width: 100%; overflow-wrap: anywhere; }
+    .table .wide { display: none; }
+    .table .phone { display: block; }
 }
 
 .foot { margin: 0; font-size: var(--text-xs); color: var(--color-text-secondary); text-align: center; }

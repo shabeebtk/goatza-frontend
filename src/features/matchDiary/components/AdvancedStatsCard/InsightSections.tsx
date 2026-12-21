@@ -18,15 +18,16 @@ import type {
     MatchSeasonSide,
 } from "../../types"
 import { formatRate } from "./formatRate"
+import { scoreTotal } from "./scoreTotal"
 import styles from "./AdvancedStatsCard.module.css"
 
 /** Opponents shown before "Show all", and how many make a search box worth it. */
 const OPPONENTS_SHOWN = 5
 const SEARCH_FROM = 8
 
-/** "2W 1D 0L · 7–3": the results, then goals for and against. */
+/** "2W 1D 0L · 7–3": the results, then goals for and against when there are any scores. */
 const record = (row: Omit<MatchInsightSplit, "label">): string =>
-    `${row.wins}W ${row.draws}D ${row.losses}L · ${row.goals_for}–${row.goals_against}`
+    [`${row.wins}W ${row.draws}D ${row.losses}L`, scoreTotal(row)].filter(Boolean).join(" · ")
 
 function Splits({ title, rows }: { title: string; rows: MatchInsightSplit[] }) {
     return (
@@ -64,6 +65,7 @@ export function ByFormat({ data }: { data: MatchInsightsUnlocked }) {
 function OpponentRow({ row }: { row: MatchInsightOpponent }) {
     const [open, setOpen] = useState(false)
     const id = useId()
+    const score = scoreTotal(row)
     return (
         <li className={styles.opponent}>
             <button
@@ -90,12 +92,12 @@ function OpponentRow({ row }: { row: MatchInsightOpponent }) {
                         <dt>Matches</dt>
                         <dd>{row.matches}</dd>
                     </div>
-                    <div>
-                        <dt>Score overall</dt>
-                        <dd>
-                            {row.goals_for}–{row.goals_against}
-                        </dd>
-                    </div>
+                    {score && (
+                        <div>
+                            <dt>Score overall</dt>
+                            <dd>{score}</dd>
+                        </div>
+                    )}
                     <div>
                         <dt>My goals</dt>
                         <dd>{row.my_goals}</dd>

@@ -39,7 +39,6 @@ import {
 import Portal from "@/shared/components/ui/Portal/Portal"
 import Select from "@/shared/components/ui/Select/Select"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
-import { blurActiveInput } from "@/shared/hooks/keepFocus"
 import { useFocusedFieldVisible } from "@/shared/hooks/useFocusedFieldVisible"
 import { useAuthStore } from "@/store/auth.store"
 
@@ -67,7 +66,6 @@ import {
     DEFAULT_MATCH_FORMAT,
     DEFAULT_MATCH_TYPE,
     GOALS_OVER_SCORE_MESSAGE,
-    MAX_OPPONENT_NAME_LENGTH,
     emptyMatchEntryForm,
     isScoreSet,
     makeMatchEntryFormSchema,
@@ -85,7 +83,7 @@ import {
 import DateField from "./DateField"
 import { NO_SPORT_HINTS, type DiaryHints } from "./diaryHints"
 import DraftKeeper from "./DraftKeeper"
-import { Field, FieldError, SuggestionChips } from "./fields"
+import { Field, FieldError } from "./fields"
 import {
     PLAYED_ONLY_BLANK,
     goalsFieldOf,
@@ -93,10 +91,9 @@ import {
     splitStats,
     teamChoices,
 } from "./formLogic"
+import MatchUpField, { MATCH_UP_FIELD } from "./MatchUpField"
 import MoreDetails from "./MoreDetails"
-import ScoreField from "./ScoreField"
 import StatRows from "./StatRows"
-import TeamField from "./TeamField"
 import { useMatchPhotos } from "./useMatchPhotos"
 import styles from "./MatchEntrySheet.module.css"
 
@@ -112,6 +109,7 @@ const QUICK_FIELDS = [
     "date",
     "kickoff_time",
     "sport",
+    "career_entry",
     "team_name",
     "opponent_name",
     "team_score",
@@ -132,9 +130,18 @@ const DETAIL_FIELDS = [
     "goals",
 ] as const satisfies readonly (keyof MatchEntryFormValues)[]
 
-/** Where an error is shown, when it isn't under its own name. */
+/**
+ * Where an error is shown, when it isn't under its own name. The names and the
+ * score are all in the match-up card, and the names are typed inside a picker
+ * that is closed by then: so a failed save goes to the card, never to an input
+ * that isn't on screen.
+ */
 const SHOWN_UNDER: Partial<Record<keyof MatchEntryFormValues, string>> = {
-    opponent_score: "team_score",
+    career_entry: MATCH_UP_FIELD,
+    team_name: MATCH_UP_FIELD,
+    opponent_name: MATCH_UP_FIELD,
+    team_score: MATCH_UP_FIELD,
+    opponent_score: MATCH_UP_FIELD,
     opponent_penalties: "team_penalties",
 }
 
@@ -230,7 +237,7 @@ export default function MatchEntryForm({
     }
 
     /** Worked out once: these are what the form is measured against. */
-    const [{ clean, initial, draft, target }] = useState(() => {
+    const [{ clean, opening, initial, draft, target }] = useState(() => {
         const primarySportId =
             mySports.find((userSport) => userSport.is_primary)?.sport.id ??
             mySports[0]?.sport.id ??
@@ -251,11 +258,25 @@ export default function MatchEntryForm({
 
         const draftTarget = queued?.id ?? existingId ?? NEW_MATCH
         const kept = readDraft(userId, draftTarget, saved)
-        const values = kept?.values ?? saved
+        const status = startPlayed ? "played" : saved.status
+        // Defaults, not edits, so they are not in `clean`: closing without touching
+        // anything asks nothing. A fixture scheduled without a position gets the
+        // player's main one, as a new log does. A played match with none, and a
+        // match waiting on this phone, are what the player said.
+        const defaults: MatchEntryFormValues = {
+            ...saved,
+            status,
+            position:
+                saved.position ||
+                (openedAsFixture && !queued ? positionIdFor(saved.sport) : ""),
+        }
         return {
             clean: saved,
-            // A default, not an edit: closing without touching anything asks nothing.
-            initial: startPlayed ? { ...values, status: "played" as const } : values,
+            /** What the sheet shows before anybody has typed. */
+            opening: defaults,
+            initial: kept
+                ? { ...kept.values, status: startPlayed ? "played" : kept.values.status }
+                : defaults,
             draft: kept,
             target: draftTarget,
         }
@@ -310,7 +331,6 @@ export default function MatchEntryForm({
         sportId,
         date,
         result,
-        opponentName,
         careerEntryId,
         teamName,
         teamScore,
@@ -323,7 +343,6 @@ export default function MatchEntryForm({
             "sport",
             "date",
             "result",
-            "opponent_name",
             "career_entry",
             "team_name",
             "team_score",
@@ -433,9 +452,9 @@ export default function MatchEntryForm({
     const hasUnsavedChanges = () => {
         if (photos.touched) return true
         const values = getValues()
-        return (
-            !sameFormValues(values, clean) &&
-            !(startPlayed && sameFormValues(values, { ...clean, status: "played" }))
+        // The last one is "Add result" switched back to Upcoming.
+        return ![clean, opening, { ...opening, status: clean.status }].some((untouched) =>
+            sameFormValues(values, untouched)
         )
     }
 
@@ -515,7 +534,7 @@ export default function MatchEntryForm({
 
     const startAgain = () => {
         clearDraft(userId, target)
-        form.reset(startPlayed ? { ...clean, status: "played" } : clean)
+        form.reset(opening)
         photos.reset(openingPhotos)
         // A different match from here on, so it needs an id of its own.
         if (clientRef && queued?.kind !== "create") setClientRef(newClientRef())
@@ -745,7 +764,7 @@ export default function MatchEntryForm({
                             userId={userId}
                             target={target}
                             clientRef={clientRef}
-                            clean={clean}
+                            clean={opening}
                             photos={photos.uploaded}
                             photosTouched={photos.touched}
                             doneRef={doneRef}
@@ -884,42 +903,14 @@ export default function MatchEntryForm({
                                     </Field>
                                 )}
 
-                                <TeamField choices={teams} disabled={saving} />
-
-                                <Field
-                                    label="Opponent"
-                                    name="opponent_name"
-                                    htmlFor="match-opponent"
-                                    optional
-                                    error={errors.opponent_name?.message}
-                                >
-                                    <input
-                                        id="match-opponent"
-                                        className={styles.input}
-                                        placeholder="Who did you play?"
-                                        maxLength={MAX_OPPONENT_NAME_LENGTH}
-                                        autoComplete="off"
-                                        disabled={saving}
-                                        {...register("opponent_name")}
-                                    />
-                                    <SuggestionChips
-                                        names={hints.opponents}
-                                        typed={opponentName}
-                                        disabled={saving}
-                                        onPick={(name) => {
-                                            setValue("opponent_name", name, {
-                                                shouldValidate: true,
-                                                shouldDirty: true,
-                                            })
-                                            // Picked: the keyboard's job is done.
-                                            blurActiveInput()
-                                        }}
-                                    />
-                                </Field>
-
-                                {!isFixture && scored && (
-                                    <ScoreField teamName={teamLabel} disabled={saving} />
-                                )}
+                                <MatchUpField
+                                    teams={teams}
+                                    teamLabel={teamLabel}
+                                    opponents={hints.opponents}
+                                    isFixture={isFixture}
+                                    scored={scored}
+                                    disabled={saving}
+                                />
 
                                 {!isFixture && !scored && (
                                     <Field

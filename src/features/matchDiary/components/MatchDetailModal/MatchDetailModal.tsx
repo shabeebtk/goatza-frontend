@@ -55,7 +55,6 @@ import {
     MATCH_FORMAT_LABELS,
     MATCH_TYPE_LABELS,
     VENUE_TYPE_LABELS,
-    matchTitle,
     resultTone,
     scoreResultLabel,
     statDetail,
@@ -64,6 +63,7 @@ import { getMatchDiaryErrorMessage } from "../../services/matches.api"
 import { useMatchShareStore } from "../../store/matchShare.store"
 import { SELF_RATING_MAX, type MatchEntry } from "../../types"
 import { HeadToHead, HighlightChips } from "../MatchPieces/MatchPieces"
+import TeamCrest from "../TeamCrest/TeamCrest"
 import styles from "./MatchDetailModal.module.css"
 import {
     BackdropTransition,
@@ -71,6 +71,9 @@ import {
     SheetTransition,
     useOverlayExiting,
 } from "@/shared/components/ui/Overlay"
+
+/** The result as one letter, under "VS" when there is no score to show it. */
+const RESULT_LETTER = { win: "W", draw: "D", loss: "L" } as const
 
 export type MatchDetailModalProps = {
     entry: MatchEntry
@@ -259,23 +262,56 @@ export default function MatchDetailModal({
                                 </button>
                             </div>
 
-                            {hasScore ? (
-                                <h2 className={styles.scoreline} id={titleId}>
-                                    <span className={styles.side}>
-                                        {entry.team_display || "My team"}
+                            {/* The match-up, read-only: crests over the names, the score
+                                (or VS) between them. ONE heading holds just the names and
+                                the score, so it reads "Kochi United 3 – 1 Riverside FC"
+                                (or "… vs …"); the crests, the VS, the result letter and the
+                                venue tag sit beside it in the same grid. The result is the
+                                chip above, the venue is in the when-line below. */}
+                            <div className={styles.matchUp}>
+                                <TeamCrest
+                                    name={entry.team_display}
+                                    side="mine"
+                                    className={styles.muCrestMine}
+                                />
+                                <TeamCrest
+                                    name={entry.opponent_name}
+                                    side="opponent"
+                                    className={styles.muCrestOpp}
+                                />
+                                <h2 className={styles.muTitle} id={titleId}>
+                                    <span className={styles.muNameMine}>
+                                        {entry.team_display.trim() || "My team"}
                                     </span>{" "}
-                                    <span className={styles.bigScore}>
-                                        {entry.team_score} – {entry.opponent_score}
-                                    </span>{" "}
-                                    <span className={styles.side}>
-                                        {entry.opponent_name || "Opponent"}
+                                    {hasScore ? (
+                                        <span className={styles.bigScore}>
+                                            {entry.team_score} – {entry.opponent_score}
+                                        </span>
+                                    ) : (
+                                        <span className="sr-only">vs</span>
+                                    )}{" "}
+                                    <span className={styles.muNameOpp}>
+                                        {entry.opponent_name.trim() || "Opponent"}
                                     </span>
                                 </h2>
-                            ) : (
-                                <h2 className={styles.opponent} id={titleId}>
-                                    {matchTitle(entry)}
-                                </h2>
-                            )}
+                                {!hasScore && (
+                                    <span className={styles.muMid} aria-hidden="true">
+                                        <span className={styles.muVs}>VS</span>
+                                        {/* An old match, or a sport with no score: the
+                                            result is all there is, as a letter. */}
+                                        {!isFixture && entry.result !== "na" && (
+                                            <span className={styles.muBadge} data-tone={tone}>
+                                                {RESULT_LETTER[entry.result]}
+                                            </span>
+                                        )}
+                                    </span>
+                                )}
+                                {entry.venue_type && (
+                                    <span className={styles.muVenue} aria-hidden="true">
+                                        {VENUE_TYPE_LABELS[entry.venue_type]}
+                                    </span>
+                                )}
+                            </div>
 
                             {entry.decided_on_penalties && (
                                 <p className={styles.pensLine}>
@@ -361,9 +397,9 @@ export default function MatchDetailModal({
 
                             {entry.goals.length > 0 && (
                                 <section>
-                                    <h3 className={styles.sectionTitle}>
-                                        {entry.goals.length === 1 ? "My goal" : "My goals"}
-                                    </h3>
+                                    {/* Not "My goals": these are the ones described, which can
+                                        be fewer than were scored. */}
+                                    <h3 className={styles.sectionTitle}>How I scored</h3>
                                     <ul className={styles.goals}>
                                         {entry.goals.map((goal, index) => (
                                             <li key={index}>

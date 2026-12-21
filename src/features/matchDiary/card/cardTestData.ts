@@ -40,6 +40,7 @@ const TOTALS = {
     assists: 1,
     goals_for: 3,
     goals_against: 3,
+    scored_matches: 1,
     average_rating: 4,
 }
 
