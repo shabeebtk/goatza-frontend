@@ -78,8 +78,8 @@
 
 .posterThumbs { margin-top: 12px; }
 
-/* No media: the scrim still has to carry the identity, so it gets the poster's
-   own brand treatment instead of sitting on a blank box. */
+/* No media: the scrim still has to carry the identity, so it sits on the
+   pitch artwork (DefaultArt, poster) rather than on a blank box. */
 .posterEmpty {
   position: relative;
   min-height: 260px;
@@ -87,9 +87,7 @@
   align-items: flex-end;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background:
-    radial-gradient(120% 90% at 70% 12%, rgba(0, 201, 110, 0.28), transparent 55%),
-    linear-gradient(200deg, #12291a 0%, #0a1a10 45%, #060d08 100%);
+  background: #06100a;
 }
 
 /* ── Hero scrim ─────────────────────────────────────────────── */

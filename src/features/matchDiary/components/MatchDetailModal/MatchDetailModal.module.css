@@ -543,6 +543,25 @@
   background: var(--color-surface-raised);
 }
 
+/* A photo that failed to load: a quiet tile in the photo's own box, so the
+   strip keeps its shape and the other photos do not move. Not a button: there
+   is nothing to view. The owner removes it from Edit. */
+.photoUnavailable {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 240px;
+  height: 180px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.photos li:only-child .photoUnavailable { width: 100%; }
+
 .videoBtn {
   display: inline-flex;
   align-items: center;

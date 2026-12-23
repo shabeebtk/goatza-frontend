@@ -33,6 +33,8 @@
 }
 
 .thumb {
+  /* Positioned: with no picture the pitch artwork (DefaultArt, tile) fills it. */
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -56,6 +58,15 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* The program's icon on the artwork: white, in both themes, because the
+   artwork stands where a photo would and is dark in both. */
+.thumbArt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-poster-text);
 }
 
 .text {

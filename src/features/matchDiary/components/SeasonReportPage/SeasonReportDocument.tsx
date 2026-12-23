@@ -1,6 +1,10 @@
+"use client"
+
 /** The report itself: what is on screen is what is on paper. */
 
 import dayjs from "dayjs"
+
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 
 import { formatMatchDate } from "../../matchDates"
 import {
@@ -38,6 +42,17 @@ const phoneLine = (row: MatchRow, hasGoals: boolean): string =>
 
 const highlightsLine = (row: MatchRow): string =>
     row.highlights.map((key) => HIGHLIGHT_SHORT_LABELS[key]).join(", ")
+
+/**
+ * The player photo in the report head, or nothing: a photo that fails to load
+ * is left out as a missing one is, never a broken-image box on paper.
+ */
+function ReportPhoto({ src }: { src?: string | null }) {
+    const { failed, imgProps } = useImageFailed(src)
+    if (!src || failed) return null
+    // eslint-disable-next-line @next/next/no-img-element -- printed: next/image lazy-loads
+    return <img className={styles.photo} src={src} alt="" {...imgProps} />
+}
 
 export default function SeasonReportDocument({ report }: { report: SeasonReport }) {
     const { player, totals, highlights } = report
@@ -79,10 +94,7 @@ export default function SeasonReportDocument({ report }: { report: SeasonReport 
         <article className={styles.report} data-print-root="" aria-labelledby="report-title">
             <section className={styles.section}>
                 <header className={styles.head}>
-                    {player.photo_url && (
-                        // eslint-disable-next-line @next/next/no-img-element -- printed: next/image lazy-loads
-                        <img className={styles.photo} src={player.photo_url} alt="" />
-                    )}
+                    <ReportPhoto src={player.photo_url} />
                     <div className={styles.who}>
                         <h1 id="report-title" className={styles.name}>
                             {player.name}

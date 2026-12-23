@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 /**
- * One challenge on /challenges. What this pins: the icon on its disc, the
- * name linking to the challenge, "1–31 Jan · 12 days left", players with
- * separators; joined → the bar and "6 / 12 sessions" (the singular unit at a
- * target of 1), no Join; completed → a check and "Completed", no bar; not
- * joined → an inline Join that is never inside the link and joins as the
- * person; upcoming → "Starts in 5 days" with Join; over → "Ended", no Join.
+ * One challenge on /challenges. What this pins: the reward badge as a medal
+ * (not earned and ringless while open, the progress ring while joined, gold
+ * once completed) or, with no badge, the challenge's icon on a fallback
+ * circle; the name linking to the challenge with the time chip beside it
+ * ("12 days left" running, red on the last two days, "Starts in 5 days",
+ * "Ended"); the dates; players with separators; joined → the bar and
+ * "6 / 12 sessions" (the singular unit at a target of 1), no Join; completed →
+ * a "Completed" chip with a check, no bar; not joined → an inline Join that is
+ * never inside the link and joins as the person; over → no Join.
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -57,6 +60,7 @@ const renderCard = (challenge: ChallengeView) =>
     )
 
 const card = () => screen.getByRole("article")
+const chip = () => card().querySelector<HTMLElement>("[data-tone]")!
 
 beforeEach(() => {
     mocks.get.mockReset()
@@ -117,7 +121,7 @@ describe("ChallengeCard", () => {
         renderCard(completedView())
 
         expect(within(card()).getByText("Completed")).toBeTruthy()
-        expect(card().querySelector("[data-icon='mdi:check-circle']")).toBeTruthy()
+        expect(card().querySelector("[class*='doneChip'] [data-icon='mdi:check']")).toBeTruthy()
         expect(screen.queryByRole("progressbar")).toBeNull()
         expect(screen.queryByRole("button")).toBeNull()
     })
@@ -134,5 +138,96 @@ describe("ChallengeCard", () => {
         renderCard(pastView({ joined: false, joined_at: null, value: null }))
         expect(card().textContent).toContain("Ended")
         expect(screen.queryByRole("button")).toBeNull()
+    })
+})
+
+describe("ChallengeCard medal", () => {
+    it("open: the reward badge, not earned, with no ring", () => {
+        renderCard(challengeView())
+
+        const medal = screen.getByRole("img", { name: "January Kickoff, not earned yet, 0%" })
+        expect(medal.getAttribute("data-tier")).toBe("none")
+        expect(medal.querySelector("[data-icon='mdi:run-fast']")).toBeTruthy()
+        expect(medal.querySelector("[data-testid='badge-arc']")).toBeNull()
+    })
+
+    it("joined: the progress round the ring", () => {
+        renderCard(joinedView())
+
+        const medal = screen.getByRole("img", { name: "January Kickoff, not earned yet, 50%" })
+        expect(medal.getAttribute("data-tier")).toBe("none")
+        expect(medal.querySelector("[data-testid='badge-arc']")).toBeTruthy()
+    })
+
+    it("completed: earned at its tier, and gold when the payload names none", () => {
+        renderCard(completedView())
+        expect(screen.getByRole("img", { name: /January Kickoff, Gold/ }).getAttribute("data-tier")).toBe("gold")
+        cleanup()
+
+        renderCard(completedView({ badge: { key: "challenge_x", name: "January Kickoff", icon: "mdi:run-fast", tier: "" } }))
+        expect(screen.getByRole("img", { name: /January Kickoff, Gold/ }).getAttribute("data-tier")).toBe("gold")
+    })
+
+    it("no badge: the challenge's own icon on the fallback circle, hidden from screen readers", () => {
+        renderCard(challengeView({ badge: null, icon: "mdi:soccer" }))
+
+        expect(screen.queryByRole("img")).toBeNull()
+        const fallback = card().querySelector<HTMLElement>("[data-medal='fallback']")!
+        expect(fallback.getAttribute("aria-hidden")).toBe("true")
+        expect(fallback.style.width).toBe("64px")
+        expect(fallback.querySelector("[data-icon='mdi:soccer']")).toBeTruthy()
+    })
+
+    it("no badge and no icon: the challenges' default icon", () => {
+        renderCard(challengeView({ badge: null, icon: "" }))
+        const icon = card().querySelector("[data-medal='fallback'] [data-icon]")
+        expect(icon?.getAttribute("data-icon")).toBeTruthy()
+    })
+})
+
+describe("ChallengeCard time chip", () => {
+    it("sits beside the name, after it in reading order", () => {
+        renderCard(challengeView())
+
+        const head = screen.getByRole("heading", { name: "January Kickoff" }).parentElement!
+        expect(head.contains(chip())).toBe(true)
+        expect(head.textContent).toBe("January Kickoff12 days left")
+        // The dates line no longer repeats the time.
+        expect(card().querySelector("[class*='meta']")?.textContent).toMatch(/^1–31 Jan( 2027)?$/)
+    })
+
+    it.each([
+        ["12 days left", { days_left: 12 }, "running"],
+        ["3 days left", { days_left: 3 }, "running"],
+        ["2 days left", { days_left: 2 }, "urgent"],
+        ["1 day left", { days_left: 1 }, "urgent"],
+        ["Last day", { days_left: 0 }, "urgent"],
+    ] as const)("%s reads %s", (words, over, tone) => {
+        renderCard(challengeView(over))
+        expect(chip().textContent).toBe(words)
+        expect(chip().getAttribute("data-tone")).toBe(tone)
+        expect(chip().getAttribute("data-surface")).toBe("theme")
+    })
+
+    it("upcoming and ended", () => {
+        renderCard(upcomingView({ starts_in_days: 1 }))
+        expect(chip().textContent).toBe("Starts tomorrow")
+        expect(chip().getAttribute("data-tone")).toBe("upcoming")
+        cleanup()
+
+        renderCard(pastView())
+        expect(chip().textContent).toBe("Ended")
+        expect(chip().getAttribute("data-tone")).toBe("ended")
+    })
+
+    it("the card says where the player stands, for the joined-and-running edge", () => {
+        renderCard(joinedView())
+        expect(card().getAttribute("data-status")).toBe("joined")
+        expect(card().getAttribute("data-phase")).toBe("active")
+        cleanup()
+
+        renderCard(pastView())
+        expect(card().getAttribute("data-status")).toBe("joined")
+        expect(card().getAttribute("data-phase")).toBe("past")
     })
 })

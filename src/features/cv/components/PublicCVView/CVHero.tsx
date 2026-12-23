@@ -8,7 +8,7 @@
  *
  * Only fields the CV already carried are drawn. The cover is the profile's
  * own, from the same payload (for a minor the server empties it, and the hero
- * falls back to the plain band). There is no "years playing" on a CV payload,
+ * falls back to the pitch artwork). There is no "years playing" on a CV payload,
  * so there is no chip for it.
  */
 
@@ -17,6 +17,8 @@ import { Icon } from "@iconify/react"
 
 import type { PublicPosition } from "@/features/profile/services/publicProfile.api"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import DefaultArt from "@/shared/components/ui/DefaultArt/DefaultArt"
+import CVImage from "./CVImage"
 import { getRoleLabel } from "@/shared/constants/roles"
 import {
   experienceLevelLabel,
@@ -76,17 +78,16 @@ export default function CVHero({
   return (
     <header className={styles.hero}>
       <div className={styles.cover}>
-        {profile.cover_photo && (
-          // Plain <img>: the cover is on the media domain and already sized
-          // for a banner; next/image would add a hop for nothing.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={profile.cover_photo}
-            alt=""
-            className={styles.coverImg}
-            decoding="async"
-          />
-        )}
+        {/* A cover that fails to load gets the pitch artwork, as a missing one
+            does. The art is screen only: print and the Minimal design keep the
+            plain band (see .coverArt in the stylesheet). */}
+        <CVImage
+          src={profile.cover_photo}
+          className={styles.coverImg}
+          fallback={
+            <DefaultArt variant="cover" seed={profile.id} className={styles.coverArt} />
+          }
+        />
       </div>
 
       <div className={styles.heroBody}>

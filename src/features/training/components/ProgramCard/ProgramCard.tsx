@@ -15,6 +15,8 @@ import Link from "next/link"
 import { Icon } from "@iconify/react"
 
 import ProBadge from "@/features/plans/components/ProBadge/ProBadge"
+import DefaultArt from "@/shared/components/ui/DefaultArt/DefaultArt"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 
 import type { Catalog, ProgramItem } from "../../types"
 import { equipmentLabel, levelLabel } from "../../utils/catalogLabels"
@@ -67,15 +69,21 @@ export default function ProgramCard({
         icon: catalog?.equipment.find((row) => row.key === key)?.icon || "",
     }))
     const withIcons = equipment.filter((row) => row.icon).slice(0, MAX_EQUIPMENT_ICONS)
+    // A thumb that fails to load gets the artwork, exactly as a missing one.
+    const thumb = useImageFailed(program.thumb_url)
 
     return (
         <Link href={`/training/programs/${program.id}`} className={styles.card} data-variant={variant}>
             <span className={styles.thumb} aria-hidden="true">
-                {program.thumb_url ? (
+                {program.thumb_url && !thumb.failed ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={program.thumb_url} alt="" loading="lazy" decoding="async" width={64} height={64} />
+                    <img src={program.thumb_url} alt="" loading="lazy" decoding="async" width={64} height={64} {...thumb.imgProps} />
                 ) : (
-                    <Icon icon="mdi:calendar-check-outline" width={26} height={26} />
+                    // The pitch artwork with the program's icon on it, in white.
+                    // A span: the thumb is inside a link.
+                    <DefaultArt variant="tile" seed={program.id} as="span" className={styles.thumbArt}>
+                        <Icon icon="mdi:calendar-check-outline" width={26} height={26} />
+                    </DefaultArt>
                 )}
             </span>
             <span className={styles.text}>

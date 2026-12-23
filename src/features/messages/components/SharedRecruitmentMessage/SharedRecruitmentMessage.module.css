@@ -83,18 +83,13 @@
   filter: grayscale(0.5);
 }
 
+/* Laid out on the DefaultArt root, which fills .cover. White at 60% in both
+   themes: the artwork is dark in both, as a photo would be. */
 .coverPlaceholder {
-  width: 100%;
-  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-brand);
-  background: linear-gradient(
-    135deg,
-    var(--color-brand-subtle),
-    var(--color-surface-raised)
-  );
+  color: rgba(var(--color-poster-ink-rgb), 0.6);
 }
 
 .statusTag {

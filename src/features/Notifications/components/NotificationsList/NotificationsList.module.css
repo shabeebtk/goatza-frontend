@@ -210,6 +210,49 @@
   border-color: var(--color-brand-subtle);
 }
 
+/* ── Type tile (rows from Goatza: no actor to show) ──────────────
+   The md avatar's size, filled with the type's colour (--tile-color) at a
+   low strength and its icon in the full colour. Mixed with the SURFACE, not
+   with transparent: an unread row is brand-tinted itself, and a see-through
+   brand tile would melt into it. */
+.typeTile {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--tile-color) 14%, var(--color-surface));
+  border: 2px solid color-mix(in srgb, var(--tile-color) 22%, var(--color-surface));
+  color: var(--tile-color);
+  line-height: 0;
+}
+
+/* A grouped badge row's count ("×5"), where the corner icon sits elsewhere. */
+.countPill {
+  position: absolute;
+  bottom: -2px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--color-surface);
+  background: var(--tile-color);
+  color: var(--color-on-brand);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 14px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.itemUnread .countPill {
+  border-color: var(--color-brand-subtle);
+}
+
 /* ── Stacked avatars (grouped recruitment applies) ───────────── */
 
 .stackedAvatars {

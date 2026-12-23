@@ -184,7 +184,7 @@ export default function RecruitmentsList({
             <div className={styles.wrapper}>
                 <div className={styles.list}>
                     {Array.from({ length: 3 }).map((_, i) => (
-                        <RecruitmentCardSkeleton key={i} />
+                        <RecruitmentCardSkeleton key={i} layout="row" />
                     ))}
                 </div>
             </div>
@@ -249,6 +249,7 @@ export default function RecruitmentsList({
                         recruitment={item}
                         showOrg={showOrg}
                         index={i}
+                        layout="row"
                     />
                 ))}
             </div>

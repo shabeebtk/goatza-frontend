@@ -23,7 +23,9 @@ vi.mock("@/features/posts/components/PostCard/PostCard", async () => {
 })
 vi.mock("@/features/posts/components/PostViewer/PostViewer", () => ({ default: () => null }))
 vi.mock("@/features/recruitments/components/RecruitmentCard/RecruitmentCard", () => ({
-  default: ({ recruitment }: { recruitment: { title: string } }) => <span>{recruitment.title}</span>,
+  default: ({ recruitment, layout }: { recruitment: { title: string }; layout?: string }) => (
+    <span data-layout={layout ?? "poster"}>{recruitment.title}</span>
+  ),
 }))
 vi.mock("@/shared/components/entity/OrgCard/OrgCard", () => ({
   default: ({ org }: { org: { name: string } }) => <span>{org.name}</span>,
@@ -105,6 +107,12 @@ describe("PromotedTrialsRail", () => {
     expect(screen.getByRole("region", { name: "Promoted trials" })).toBeTruthy()
     expect(screen.getAllByLabelText("Promoted")).toHaveLength(2)
     expect(screen.queryByText("Trial c")).toBeNull()
+  })
+
+  it("keeps the poster: a rail scrolls sideways, the compact row is for lists", () => {
+    render(<PromotedTrialsRail items={[trial("a"), trial("b")]} />)
+    expect(screen.getByText("Trial a").getAttribute("data-layout")).toBe("poster")
+    expect(screen.getByText("Trial b").getAttribute("data-layout")).toBe("poster")
   })
 
   it("draws nothing when the server sent none", () => {

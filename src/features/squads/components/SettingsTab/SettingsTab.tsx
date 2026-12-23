@@ -271,6 +271,7 @@ function PhotoField({ orgId, squad }: { orgId: string; squad: SquadDetail }) {
         photoUrl={squad.photo_url}
         sport={squad.sport}
         showAddHint
+        seed={squad.id}
         className={styles.photoPreview}
       />
       <div className={styles.photoActions}>

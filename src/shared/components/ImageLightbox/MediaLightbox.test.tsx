@@ -235,3 +235,22 @@ describe("MediaLightbox", () => {
         })
     })
 })
+
+// A photo that fails to load in the viewer (a deleted file, an expired link)
+// says so in the frame, on the black, instead of the browser's broken image.
+// The viewer stays usable: the counter, paging and close are untouched.
+describe("MediaLightbox photo that fails to load", () => {
+    it("shows Photo unavailable in its place and still pages", () => {
+        render(<MediaLightbox media={[PHOTO, PHOTO_2]} onClose={() => {}} />)
+
+        fireEvent.error(document.querySelector("img")!)
+
+        expect(screen.getByText("Photo unavailable")).toBeTruthy()
+        expect(document.querySelector("[data-icon='mdi:image-off-outline']")).toBeTruthy()
+        expect(document.querySelector(`img[src='${PHOTO.file_url}']`)).toBeNull()
+        expect(screen.getByText("1/2")).toBeTruthy()
+
+        fireEvent.click(screen.getByRole("button", { name: "Next" }))
+        expect((document.querySelector("img") as HTMLImageElement).src).toBe(PHOTO_2.file_url)
+    })
+})

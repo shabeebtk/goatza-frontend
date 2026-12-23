@@ -104,12 +104,14 @@ describe("Trial alert rows", () => {
   })
 
   it("trial_digest: from Goatza like publication_failed, with the list icon and the server's url", () => {
-    const { container } = render(<NotificationsList />)
+    render(<NotificationsList />)
 
     const row = screen.getByText(digest.text).closest("a") as HTMLElement
     expect(row.getAttribute("href")).toBe("/recruitments/recommended")
-    expect(row.querySelector('[data-src="/brand/goatza-logo.svg"]')).toBeTruthy()
-    expect(container.querySelector('[data-icon="mdi:format-list-bulleted-square"]')).toBeTruthy()
+    // From Goatza: the type tile with the list icon, not the G logo.
+    const tile = row.querySelector("[data-testid='notif-type-tile']")
+    expect(tile?.querySelector('[data-icon="mdi:format-list-bulleted-square"]')).toBeTruthy()
+    expect(row.querySelector('[data-src="/brand/goatza-logo.svg"]')).toBeNull()
   })
 })
 

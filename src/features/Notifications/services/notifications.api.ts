@@ -256,6 +256,12 @@ export type NotificationData = {
   name?: string
   tier?: string
   icon?: string
+  /**
+   * badge_earned: how many badges the row stands for. The server groups the
+   * badges one save moved into ONE row (its text "You earned 5 badges · …");
+   * `name` / `tier` / `icon` are then the newest one's.
+   */
+  badge_count?: number
   /** trial_digest: how many trials, which ones, and the newest one's names. */
   count?: number
   recruitment_ids?: string[]

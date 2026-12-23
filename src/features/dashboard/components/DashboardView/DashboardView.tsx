@@ -215,10 +215,13 @@ export default function DashboardView({
                   />
                 </Card>
                 <Card className={styles.chartCard}>
+                  {/* Neutral ink, not a second hue: violet here read as one
+                      more pipeline stage (Shortlisted is #7c3aed). Brand
+                      green stays the one accent, on Applications. */}
                   <TrendChart
                     title="Follower growth"
                     icon="mdi:account-multiple-plus-outline"
-                    accent="#7c3aed"
+                    accent="var(--color-text-secondary)"
                     points={data.trends.followers_per_day}
                   />
                 </Card>
@@ -297,16 +300,28 @@ function StatCard({
 }) {
   return (
     <Card className={styles.statCard}>
-      <span className={styles.statIcon}>
-        <Icon icon={icon} width={20} height={20} />
+      {/* Icon over label on a wide screen; one line, icon first, on a phone
+          (see the stylesheet). */}
+      <span className={styles.statHead}>
+        <span className={styles.statIcon} aria-hidden="true">
+          <Icon icon={icon} className={styles.statGlyph} />
+        </span>
+        <span className={styles.statLabel}>{label}</span>
       </span>
-      <span className={styles.statLabel}>{label}</span>
       <span className={styles.statValue}>{value}</span>
       {delta !== undefined && (
         <span
           className={`${styles.statDelta} ${delta > 0 ? styles.deltaUp : styles.deltaFlat}`}
         >
-          {delta > 0 ? `+${fmt(delta)} this period` : "No change this period"}
+          {delta > 0 ? (
+            `+${fmt(delta)} this period`
+          ) : (
+            <>
+              No change
+              {/* Dropped on a phone, where the line has to fit half a screen. */}
+              <span className={styles.deltaTail}> this period</span>
+            </>
+          )}
         </span>
       )}
     </Card>

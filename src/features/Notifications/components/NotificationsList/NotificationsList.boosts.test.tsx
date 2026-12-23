@@ -117,11 +117,13 @@ describe("Boost rows", () => {
   })
 
   it("boost_ended: from Goatza for a person's own boost, a chart, its results", () => {
-    const { container } = render(<NotificationsList />)
+    render(<NotificationsList />)
     const row = screen.getByText(ended.text).closest("a") as HTMLElement
     expect(row.getAttribute("href")).toBe("/settings/boosts/b2")
-    expect(row.querySelector('[data-src="/brand/goatza-logo.svg"]')).toBeTruthy()
-    expect(container.querySelector('[data-icon="mdi:chart-bar"]')).toBeTruthy()
+    // From Goatza: the type tile with the chart icon, not the G logo.
+    const tile = row.querySelector("[data-testid='notif-type-tile']")
+    expect(tile?.querySelector('[data-icon="mdi:chart-bar"]')).toBeTruthy()
+    expect(row.querySelector('[data-src="/brand/goatza-logo.svg"]')).toBeNull()
   })
 
   it("boost_stopped: from the club for a club's boost, a pause icon, its results", () => {

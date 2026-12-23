@@ -116,6 +116,18 @@ describe("a match", () => {
         ).toBeTruthy()
     })
 
+    it("a photo that fails to load is simply not shown", () => {
+        const none = draw().container.innerHTML
+        cleanup()
+
+        const { container } = draw({ photo_url: "https://media.test/gone.jpg" })
+        fireEvent.error(container.querySelector("img")!)
+
+        expect(container.querySelector("img")).toBeNull()
+        // No placeholder, no broken-image box: the card a match with no photo is.
+        expect(container.innerHTML).toBe(none)
+    })
+
     it("reads as one sentence, and opens the match", () => {
         const onOpen = vi.fn()
         const entry = makeEntry({

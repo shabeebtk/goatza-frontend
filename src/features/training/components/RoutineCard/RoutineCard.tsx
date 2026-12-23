@@ -4,6 +4,8 @@ import Link from "next/link"
 import { Icon } from "@iconify/react"
 
 import ProBadge from "@/features/plans/components/ProBadge/ProBadge"
+import DefaultArt from "@/shared/components/ui/DefaultArt/DefaultArt"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 
 import type { RoutineItem } from "../../types"
 import styles from "./RoutineCard.module.css"
@@ -23,14 +25,20 @@ export default function RoutineCard({
     routine: RoutineItem
     variant?: "list" | "rail"
 }) {
+    // A thumb that fails to load gets the artwork, exactly as a missing one.
+    const thumb = useImageFailed(routine.thumb_url)
     return (
         <Link href={`/training/routines/${routine.id}`} className={styles.card} data-variant={variant}>
             <span className={styles.thumb} aria-hidden="true">
-                {routine.thumb_url ? (
+                {routine.thumb_url && !thumb.failed ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={routine.thumb_url} alt="" loading="lazy" decoding="async" width={64} height={64} />
+                    <img src={routine.thumb_url} alt="" loading="lazy" decoding="async" width={64} height={64} {...thumb.imgProps} />
                 ) : (
-                    <Icon icon={routine.is_official ? "mdi:clipboard-text-outline" : "mdi:format-list-checks"} width={26} height={26} />
+                    // The pitch artwork with the routine's icon on it, in white.
+                    // A span: the thumb is inside a link.
+                    <DefaultArt variant="tile" seed={routine.id} as="span" className={styles.thumbArt}>
+                        <Icon icon={routine.is_official ? "mdi:clipboard-text-outline" : "mdi:format-list-checks"} width={26} height={26} />
+                    </DefaultArt>
                 )}
             </span>
             <span className={styles.text}>

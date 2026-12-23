@@ -381,7 +381,7 @@ export default function RecruitmentDiscovery() {
         {isLoading && (
           <div className={styles.list}>
             {Array.from({ length: SKELETON_COUNT }).map((_, i) => (
-              <RecruitmentCardSkeleton key={i} />
+              <RecruitmentCardSkeleton key={i} layout="row" />
             ))}
           </div>
         )}
@@ -443,7 +443,9 @@ export default function RecruitmentDiscovery() {
 
             <div className={styles.list}>
               {items.map((item, i) => (
-                <RecruitmentCard key={item.id} recruitment={item} index={i} />
+                // Rows, not posters: this is the list players scan, and a
+                // poster per trial showed one and a half to a phone screen.
+                <RecruitmentCard key={item.id} recruitment={item} index={i} layout="row" />
               ))}
             </div>
 

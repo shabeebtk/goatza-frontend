@@ -132,3 +132,26 @@ describe("HeroThumbs", () => {
         expect(screen.getByRole("button", { name: "Video 2 of 2" })).toBeTruthy()
     })
 })
+
+describe("HeroThumbs empty thumb", () => {
+    it("a clip with no poster is the tile artwork, inside its button", () => {
+        const { container } = render(
+            <HeroThumbs media={[image(0), { ...video(1, 8), thumbnail_url: "" }]} index={0} onSelect={() => {}} artSeed="rec-1" />
+        )
+        const thumb = screen.getByRole("button", { name: "Video 2 of 2" })
+        const art = thumb.querySelector("[data-default-art='tile']")
+        expect(art).toBeTruthy()
+        // A span: a button only takes phrasing content.
+        expect(art!.tagName).toBe("SPAN")
+        expect(thumb.querySelector("img")).toBeNull()
+        expect(container.querySelectorAll("[data-default-art]")).toHaveLength(1)
+    })
+
+    it("a thumb that fails to load becomes the artwork", () => {
+        render(<HeroThumbs media={[image(0), image(1)]} index={0} onSelect={() => {}} artSeed="rec-1" />)
+        const thumb = screen.getByRole("button", { name: "Photo 2 of 2" })
+        fireEvent.error(thumb.querySelector("img")!)
+        expect(thumb.querySelector("img")).toBeNull()
+        expect(thumb.querySelector("[data-default-art='tile']")).toBeTruthy()
+    })
+})

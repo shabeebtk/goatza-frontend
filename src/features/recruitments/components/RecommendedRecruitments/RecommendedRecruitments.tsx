@@ -122,7 +122,7 @@ export default function RecommendedRecruitments() {
         <div className={listStyles.wrapper} aria-busy="true">
           <div className={listStyles.list}>
             {Array.from({ length: SKELETON_COUNT }).map((_, i) => (
-              <RecruitmentCardSkeleton key={i} />
+              <RecruitmentCardSkeleton key={i} layout="row" />
             ))}
           </div>
         </div>
@@ -166,7 +166,7 @@ export default function RecommendedRecruitments() {
           {items.length > 0 && (
             <div className={listStyles.list}>
               {items.map((item, i) => (
-                <RecruitmentCard key={item.id} recruitment={item} index={i} />
+                <RecruitmentCard key={item.id} recruitment={item} index={i} layout="row" />
               ))}
             </div>
           )}

@@ -220,6 +220,29 @@ describe("the popover", () => {
     })
 })
 
+describe("the cover", () => {
+    const COVER = "https://cdn.test/orgs/cover.webp"
+    const coverImg = (container: HTMLElement) => container.querySelector(`img[src='${COVER}']`)
+
+    it("no cover draws the pitch artwork in its place", () => {
+        const { container } = renderProfile()
+        expect(container.querySelector("[data-default-art='cover']")).toBeTruthy()
+    })
+
+    it("a cover photo draws no artwork", () => {
+        const { container } = renderProfile(makeOrg({ cover_image: COVER }))
+        expect(coverImg(container)).toBeTruthy()
+        expect(container.querySelector("[data-default-art]")).toBeNull()
+    })
+
+    it("a cover photo that fails to load falls back to the artwork", () => {
+        const { container } = renderProfile(makeOrg({ cover_image: COVER }))
+        fireEvent.error(coverImg(container)!)
+        expect(coverImg(container)).toBeNull()
+        expect(container.querySelector("[data-default-art='cover']")).toBeTruthy()
+    })
+})
+
 describe("the Pro badge", () => {
     const proBadge = () => screen.queryByRole("img", { name: "Goatza Pro" })
 

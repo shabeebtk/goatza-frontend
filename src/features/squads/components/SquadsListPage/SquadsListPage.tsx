@@ -80,6 +80,7 @@ function SquadCard({
           photoUrl={squad.photo_url}
           sport={squad.sport}
           showAddHint={canManage}
+          seed={squad.id}
           className={styles.cardPhoto}
         >
           <SportChip sport={squad.sport} />

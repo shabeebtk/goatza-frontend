@@ -52,6 +52,120 @@
   }
 }
 
+/* ── The compact row — mirrors RecruitmentCardRow ──────────────
+   Same box model as the real row (RecruitmentCardRow.module.css): 8px
+   padding, a 76x95 thumb, 3px between lines of the same heights, and
+   the viewer's 36px control column (two 36px buttons 8px apart, 4px,
+   then the 60px action hanging left out of it). Keep the two files in
+   step. */
+
+.rowWrap {
+  height: 100%;
+}
+
+.row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+
+.rowThumb {
+  flex: 0 0 76px;
+  width: 76px;
+  height: 95px;
+  border-radius: 10px;
+}
+
+.rowBody {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+/* The pill line: one 18px chip. */
+.rowPill {
+  display: block;
+  width: 64px;
+  height: 18px;
+  border-radius: var(--radius-full);
+}
+
+.rowTitle {
+  width: 82%;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.rowOrg {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rowAvatar {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.rowOrgBar,
+.rowFacts,
+.rowMeta {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.rowOrgBar {
+  width: 45%;
+}
+
+.rowFacts {
+  width: 70%;
+}
+
+.rowMeta {
+  width: 40%;
+}
+
+.rowSide {
+  display: flex;
+  flex: 0 0 36px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  width: 36px;
+}
+
+.rowIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.rowIcon + .rowIcon {
+  margin-top: 4px;
+}
+
+.rowAction {
+  display: block;
+  flex-shrink: 0;
+  width: 60px;
+  height: 28px;
+  margin-top: auto;
+  margin-left: -24px;
+  border-radius: var(--radius-full);
+}
+
 /* ── The card — mirrors RecruitmentCard's TWO layouts ──────────
    Narrow it is the poster's 4:5 box, wide it is the media-left row,
    switching on the same 400px container width the real card does. The

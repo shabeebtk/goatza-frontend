@@ -1452,6 +1452,15 @@
   object-fit: cover;
 }
 
+/* A saved photo that failed to load (MatchPhotosField's PhotoTileImage). */
+.photoTileMissing {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--color-text-muted);
+}
+
 .photoVeil {
   position: absolute;
   inset: 0;

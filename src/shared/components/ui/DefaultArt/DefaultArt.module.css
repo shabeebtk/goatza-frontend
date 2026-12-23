@@ -1,0 +1,143 @@
+/* ============================================================
+   DefaultArt: the pitch at night. See DefaultArt.tsx for why it
+   exists and why it ignores the theme.
+
+   Fixed colours, never semantic tokens: this is a photo slot, and
+   --color-brand is a different green in dark mode. The brand green
+   is the primitive (#00B562 = rgb 0 181 98), named here directly the
+   way the always-dark recruitment poster names its amber.
+   ============================================================ */
+
+/* Fills the slot. The slot keeps its own size, ratio and radius;
+   `overflow: hidden` because a slot without its own clip would let
+   the sliced SVG spill past its corners. */
+.root {
+  position: absolute;
+  inset: 0;
+  /* No `display` here on purpose. An absolute element is block-level
+     anyway (a span root too), and a caller that lays its children out
+     with `display: flex` on className must win without a fight over
+     which CSS module loads first. */
+  overflow: hidden;
+  border-radius: inherit;
+  /* Its own stacking context, so the art layer's z-index -1 stays
+     inside the root: under every child, in flow or positioned, and
+     still over the root's own ground. A caller's children keep
+     whatever positioning they already had. */
+  isolation: isolate;
+  /* The ground, so nothing shows through while the art layer paints. */
+  background: #06100a;
+}
+
+/* The art: the ground's gradient and the floodlight, under the SVG. */
+.art {
+  --glow-x: 100%;
+  --glow-y: 0%;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      var(--glow-size, 75% 120%) at var(--glow-x) var(--glow-y),
+      rgba(0, 181, 98, 0.28) 0%,
+      rgba(0, 181, 98, 0.1) 42%,
+      rgba(0, 181, 98, 0) 72%
+    ),
+    linear-gradient(160deg, #0b1d12 0%, #081610 45%, #06100a 100%);
+}
+
+/* How far the floodlight reaches, per shape. A wide band gets a
+   wide, short pool; a poster a tall one; a tile nearly all of it. */
+.root[data-default-art="cover"] .art {
+  --glow-size: 60% 140%;
+}
+
+.root[data-default-art="poster"] .art {
+  --glow-size: 95% 70%;
+}
+
+.root[data-default-art="tile"] .art {
+  --glow-size: 110% 110%;
+}
+
+.art[data-glow="tl"] {
+  --glow-x: 0%;
+  --glow-y: 0%;
+}
+
+.art[data-glow="tr"] {
+  --glow-x: 100%;
+  --glow-y: 0%;
+}
+
+.art[data-glow="bl"] {
+  --glow-x: 0%;
+  --glow-y: 100%;
+}
+
+.art[data-glow="br"] {
+  --glow-x: 100%;
+  --glow-y: 100%;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: hidden;
+}
+
+/* Mirroring is the SVG element's, around the box's own centre, so a
+   flipped drawing still fills the box exactly. */
+.art[data-flip="x"] .svg {
+  transform: scaleX(-1);
+}
+
+.art[data-flip="y"] .svg {
+  transform: scaleY(-1);
+}
+
+.art[data-flip="xy"] .svg {
+  transform: scale(-1, -1);
+}
+
+/* Mowing stripes: felt rather than seen. */
+.stripes {
+  fill: #ffffff;
+  fill-opacity: 0.022;
+}
+
+/* The markings. `non-scaling-stroke` keeps the line 1.25px at every
+   box size: the drawing is in metres, and a cover is scaled about
+   six times harder than a tile. */
+.lines {
+  fill: none;
+  stroke: #ffffff;
+  stroke-opacity: 0.085;
+  stroke-width: 1.25px;
+  vector-effect: non-scaling-stroke;
+}
+
+.lines * {
+  vector-effect: non-scaling-stroke;
+}
+
+/* A tile is read at 64px: a touch stronger, or the circle is lost. */
+.root[data-default-art="tile"] .lines {
+  stroke-opacity: 0.14;
+  stroke-width: 1.5px;
+}
+
+.spot {
+  fill: #ffffff;
+  fill-opacity: 0.12;
+  stroke: none;
+}
+
+.root[data-default-art="tile"] .spot {
+  fill-opacity: 0.18;
+}

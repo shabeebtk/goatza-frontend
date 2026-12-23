@@ -32,6 +32,8 @@ import { Icon } from "@iconify/react"
 
 import MediaLightbox from "@/shared/components/ImageLightbox/MediaLightbox"
 import { posterSrc } from "@/shared/services/mediaDelivery"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
+import DefaultArt from "@/shared/components/ui/DefaultArt/DefaultArt"
 import type { RecruitmentMedia } from "../../services/recruitments.api"
 import { formatDuration } from "./formatDuration"
 import styles from "./RecruitmentHeroCarousel.module.css"
@@ -67,6 +69,12 @@ interface RecruitmentHeroCarouselProps {
      * that slide taps and thumb taps share ONE viewer rather than racing two.
      */
     onSlideActivate?: (index: number) => void
+    /**
+     * Seeds the pitch artwork a slide shows when it has no still (a video with
+     * no poster frame, a photo that failed). The recruitment's id, so it is the
+     * same shot its card and public page draw.
+     */
+    artSeed?: string
 }
 
 export default function RecruitmentHeroCarousel({
@@ -76,6 +84,7 @@ export default function RecruitmentHeroCarousel({
     index,
     onIndexChange,
     onSlideActivate,
+    artSeed,
 }: RecruitmentHeroCarouselProps) {
     const [uncontrolledIdx, setUncontrolledIdx] = useState(0)
     const [viewerIdx, setViewerIdx] = useState<number | null>(null)
@@ -165,7 +174,7 @@ export default function RecruitmentHeroCarousel({
                         style={{ transform: `translateX(-${idx * 100}%)` }}
                     >
                         {media.map((item, i) => (
-                            <HeroSlide key={item.id} item={item} index={i} />
+                            <HeroSlide key={item.id} item={item} index={i} artSeed={artSeed} />
                         ))}
                     </div>
                 </div>
@@ -271,18 +280,29 @@ export default function RecruitmentHeroCarousel({
  * before this frame existed is centre-cropped into it, never stretched and
  * never allowed to set its own height. Nothing is migrated.
  */
-function HeroSlide({ item, index }: { item: RecruitmentMedia; index: number }) {
+function HeroSlide({
+    item,
+    index,
+    artSeed,
+}: {
+    item: RecruitmentMedia
+    index: number
+    artSeed?: string
+}) {
     const [loaded, setLoaded] = useState(false)
     const isVideo = item.media_type === "video"
     // A video's still is its poster frame; falling back to `file_url` for one
-    // would hand an <img> a video file. Empty → the brand treatment below shows
-    // through on its own, which is what the mockup draws for an unposted clip.
+    // would hand an <img> a video file. Empty → the pitch artwork, with the ▶
+    // on top, which is what an unposted clip shows.
     const still = isVideo ? posterSrc(item) : item.file_url
     const duration = isVideo ? formatDuration(item.duration) : null
+    // A still that fails to load is treated as no still: the artwork, never
+    // the broken-image icon or the "Media 1" alt text.
+    const stillImg = useImageFailed(still)
 
     return (
         <div className={styles.slide}>
-            {still ? (
+            {still && !stillImg.failed ? (
                 <>
                     {!loaded && <div className={styles.skeleton} />}
                     {/* Plain <img>: the src is on the media domain, and
@@ -297,9 +317,12 @@ function HeroSlide({ item, index }: { item: RecruitmentMedia; index: number }) {
                         loading={index === 0 ? "eager" : "lazy"}
                         decoding="async"
                         draggable={false}
+                        {...stillImg.imgProps}
                     />
                 </>
-            ) : null}
+            ) : (
+                <DefaultArt variant="poster" seed={artSeed ?? item.id} />
+            )}
 
             {isVideo && (
                 <>

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * /profile-views: the range chips in ?days=, the locked teaser and its Go Pro,
- * named and private rows, Load more, the org-actor state and the empty window.
+ * named and private rows, Load more, the org-actor state and the empty window,
+ * and the chart only once the views fall on 3 different days.
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -101,7 +102,12 @@ const firstPage = (overrides: Partial<ProfileViewsFirstPage> = {}): ProfileViews
   unique_viewers: 3,
   by_kind: { clubs: 3, coaches: 2, scouts: 1, players: 0, others: 0 },
   top_places: [{ place: "Kerala", count: 5 }, { place: "Goa", count: 1 }],
-  trend: [{ date: "2026-11-26", count: 2 }, { date: "2026-11-27", count: 4 }],
+  // Views on 3 different days: enough for a chart (see viewsChart.ts).
+  trend: [
+    { date: "2026-11-25", count: 1 },
+    { date: "2026-11-26", count: 2 },
+    { date: "2026-11-27", count: 3 },
+  ],
   locked: false,
   results: [named, hidden],
   next_cursor: null,
@@ -209,8 +215,26 @@ describe("ProfileViewsPage", () => {
     expect(screen.getByText("Scouts")).toBeTruthy()
     expect(screen.getByText("Players")).toBeTruthy()
     expect(screen.queryByText("Others")).toBeNull()
-    expect(screen.getByTestId("trend").textContent).toBe("2")
+    expect(screen.getByTestId("trend").textContent).toBe("3")
     expect(screen.getByText("Goa")).toBeTruthy()
+  })
+
+  it("views on only 2 days: no chart, the rest of the summary stays", async () => {
+    route({
+      first: firstPage({
+        trend: [
+          { date: "2026-11-25", count: 0 },
+          { date: "2026-11-26", count: 2 },
+          { date: "2026-11-27", count: 4 },
+        ],
+      }),
+    })
+    renderPage()
+
+    await screen.findByText("Kochi FC")
+    expect(screen.getByText("6")).toBeTruthy()
+    expect(screen.getByText("Goa")).toBeTruthy()
+    expect(screen.queryByTestId("trend")).toBeNull()
   })
 
   it("locked: the numbers, three blurred rows and Go Pro opening the upgrade sheet", async () => {

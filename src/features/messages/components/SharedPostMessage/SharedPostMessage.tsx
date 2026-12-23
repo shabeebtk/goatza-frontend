@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { Icon } from "@iconify/react"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import type { SharedPostPreview } from "../../services/conversations.api"
 import styles from "./SharedPostMessage.module.css"
 
@@ -64,6 +65,12 @@ export default function SharedPostMessage({
       </span>
     ) : null
 
+  // A thumbnail that fails to load gives the text layout, as a post with no
+  // media gets. Before the early return, as hooks must be.
+  const thumb = useImageFailed(
+    preview && !preview.unavailable ? preview.thumbnail_url : null
+  )
+
   // ── Unavailable: deleted or no longer visible to the viewer ──
   if (!preview || preview.unavailable) {
     return (
@@ -85,7 +92,8 @@ export default function SharedPostMessage({
     )
   }
 
-  const hasMedia = preview.media_count > 0 && Boolean(preview.thumbnail_url)
+  const hasMedia =
+    preview.media_count > 0 && Boolean(preview.thumbnail_url) && !thumb.failed
   const isMulti = preview.media_count > 1
   const postText = preview.text?.trim()
 
@@ -122,6 +130,7 @@ export default function SharedPostMessage({
                   alt=""
                   className={styles.thumb}
                   loading="lazy"
+                  {...thumb.imgProps}
                 />
                 {isMulti && (
                   <span className={styles.multiBadge} aria-label="Multiple items">

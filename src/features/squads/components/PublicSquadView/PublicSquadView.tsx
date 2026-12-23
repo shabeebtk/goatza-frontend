@@ -7,6 +7,7 @@ import PublicCtaBar from "@/features/profile/components/PublicCtaBar/PublicCtaBa
 import { siteOrigin } from "@/features/profile/services/publicProfile.api"
 import UnavailableState from "@/shared/components/UnavailableState/UnavailableState"
 import { useSmartBack } from "@/shared/hooks/useSmartBack"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import { authUrlWithNext } from "@/shared/services/authRedirect"
 import { profilePath } from "@/shared/services/profileUrl"
 import { useAuthStore } from "@/store/auth.store"
@@ -44,12 +45,16 @@ function Hero({
   const clubPath = profilePath(organization.username, "organization")
   const goBack = useSmartBack(clubPath)
   const chips = [squad.sport.name, squad.level_label, squad.season].filter(Boolean)
+  // A photo or logo that fails to load shows the pitch / the initials, as a
+  // missing one does.
+  const photo = useImageFailed(squad.photo_url)
+  const logo = useImageFailed(organization.logo)
 
   return (
     <header className={styles.hero}>
-      {squad.photo_url ? (
+      {squad.photo_url && !photo.failed ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={squad.photo_url} alt="" className={styles.heroPhoto} />
+        <img src={squad.photo_url} alt="" className={styles.heroPhoto} {...photo.imgProps} />
       ) : (
         <span className={styles.pitch} aria-hidden="true">
           <span className={styles.pitchHalfway} />
@@ -71,9 +76,9 @@ function Hero({
       <div className={styles.heroBody}>
         <Link href={clubPath} className={styles.club}>
           <span className={styles.clubLogo} aria-hidden="true">
-            {organization.logo ? (
+            {organization.logo && !logo.failed ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={organization.logo} alt="" />
+              <img src={organization.logo} alt="" {...logo.imgProps} />
             ) : (
               initialsOf(organization.name)
             )}

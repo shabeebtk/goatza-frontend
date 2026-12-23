@@ -72,6 +72,12 @@
     object-fit: cover;
 }
 
+/* The pitch artwork (DefaultArt) when there is no cover. Screen only: the
+   print block hides it, so paper keeps the plain band. */
+.coverArt {
+    pointer-events: none;
+}
+
 .heroBody {
     display: flex;
     flex-direction: column;
@@ -923,6 +929,12 @@
     background: var(--color-surface-raised);
 }
 
+/* Minimal is monochrome with no fills, so it keeps its plain band: a dark
+   pitch across the top would undo the one thing the design is. */
+.sheet[data-design="minimal"] .coverArt {
+    display: none;
+}
+
 .sheet[data-design="minimal"] .photoRing {
     background: var(--color-bg);
     box-shadow: none;
@@ -1032,8 +1044,11 @@
         border-top: 1px solid #999999;
     }
 
-    /* The banner is decoration; the photo is the identity. */
-    .cover {
+    /* The banner is decoration; the photo is the identity. The artwork is
+       named as well, so it stays off paper even if the band ever prints: a
+       dark full-width band wastes ink and prints as a smudge. */
+    .cover,
+    .cover .coverArt {
         display: none;
     }
 

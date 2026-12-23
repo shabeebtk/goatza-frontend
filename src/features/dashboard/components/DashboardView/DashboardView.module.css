@@ -180,6 +180,14 @@
   padding: var(--space-5) !important;
 }
 
+.statHead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .statIcon {
   display: inline-flex;
   align-items: center;
@@ -190,6 +198,11 @@
   background: var(--color-brand-subtle);
   color: var(--color-brand);
   margin-bottom: var(--space-1);
+}
+
+.statGlyph {
+  width: 20px;
+  height: 20px;
 }
 
 .statLabel {
@@ -771,6 +784,93 @@
   }
 }
 
+/* The compact stat card. Two across at every phone width (a 1fr column
+   made the four numbers a whole screen of scrolling at 360px), so each
+   card is ~158px wide: the icon shrinks to a 16px glyph on the label's
+   line, every line is one line, and the number takes the display face.
+   All four fit on one screen at 360px with the strip above them. */
+@media (max-width: 720px) {
+  .statGrid {
+    gap: var(--space-3);
+  }
+
+  .statCard {
+    gap: var(--space-1);
+    min-width: 0;
+    padding: var(--space-4) !important;
+  }
+
+  .statHead {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .statIcon {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--color-brand-strong);
+  }
+
+  .statGlyph {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Sentence case at 12px: "RECRUITMENT VIEWS" in spaced capitals does not
+     fit beside the icon in half a 360px screen. Secondary ink, not muted:
+     muted grey is under contrast at this size. */
+  .statLabel {
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: var(--weight-medium);
+    letter-spacing: 0;
+    line-height: 16px;
+    text-overflow: ellipsis;
+    text-transform: none;
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+  }
+
+  .statValue {
+    margin-top: 2px;
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+  }
+
+  .statDelta {
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .deltaTail {
+    display: none;
+  }
+
+  /* The skeleton keeps the compact card's height: 16px head line, the
+     number, no tile. */
+  .skelCard {
+    min-height: 98px;
+  }
+
+  .skelIcon {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+  }
+}
+
 @media (max-width: 720px) {
   .twoCol {
     grid-template-columns: 1fr;
@@ -785,12 +885,6 @@
 }
 
 @media (max-width: 480px) {
-  .statGrid {
-    grid-template-columns: 1fr;
-  }
-  .statValue {
-    font-size: var(--text-2xl);
-  }
   .actions {
     flex: 1;
   }

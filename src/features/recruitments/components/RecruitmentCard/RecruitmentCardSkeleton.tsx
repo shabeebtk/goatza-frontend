@@ -20,7 +20,43 @@ function Bar({ className }: { className: string }) {
   )
 }
 
-export default function RecruitmentCardSkeleton() {
+/**
+ * `layout="row"` mirrors the compact row (RecruitmentCardRow) instead: the
+ * same 76x95 thumb, padding, line heights and control column, so a list that
+ * loads as rows lands as rows without a jump. Default "poster", as the card.
+ */
+export default function RecruitmentCardSkeleton({
+  layout = "poster",
+}: {
+  layout?: "poster" | "row"
+} = {}) {
+  if (layout === "row") {
+    return (
+      <div className={styles.rowWrap} aria-hidden="true" data-layout="row">
+        <div className={styles.row}>
+          <div className={`${styles.rowThumb} ${styles.shimmer}`} />
+
+          <div className={styles.rowBody}>
+            <span className={`${styles.shimmer} ${styles.rowPill}`}>&nbsp;</span>
+            <Bar className={styles.rowTitle} />
+            <div className={styles.rowOrg}>
+              <div className={`${styles.rowAvatar} ${styles.shimmer}`} />
+              <Bar className={styles.rowOrgBar} />
+            </div>
+            <Bar className={styles.rowFacts} />
+            <Bar className={styles.rowMeta} />
+          </div>
+
+          <div className={styles.rowSide}>
+            <div className={`${styles.shimmer} ${styles.rowIcon}`} />
+            <div className={`${styles.shimmer} ${styles.rowIcon}`} />
+            <span className={`${styles.shimmer} ${styles.rowAction}`} />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className={styles.cardWrap} aria-hidden="true">
       <div className={styles.card}>

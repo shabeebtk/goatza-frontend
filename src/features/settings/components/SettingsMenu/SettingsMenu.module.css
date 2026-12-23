@@ -284,6 +284,16 @@
   cursor: not-allowed;
 }
 
+/* Three choices (Theme: Light · Dark · System) need ~233px at the normal
+   padding, and a 360px phone leaves ~214px beside the icon and label. Below
+   400px a row of three tightens; two-choice rows are left as they are. */
+@media (max-width: 399px) {
+  .choiceGroupDense .choiceBtn {
+    gap: 4px;
+    padding: 5px var(--space-2);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .choiceBtn {
     transition: none;

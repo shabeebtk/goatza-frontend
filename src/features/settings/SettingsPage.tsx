@@ -108,8 +108,8 @@ export default function SettingsPage() {
 
       {/* Straight after Account and before Privacy: it is about how the app
           looks on THIS device, not about what other people can see. Light is
-          the default whatever the phone is set to — the OS theme is not
-          consulted anywhere. */}
+          the default whatever the phone is set to; the phone's setting is only
+          followed when the person picks System (and then live, as it changes). */}
       <SettingsSection title="Appearance">
         <SettingsChoiceRow<Theme>
           icon="mdi:theme-light-dark"
@@ -118,6 +118,7 @@ export default function SettingsPage() {
           options={[
             { value: "light", label: "Light", icon: "mdi:white-balance-sunny" },
             { value: "dark", label: "Dark", icon: "mdi:weather-night" },
+            { value: "system", label: "System", icon: "mdi:cellphone" },
           ]}
           onChange={setTheme}
         />

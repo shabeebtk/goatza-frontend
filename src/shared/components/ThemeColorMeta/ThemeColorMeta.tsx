@@ -1,6 +1,6 @@
 "use client";
 
-import { useThemeStore } from "@/store/theme.store";
+import { useResolvedTheme } from "@/store/theme.store";
 
 /**
  * Per-section <meta name="theme-color">. React 19 hoists it into <head>.
@@ -10,12 +10,14 @@ import { useThemeStore } from "@/store/theme.store";
  *   - landing / auth (server pages) export viewport.themeColor = "#000000" (dark)
  *   - in-app sections render this component, which follows the theme store
  *
- * ONE meta, driven by the store — not two `media`-scoped ones. The theme is a
- * user choice held in the store (see store/theme.store.ts), not the OS
- * setting, so a `(prefers-color-scheme: …)` pair would tint the status bar to
- * the phone's theme while the page below it followed the user's. React
- * updates the hoisted tag's `content` when the store changes, and Android
- * Chrome / Safari re-tint on the fly.
+ * ONE meta, driven by the store's RESOLVED theme (what is on screen) — not two
+ * `media`-scoped ones. The theme is the user's choice (see
+ * store/theme.store.ts): Light and Dark ignore the OS, so a
+ * `(prefers-color-scheme: …)` pair would tint the status bar to the phone's
+ * theme while the page below it followed the user's. Under System the store
+ * resolves the OS itself and follows its live changes, so this follows too.
+ * React updates the hoisted tag's `content` when the store changes, and
+ * Android Chrome / Safari re-tint on the fly.
  *
  * Colours match the in-app top bar background (var(--color-surface)):
  *   light → #ffffff (neutral-0), dark → #131814 (neutral-850)
@@ -30,7 +32,7 @@ import { useThemeStore } from "@/store/theme.store";
  * first paint (the inline script in app/layout.tsx handles that).
  */
 export default function ThemeColorMeta() {
-  const theme = useThemeStore((s) => s.theme);
+  const theme = useResolvedTheme();
 
   return (
     <meta name="theme-color" content={theme === "dark" ? "#131814" : "#ffffff"} />

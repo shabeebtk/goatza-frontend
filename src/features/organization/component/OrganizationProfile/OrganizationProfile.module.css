@@ -69,34 +69,6 @@
   display: block;
 }
 
-/* Fallback — branded dark gradient with sport icon ghost */
-.coverFallback {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    135deg,
-    var(--primitive-ink-950) 0%,
-    var(--primitive-neutral-800) 60%,
-    #0d2018 100%
-  );
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--primitive-green-alpha-180);
-}
-
-/* SVG grid lines */
-.coverGrid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(var(--primitive-green-alpha-50) 1px, transparent 1px),
-    linear-gradient(90deg, var(--primitive-green-alpha-50) 1px, transparent 1px);
-  background-size: 40px 40px;
-  pointer-events: none;
-}
-
 .coverOverlay {
   position: absolute;
   inset: 0;

@@ -39,6 +39,7 @@ import Avatar from "@/shared/components/ui/Avatar/Avatar"
 import { useNavigation } from "@/shared/services/navigation.service"
 import MediaLightbox from "@/shared/components/ImageLightbox/MediaLightbox"
 import MarkdownLite from "../MarkdownLite/MarkdownLite"
+import DefaultArt from "@/shared/components/ui/DefaultArt/DefaultArt"
 import RecruitmentHeroCarousel from "../RecruitmentHeroCarousel/RecruitmentHeroCarousel"
 import HeroThumbs from "../RecruitmentHeroCarousel/HeroThumbs"
 import ApplyRecruitmentModal from "../ApplyRecruitmentModal/ApplyRecruitmentModal"
@@ -320,9 +321,12 @@ function FactsStrip({ facts }: { facts: Fact[] }) {
  */
 function PosterHero({
   media,
+  seed,
   overlay,
 }: {
   media: RecruitmentMedia[]
+  /** The recruitment's id: the artwork behind a slide or thumb with no still. */
+  seed: string
   overlay: React.ReactNode
 }) {
   const sorted = useMemo(
@@ -346,9 +350,11 @@ function PosterHero({
         onSlideActivate={setViewerIdx}
         overlay={overlay}
         className={styles.posterStage}
+        artSeed={seed}
       />
       <HeroThumbs
         media={sorted}
+        artSeed={seed}
         index={idx}
         onSelect={setIdx}
         onActivate={setViewerIdx}
@@ -1189,6 +1195,7 @@ function RecruitmentDetailBody({
         {(r.media?.length ?? 0) > 0 ? (
           <PosterHero
             media={r.media}
+            seed={r.id}
             overlay={
               <HeroScrim
                 r={r}
@@ -1201,8 +1208,9 @@ function RecruitmentDetailBody({
           />
         ) : (
           // No media at all: the scrim still has to carry the identity, so it
-          // gets the brand treatment on its own rather than a blank box.
+          // sits on the pitch artwork rather than on a blank box.
           <div className={`${styles.poster} ${styles.posterEmpty}`}>
+            <DefaultArt variant="poster" seed={r.id} />
             <HeroScrim
               r={r}
               chips={chips}

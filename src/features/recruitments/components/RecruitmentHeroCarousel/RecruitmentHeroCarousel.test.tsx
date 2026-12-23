@@ -189,3 +189,36 @@ describe("RecruitmentHeroCarousel", () => {
         })
     })
 })
+
+// A slide with nothing to show (a clip with no poster, a photo that failed to
+// load) is the pitch artwork, seeded by the recruitment so the hero, its thumbs
+// and the card draw the same picture; never a black box or a broken image.
+describe("RecruitmentHeroCarousel empty state", () => {
+    it("a video with no poster frame shows the artwork under its play mark", () => {
+        const { container } = render(<RecruitmentHeroCarousel media={[{ ...video(0, 12), thumbnail_url: "" }]} artSeed="rec-1" />)
+        expect(container.querySelector("[data-default-art='poster']")).toBeTruthy()
+        expect(container.querySelector("img")).toBeNull()
+        expect(container.querySelector("[data-icon='mdi:play']")).toBeTruthy()
+    })
+
+    it("a photo draws no artwork", () => {
+        const { container } = render(<RecruitmentHeroCarousel media={[image(0)]} artSeed="rec-1" />)
+        expect(screen.getByAltText("Media 1")).toBeTruthy()
+        expect(container.querySelector("[data-default-art]")).toBeNull()
+    })
+
+    it("a photo that fails to load becomes the artwork, not a broken image", () => {
+        const { container } = render(<RecruitmentHeroCarousel media={[image(0)]} artSeed="rec-1" />)
+        fireEvent.error(screen.getByAltText("Media 1"))
+        expect(screen.queryByAltText("Media 1")).toBeNull()
+        expect(container.querySelector("[data-default-art='poster']")).toBeTruthy()
+    })
+
+    it("draws the same artwork for the same recruitment", () => {
+        const media = [{ ...video(0, null), thumbnail_url: "" }]
+        const a = render(<RecruitmentHeroCarousel media={media} artSeed="rec-1" />).container.querySelector("[data-default-art]")!.outerHTML
+        cleanup()
+        const b = render(<RecruitmentHeroCarousel media={media} artSeed="rec-1" />).container.querySelector("[data-default-art]")!.outerHTML
+        expect(a).toBe(b)
+    })
+})

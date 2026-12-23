@@ -11,8 +11,8 @@ interface RecentSearchesProps {
 }
 
 /**
- * Shown when the search box is empty (or below the 2-char threshold). Lists
- * recent queries as tappable rows; with none, a light hint invites a search.
+ * Recent queries as tappable rows, at the top of the search start screen.
+ * Renders nothing with none: SearchPage says what can be searched instead.
  */
 export default function RecentSearches({
   recents,
@@ -20,22 +20,7 @@ export default function RecentSearches({
   onRemove,
   onClear,
 }: RecentSearchesProps) {
-  if (recents.length === 0) {
-    return (
-      <div className={styles.hint} role="status">
-        <Icon
-          icon="mdi:magnify"
-          width={44}
-          height={44}
-          className={styles.hintIcon}
-          aria-hidden="true"
-        />
-        <p className={styles.hintText}>
-          Search players, teams, academies and posts
-        </p>
-      </div>
-    )
-  }
+  if (recents.length === 0) return null
 
   return (
     <section className={styles.wrap} aria-label="Recent searches">

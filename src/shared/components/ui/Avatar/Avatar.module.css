@@ -35,6 +35,14 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* The neutral person shown when there is no picture and no name. The span
+   around it is a box with no size of its own, so this sets the glyph's. */
+.avatarGlyph {
+  display: block;
+  width: 1.6em;
+  height: 1.6em;
+}
  
 /* Online indicator */
 .avatarBadge {

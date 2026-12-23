@@ -224,7 +224,7 @@ export function SettingsChoiceRow<T extends string>({
       </span>
 
       <span
-        className={styles.choiceGroup}
+        className={`${styles.choiceGroup} ${options.length > 2 ? styles.choiceGroupDense : ""}`}
         role="radiogroup"
         aria-labelledby={labelId}
       >
