@@ -105,6 +105,8 @@ export type SeasonSummaryCardProps = {
     isOwn?: boolean
     /** Opens the season's share card. The owner's own card only. */
     onShare?: () => void
+    /** Opens the player card for this season, beside Share. The owner's own only. */
+    onPlayerCard?: () => void
     /** The stat grid stays behind a "See all stats" toggle. The diary on a phone. */
     compact?: boolean
     /** One column at every width. The diary's narrow right rail. */
@@ -119,6 +121,7 @@ export default function SeasonSummaryCard({
     onYearChange,
     isOwn = false,
     onShare,
+    onPlayerCard,
     compact = false,
     stacked = false,
 }: SeasonSummaryCardProps) {
@@ -204,16 +207,31 @@ export default function SeasonSummaryCard({
                         </>
                     )}
 
-                    {onShare && (
-                        <button type="button" className={styles.shareBtn} onClick={onShare}>
-                            <Icon
-                                icon="mdi:share-variant-outline"
-                                width={18}
-                                height={18}
-                                aria-hidden="true"
-                            />
-                            Share
-                        </button>
+                    {(onPlayerCard || onShare) && (
+                        <div className={styles.topActions}>
+                            {onPlayerCard && (
+                                <button type="button" className={styles.shareBtn} onClick={onPlayerCard}>
+                                    <Icon
+                                        icon="mdi:card-account-details-star-outline"
+                                        width={18}
+                                        height={18}
+                                        aria-hidden="true"
+                                    />
+                                    Player card
+                                </button>
+                            )}
+                            {onShare && (
+                                <button type="button" className={styles.shareBtn} onClick={onShare}>
+                                    <Icon
+                                        icon="mdi:share-variant-outline"
+                                        width={18}
+                                        height={18}
+                                        aria-hidden="true"
+                                    />
+                                    Share
+                                </button>
+                            )}
+                        </div>
                     )}
                 </div>
 

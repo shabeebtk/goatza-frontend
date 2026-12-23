@@ -1,5 +1,5 @@
 /**
- * What /card/match/<id> and /card/season share. The same rules as the training
+ * What /card/match/<id>, /card/season and /card/player share. The same rules as the training
  * card (src/app/card/session): OWNER ONLY, so the caller's own bearer token is
  * forwarded and the API decides; every "no" is one plain 404, with the reason
  * logged here and never the token; nothing is cached, because a shared CDN entry
@@ -59,21 +59,34 @@ async function load<Schema extends z.ZodType>(
     }
 }
 
-export async function serveCard<Schema extends z.ZodType<WithDesigns>>(
+export async function serveCard<
+    Schema extends z.ZodType<WithDesigns>,
+    Design extends string = CardDesign,
+>(
     request: NextRequest,
     {
         tag,
         path,
         schema,
         draw,
+        pickDesign,
+        prepare,
     }: {
         tag: string
         path: string
         schema: Schema
         draw: (
             card: z.infer<Schema>,
-            look: { design: CardDesign; format: CardFormat; mark: boolean }
+            look: { design: Design; format: CardFormat; mark: boolean }
         ) => ReactElement
+        /**
+         * The design to draw from the one asked for and the API's `allowed`.
+         * Leave it out for the four match / season looks (`resolveDesign`:
+         * anything else is Classic); the player card brings its own five.
+         */
+        pickDesign?: (asked: string | null, allowed: readonly string[], card: z.infer<Schema>) => Design
+        /** Anything the card needs fetched before it is drawn (the player card's photo). */
+        prepare?: (card: z.infer<Schema>) => Promise<z.infer<Schema>>
     }
 ): Promise<Response> {
     if (!allowRender(clientKey(request.headers))) {
@@ -83,13 +96,16 @@ export async function serveCard<Schema extends z.ZodType<WithDesigns>>(
     const authorization = request.headers.get("authorization") ?? ""
     if (!authorization.toLowerCase().startsWith("bearer ")) return plain("Not found", 404)
 
-    const card = await load(tag, path, schema, authorization)
-    if (!card) return plain("Not found", 404)
+    const loaded = await load(tag, path, schema, authorization)
+    if (!loaded) return plain("Not found", 404)
+    const card = prepare ? await prepare(loaded) : loaded
 
     const search = new URL(request.url).searchParams
     const format: CardFormat = search.get("format") === "story" ? "story" : "post"
     const look = {
-        design: resolveDesign(search.get("design"), card.designs.allowed),
+        design: pickDesign
+            ? pickDesign(search.get("design"), card.designs.allowed, card)
+            : (resolveDesign(search.get("design"), card.designs.allowed) as Design),
         format,
         // Only a plan with the designs may leave the mark off, whatever was asked.
         mark: !(search.get("mark") === "0" && card.designs.can_hide_mark),

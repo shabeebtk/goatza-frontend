@@ -351,6 +351,18 @@ describe("/matches?log=<id>", () => {
         expect(screen.queryByTestId("sheet")).toBeNull()
     })
 
+    it("opens the log sheet on a new match for log=new, and takes it off the URL", async () => {
+        nav.search = "log=new"
+        window.history.replaceState(null, "", "/matches?log=new")
+        setup({ played: [entry("a")] })
+        render(<MatchDiaryPage />)
+
+        expect(await screen.findByTestId("sheet")).toBeTruthy()
+        expect(sheetProps.mock.lastCall?.[0].entry ?? null).toBeNull()
+        expect(lookup.find).not.toHaveBeenCalled()
+        expect(window.location.search).toBe("")
+    })
+
     it("just shows the diary for a match that is gone", async () => {
         nav.search = "log=gone"
         lookup.find.mockResolvedValue(null)
@@ -415,6 +427,18 @@ describe("the season overview", () => {
         expect(screen.queryByRole("button", { name: "See all stats" })).toBeNull()
         expect(screen.queryByTestId("advanced")).toBeNull()
         expect(screen.queryByRole("button", { name: "Season report" })).toBeNull()
+    })
+
+    it("opens the player card for the season shown, beside Share", () => {
+        setup({ played: [entry("a")] })
+        summary.mockReturnValue({ isPending: false, data: TOTALS })
+        render(<MatchDiaryPage />)
+        fireEvent.click(button("Player card"))
+        expect(useMatchShareStore.getState().target).toEqual({
+            kind: "player",
+            season: 2026,
+            sportId: undefined,
+        })
     })
 
     it("opens the report for the season shown, or says what it takes", () => {

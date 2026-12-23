@@ -13,6 +13,9 @@
  *   4. Share via…       → navigator.share, hidden entirely when unavailable.
  *      Feature-detected rather than try/caught: an option that does nothing on
  *      desktop Chrome is worse than an option that isn't there.
+ *   5. Player card      → the match diary's player card for this year, in the
+ *      match share sheet (MatchShareHost). A PLAYER's own profile only, signed
+ *      in as themselves: it is drawn from their own diary, owner only.
  *
  * ── Why the card is the owner's alone ────────────────────────
  *
@@ -45,6 +48,8 @@ import BlockConfirmSheet from "@/features/moderation/components/BlockConfirmShee
 import ReportSheet from "@/features/moderation/components/ReportSheet/ReportSheet"
 import ShareCardSheet from "@/features/profile/components/ShareCardSheet/ShareCardSheet"
 import { usePublicProfile } from "@/features/profile/context/PublicProfileContext"
+import { useMatchShareStore } from "@/features/matchDiary/store/matchShare.store"
+import { useAuthStore } from "@/store/auth.store"
 import { profileUrl } from "@/shared/services/profileUrl"
 import { useCloseOnScroll } from "@/shared/hooks/useCloseOnScroll"
 import styles from "./ProfileShareMenu.module.css"
@@ -118,6 +123,13 @@ export default function ProfileShareMenu({
   //   !publicView         — the logged-out rendering, where there is no owner
   //                         present to be the one asking
   const hasCard = isOwnProfile && target.type === "user" && !publicView
+
+  // The player card is made from the match diary, which is a player's, acting
+  // as themselves (the diary's own rule, PlayersOnly). A coach's or a scout's
+  // own profile has no diary to draw it from.
+  const isPlayerSelf = useAuthStore((s) => s.user?.role === "player" && s.actorType === "user")
+  const hasPlayerCard = hasCard && isPlayerSelf
+  const openMatchShare = useMatchShareStore((s) => s.open)
 
   // "Share CV" is the OWNER's action and nobody else's: a CV is a document its
   // subject chose to publish, and offering a scout a "share their CV" button
@@ -296,6 +308,22 @@ export default function ProfileShareMenu({
                 >
                   <Icon icon="mdi:export-variant" width={17} height={17} />
                   Share via…
+                </button>
+              )}
+
+              {hasPlayerCard && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={styles.item}
+                  onClick={() => {
+                    setMenuOpen(false)
+                    // This year: a season is the calendar year (the server's current_season).
+                    openMatchShare({ kind: "player", season: new Date().getFullYear() })
+                  }}
+                >
+                  <Icon icon="mdi:card-account-details-star-outline" width={17} height={17} />
+                  Player card
                 </button>
               )}
 

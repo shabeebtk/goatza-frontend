@@ -46,6 +46,7 @@ import {
     fetchMatchStatFieldsApi,
     fetchMatchSummaryApi,
     fetchMatchesApi,
+    fetchPlayerCardApi,
     fetchPlayerMatchSummaryApi,
     fetchSeasonReportApi,
     fetchUpcomingMatchesApi,
@@ -238,6 +239,20 @@ export const useSeasonReport = (season?: number) =>
         retry: retryMatchDiaryQuery,
         staleTime: 1000 * 60,
         placeholderData: keepPreviousData,
+    })
+
+/**
+ * The player card's payload, read when its share sheet opens (`enabled`). Not
+ * under matchDiaryKeys: nothing else reads it, and it is only ever wanted
+ * fresh, for the sheet that is opening.
+ */
+export const usePlayerCardData = (season: number, sportId?: string, enabled = true) =>
+    useQuery({
+        queryKey: ["player-card", season, sportId ?? null],
+        queryFn: () => fetchPlayerCardApi(season, sportId),
+        enabled,
+        retry: retryMatchDiaryQuery,
+        staleTime: 1000 * 30,
     })
 
 /**

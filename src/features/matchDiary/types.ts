@@ -1328,5 +1328,83 @@ export const seasonCardSchema = z.object({
 
 export type SeasonCardData = z.infer<typeof seasonCardSchema>
 
+// ── The player card (GET /matches/card/player) ────────────────
+
+/** The looks, in the order the share sheet offers them. Free keeps the first. */
+export const PLAYER_CARD_DESIGNS = ["ultimate", "black", "milestone", "scout", "retro"] as const
+export type PlayerCardDesign = (typeof PLAYER_CARD_DESIGNS)[number]
+
+/** By matches played: 1 starter, 5 bronze, 10 silver, 15 gold, 30 green. None → null. */
+export const PLAYER_CARD_TIERS = ["starter", "bronze", "silver", "gold", "green"] as const
+export type PlayerCardTier = (typeof PLAYER_CARD_TIERS)[number]
+
+export const PLAYER_MILESTONE_KINDS = ["hat_trick", "potm", "badge"] as const
+export type PlayerMilestoneKind = (typeof PLAYER_MILESTONE_KINDS)[number]
+
+const playerCardMilestoneSchema = z.object({
+    /** "match:<uuid>:hat_trick" | "match:<uuid>:potm" | "badge:<uuid>": the sheet sends it back. */
+    id: z.string(),
+    kind: z.enum(PLAYER_MILESTONE_KINDS),
+    title: z.string(),
+    date: z.string(),
+    /** The match, for the match kinds. */
+    match: matchRowSchema.nullable(),
+    /** The badge, for a badge. */
+    badge: z.object({ name: z.string(), tier: z.string(), icon: z.string() }).nullable(),
+})
+
+export type PlayerCardMilestone = z.infer<typeof playerCardMilestoneSchema>
+
+export const playerCardSchema = z.object({
+    season: z.number(),
+    /**
+     * A minor's photo, age group, birth year and measurements come back null
+     * (`is_limited_view`): the card is an image anybody can be sent.
+     */
+    player: playerBlockSchema.extend({
+        /** "FWD", "MID", "DEF", "GK", "LW", "STR"…; null with no position. */
+        position_short: z.string().nullable(),
+        /** A Goalkeeper or a Defender: clean sheets count for them. */
+        keeps_clean_sheets: z.boolean(),
+        age_group: z.string().nullable(),
+        birth_year: z.number().nullable(),
+        height_cm: z.number().nullable(),
+        weight_kg: z.number().nullable(),
+        city: z.string().nullable(),
+        /** Upper case, "IN". */
+        country_code: z.string().nullable(),
+        /** The current club; `initials` by crestInitials' rule (the server's twin). */
+        club: z.object({ name: z.string(), initials: z.string() }).nullable(),
+        /** Their public Sports CV opens for anyone: the QR may point there. */
+        cv_public: z.boolean(),
+        is_limited_view: z.boolean(),
+    }),
+    totals: seasonTotalsSchema,
+    highlights: seasonHighlightsSchema,
+    badges_earned: z.number(),
+    rating: z.object({
+        /** Over the rated matches, one decimal. */
+        average: z.number().nullable(),
+        rated_matches: z.number(),
+        /** average × 20, once 3 matches are rated; null draws "NEW". */
+        number: z.number().nullable(),
+    }),
+    tier: z.enum(PLAYER_CARD_TIERS).nullable(),
+    tier_label: z.string().nullable(),
+    /** The stat Goatza Black leads with; "matches" when everything else is 0. */
+    headline: z.object({
+        key: z.enum(["goals", "assists", "clean_sheets", "matches"]),
+        value: z.number(),
+        label: z.string(),
+    }),
+    /** This season's moments, newest first, at most 10. */
+    milestones: z.array(playerCardMilestoneSchema),
+    /** The one `?milestone=` named, else the newest, else null. */
+    milestone: playerCardMilestoneSchema.nullable(),
+    designs: cardDesignsSchema,
+})
+
+export type PlayerCardData = z.infer<typeof playerCardSchema>
+
 export type MatchInsights = z.infer<typeof matchInsightsSchema>
 export type MatchInsightsUnlocked = z.infer<typeof matchInsightsUnlockedSchema>

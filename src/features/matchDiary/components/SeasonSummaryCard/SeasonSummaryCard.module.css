@@ -86,6 +86,14 @@
 
 .shareBtn:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 
+/* Player card and Share stay together at the row's end. */
+.topActions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin-left: auto;
+}
+
 .highlights {
     display: flex;
     flex-wrap: wrap;

@@ -220,6 +220,19 @@ describe("sharing the season", () => {
         fireEvent.click(screen.getByRole("button", { name: "Share" }))
         expect(onShare).toHaveBeenCalledTimes(1)
     })
+
+    it("has a Player card button beside Share where it is given one", () => {
+        const onPlayerCard = vi.fn()
+        const { rerender } = render(<SeasonSummaryCard summary={summary()} onShare={vi.fn()} />)
+        expect(screen.queryByRole("button", { name: "Player card" })).toBeNull()
+
+        rerender(<SeasonSummaryCard summary={summary()} onShare={vi.fn()} onPlayerCard={onPlayerCard} />)
+        fireEvent.click(screen.getByRole("button", { name: "Player card" }))
+        expect(onPlayerCard).toHaveBeenCalledTimes(1)
+        // Before Share, in reading order.
+        const names = screen.getAllByRole("button").map((button) => button.textContent)
+        expect(names.indexOf("Player card")).toBeLessThan(names.indexOf("Share"))
+    })
 })
 
 // ── FormTrend ─────────────────────────────────────────────────
