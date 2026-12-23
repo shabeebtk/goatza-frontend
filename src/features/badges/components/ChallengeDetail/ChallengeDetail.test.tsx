@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 /**
- * /challenges/[slug]. What this pins: the read is made as the person; not
- * joined → the icon, name, dates, time line, description, players, the
+ * /challenges/[slug]. What this pins: the read is made as the person; the
+ * hero is the pitch artwork (seeded by the challenge, hidden from screen
+ * readers) under the large medal, the name, the dark time chip, the dates and
+ * "1,250 players in", with the description BELOW the hero; not joined → the
  * reward as an unearned medal ("Earn the … badge") and "Join challenge",
  * which joins and turns the page into the joined state; joined → the bar,
  * "6 / 12 sessions", "Joined 3 Jan 2027" and a quiet "Leave challenge" that
@@ -104,8 +106,10 @@ describe("not joined", () => {
         expect(hero.querySelector("[data-icon='mdi:run-fast']")).toBeTruthy()
         expect(hero.textContent).toContain("1–31 Jan")
         expect(hero.textContent).toContain("12 days left")
-        expect(hero.textContent).toContain("Train 12 times in January.")
-        expect(hero.textContent).toContain("1,250 players")
+        expect(hero.textContent).toContain("1,250 players in")
+        // What it asks reads below the hero now, on the page's own ground.
+        expect(hero.textContent).not.toContain("Train 12 times in January.")
+        expect(hero.nextElementSibling?.textContent).toBe("Train 12 times in January.")
 
         expect(within(reward()!).getByText("Earn the January Kickoff badge")).toBeTruthy()
         expect(within(reward()!).getByRole("img").getAttribute("aria-label")).toBe("January Kickoff, not earned yet, 0%")
@@ -147,6 +151,84 @@ describe("not joined", () => {
         await waitFor(() => expect(mocks.post).toHaveBeenCalledWith("/badges/seen", { keys: ["challenge_january-kickoff"] }, WRITE))
         // The page shows the card; the hook doesn't toast it too.
         expect(mocks.toast).not.toHaveBeenCalled()
+    })
+})
+
+describe("the hero", () => {
+    const hero = async () => (await screen.findByRole("heading", { level: 1 })).closest("section")!
+
+    it("draws the pitch artwork behind it, seeded by the challenge and hidden from screen readers", async () => {
+        mocks.get.mockResolvedValue(ok(challengeView()))
+        renderPage()
+
+        const section = await hero()
+        expect(screen.getByRole("region", { name: "January Kickoff" })).toBe(section)
+        const art = section.querySelector<HTMLElement>("[data-default-art='cover']")!
+        expect(art).toBeTruthy()
+        expect(art.querySelector("svg")?.closest("[aria-hidden='true']")).toBeTruthy()
+        // The words are NOT inside the artwork's hidden layer.
+        expect(screen.getByRole("heading", { level: 1 }).closest("[aria-hidden='true']")).toBeNull()
+    })
+
+    it("the same challenge always gets the same artwork, another one may not", async () => {
+        const look = (el: Element) => {
+            const layer = el.querySelector("[data-default-art] [data-glow]")!
+            return `${layer.getAttribute("data-glow")}|${layer.getAttribute("data-flip")}`
+        }
+        mocks.get.mockResolvedValue(ok(challengeView()))
+        renderPage()
+        const first = look(await hero())
+        cleanup()
+
+        mocks.get.mockResolvedValue(ok(challengeView()))
+        renderPage()
+        expect(look(await hero())).toBe(first)
+    })
+
+    it("the large medal: unearned, ringed while joined, gold once done", async () => {
+        mocks.get.mockResolvedValue(ok(joinedView()))
+        renderPage()
+
+        const medal = within(await hero()).getByRole("img")
+        expect(medal.getAttribute("data-size")).toBe("lg")
+        expect(medal.getAttribute("aria-label")).toBe("January Kickoff, not earned yet, 50%")
+        expect(medal.querySelector("[data-testid='badge-arc']")).toBeTruthy()
+        cleanup()
+
+        mocks.get.mockResolvedValue(ok(completedView()))
+        renderPage()
+        expect(within(await hero()).getByRole("img").getAttribute("data-tier")).toBe("gold")
+    })
+
+    it("no badge: the challenge's icon on the large fallback circle", async () => {
+        mocks.get.mockResolvedValue(ok(challengeView({ badge: null })))
+        renderPage()
+
+        const section = await hero()
+        expect(within(section).queryByRole("img")).toBeNull()
+        const fallback = section.querySelector<HTMLElement>("[data-medal='fallback']")!
+        expect(fallback.style.width).toBe("112px")
+        expect(fallback.querySelector("[data-icon='mdi:run-fast']")).toBeTruthy()
+        expect(reward()).toBeNull()
+    })
+
+    it("the time chip is the dark one, urgent on the last days", async () => {
+        mocks.get.mockResolvedValue(ok(challengeView({ days_left: 1 })))
+        renderPage()
+
+        const chip = (await hero()).querySelector<HTMLElement>("[data-tone]")!
+        expect(chip.textContent).toBe("1 day left")
+        expect(chip.getAttribute("data-surface")).toBe("dark")
+        expect(chip.getAttribute("data-tone")).toBe("urgent")
+    })
+
+    it("no description, no empty line under the hero", async () => {
+        mocks.get.mockResolvedValue(ok(pastView()))
+        renderPage("december-dash")
+
+        const section = await hero()
+        expect(section.textContent).toContain("40 players in")
+        expect(section.nextElementSibling?.tagName).not.toBe("P")
     })
 })
 

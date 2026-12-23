@@ -39,12 +39,14 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/shared/components/ImageLightbox/MediaLightbox", () => ({
     default: ({
         media,
+        startIndex,
         onClose,
     }: {
         media: { file_url: string }[]
+        startIndex?: number
         onClose: () => void
     }) => (
-        <div data-testid="lightbox" data-src={media[0].file_url}>
+        <div data-testid="lightbox" data-src={media[0].file_url} data-start={startIndex ?? 0}>
             <button type="button" onClick={onClose}>
                 Close photo
             </button>
@@ -444,6 +446,38 @@ describe("reading a match", () => {
         expect(screen.getByTestId("lightbox").getAttribute("data-src")).toBe(
             "https://example.test/photo.jpg"
         )
+    })
+
+    it("a photo that fails to load is a Photo unavailable tile, not a button", () => {
+        render(
+            <MatchDetailModal
+                entry={makeEntry({
+                    photos: [
+                        { id: "p1", url: "https://example.test/gone.jpg", public_id: "p1" },
+                        { id: "p2", url: "https://example.test/fine.jpg", public_id: "p2" },
+                    ],
+                })}
+                onEdit={vi.fn()}
+                onClose={vi.fn()}
+            />
+        )
+
+        const first = screen.getByRole("button", { name: "View photo 1 of 2" })
+        fireEvent.error(first.querySelector("img")!)
+
+        // The failed one: words and an icon, nothing to tap.
+        expect(screen.queryByRole("button", { name: "View photo 1 of 2" })).toBeNull()
+        const tile = screen.getByText("Photo unavailable").parentElement!
+        expect(tile.tagName).not.toBe("BUTTON")
+        expect(tile.closest("button")).toBeNull()
+        expect(tile.querySelector("[data-icon='mdi:image-off-outline']")).toBeTruthy()
+        expect(tile.querySelector("img")).toBeNull()
+        fireEvent.click(tile)
+        expect(screen.queryByTestId("lightbox")).toBeNull()
+
+        // The other still opens, at its own place in the set.
+        fireEvent.click(screen.getByRole("button", { name: "View photo 2 of 2" }))
+        expect(screen.getByTestId("lightbox").getAttribute("data-start")).toBe("1")
     })
 
     it("keeps the verified club tick, on a verified stint only", () => {

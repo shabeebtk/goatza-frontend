@@ -8,10 +8,30 @@
 import { useRef } from "react"
 import { Icon } from "@iconify/react"
 
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import type { MatchFeatures } from "../../hooks/useMatchFeatures"
 import { FieldError } from "./fields"
 import type { MatchPhotos } from "./useMatchPhotos"
 import styles from "./MatchEntrySheet.module.css"
+
+/**
+ * A saved photo whose file has gone (deleted, an expired link) must not draw
+ * the broken-image box with its alt text spilling out of a 72px tile. It shows
+ * a quiet glyph instead, and the tile's remove button still takes it off. A
+ * photo just picked is a blob: URL, which does not fail.
+ */
+function PhotoTileImage({ src, label }: { src: string; label: string }) {
+    const { failed, imgProps } = useImageFailed(src)
+    if (failed) {
+        return (
+            <span className={styles.photoTileMissing} role="img" aria-label={`${label} unavailable`}>
+                <Icon icon="mdi:image-off-outline" width={22} height={22} aria-hidden="true" />
+            </span>
+        )
+    }
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt={label} {...imgProps} />
+}
 
 export default function MatchPhotosField({
     photos,
@@ -41,8 +61,7 @@ export default function MatchPhotosField({
             <ul className={styles.photoGrid}>
                 {photos.items.map((item, index) => (
                     <li key={item.key} className={styles.photoTile}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={item.previewUrl} alt={`Photo ${index + 1}`} />
+                        <PhotoTileImage src={item.previewUrl} label={`Photo ${index + 1}`} />
                         {item.status === "uploading" && (
                             <span className={styles.photoVeil}>
                                 <span className={styles.miniSpinner} aria-hidden="true" />

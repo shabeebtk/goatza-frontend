@@ -211,7 +211,7 @@ export default function MatchDiaryPage() {
         })
     }
 
-    // ── /matches?log=<id> ──────────────────────────────────────
+    // ── /matches?log=<id> (and log=new: the player card's "Log a match") ──
 
     const logId = useSearchParams().get("log")
     const handledLog = useRef<string | null>(null)
@@ -227,6 +227,11 @@ export default function MatchDiaryPage() {
         handledLog.current = logId
 
         void (async () => {
+            if (logId === "new") {
+                window.history.replaceState(null, "", "/matches")
+                setSheet({})
+                return
+            }
             const found = await lookUp(logId)
             // Left the page while it was being fetched: nothing to open here.
             if (window.location.pathname !== "/matches") return
@@ -344,6 +349,11 @@ export default function MatchDiaryPage() {
                 season
                     ? () =>
                         shareCard({ kind: "season", season, sportId: filters.sportId })
+                    : undefined
+            }
+            onPlayerCard={
+                season
+                    ? () => shareCard({ kind: "player", season, sportId: filters.sportId })
                     : undefined
             }
             compact={!isWide}

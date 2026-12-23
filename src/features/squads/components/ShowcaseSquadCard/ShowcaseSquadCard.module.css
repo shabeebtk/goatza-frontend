@@ -151,16 +151,24 @@
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+/* The slot. The pitch artwork fills it (DefaultArt is absolute), so it is
+   positioned and clips to its own corners. */
 .rowTile {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
   flex-shrink: 0;
   width: 64px;
   height: 64px;
+  overflow: hidden;
   border-radius: var(--radius-md);
-  background: var(--color-surface-raised);
-  color: var(--color-text-secondary);
+}
+
+/* The sport icon on the artwork: white at 60%, in both themes, because the
+   artwork is dark in both. */
+.rowTileArt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(var(--color-poster-ink-rgb), 0.6);
 }
 
 .rowText {

@@ -40,6 +40,12 @@ export const MATCH_FEATURES = {
         name: "Season report",
         message: "Get your season report with Pro.",
     },
+    /** Free keeps Ultimate. The sheet reads what is locked from the card's own `designs`. */
+    playerCards: {
+        key: "person.player_card_designs",
+        name: "Player card designs",
+        message: "Unlock every player card design with Pro.",
+    },
 } as const
 
 export type MatchFeature = keyof typeof MATCH_FEATURES

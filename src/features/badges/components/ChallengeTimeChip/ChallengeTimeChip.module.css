@@ -1,0 +1,51 @@
+/* A challenge's time as a chip. One line, never shrinks: the words are short
+   ("12 days left" is the longest) and the card gives the name the rest. */
+
+.chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semi);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The last two days. Red is the app's "last day" colour (--color-error),
+   with the -strong ink so the words still read on the tint. */
+.chip[data-tone="urgent"] {
+  border-color: color-mix(in srgb, var(--color-error) 40%, transparent);
+  background: color-mix(in srgb, var(--color-error) 12%, transparent);
+  color: var(--color-error-strong);
+}
+
+.chip[data-tone="ended"] {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* On the hero's always-dark artwork: the poster's white chip and ink. */
+.chip[data-surface="dark"] {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--color-poster-text);
+}
+
+.chip[data-surface="dark"][data-tone="urgent"] {
+  border-color: color-mix(in srgb, var(--primitive-red-400) 60%, transparent);
+  background: color-mix(in srgb, var(--primitive-red-400) 22%, transparent);
+  color: var(--color-poster-text);
+}
+
+.chip[data-surface="dark"][data-tone="ended"] {
+  background: transparent;
+  color: var(--color-poster-text-muted);
+}

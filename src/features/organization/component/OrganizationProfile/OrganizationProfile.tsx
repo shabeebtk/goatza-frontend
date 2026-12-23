@@ -15,6 +15,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { Icon } from "@iconify/react"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import DefaultArt from "@/shared/components/ui/DefaultArt/DefaultArt"
 import Button from "@/shared/components/ui/Button/Button"
 import Portal from "@/shared/components/ui/Portal/Portal"
 import { FadeTransition, OverlayPresence } from "@/shared/components/ui/Overlay"
@@ -41,6 +42,7 @@ import { EnquiryProvider } from "@/features/enquiries/EnquiryContext"
 import EnquireBar from "@/features/enquiries/components/EnquireBar/EnquireBar"
 import PageContactActions from "@/features/enquiries/components/PageContactActions/PageContactActions"
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import { usePageShowcase, usePublicPageShowcase } from "@/features/orgPage/hooks/usePageShowcase"
 import type { PageShowcase } from "@/features/orgPage/types"
 
@@ -373,6 +375,9 @@ function OrgProfileInner({ org, isOwn, orgId, isPublicView = false, publicPage }
     const headerEndRef = useRef<HTMLDivElement | null>(null)
 
     const [showAllLocations, setShowAllLocations] = useState(false)
+    // A cover that fails to load shows the sport-icon cover, as a missing one
+    // does. (The logo is an Avatar, which falls back to its initials itself.)
+    const cover = useImageFailed(org.cover_image)
 
     const { follow, unfollow } = useFollowOrg(orgId, org.username)
     const followLoading = follow.isPending || unfollow.isPending
@@ -435,7 +440,6 @@ function OrgProfileInner({ org, isOwn, orgId, isPublicView = false, publicPage }
     const allLocations = org.locations ?? []
     const visibleLocations = showAllLocations ? allLocations : allLocations.slice(0, 1)
     const primaryLocation = getPrimaryLocation(allLocations)
-    const primarySport = org.sports?.find((s) => s.is_primary) ?? org.sports?.[0]
     const orgInitials = org.name?.slice(0, 2).toUpperCase() ?? "OR"
 
 
@@ -459,17 +463,12 @@ function OrgProfileInner({ org, isOwn, orgId, isPublicView = false, publicPage }
 
                     {/* ── Cover ──────────────────────────────────────── */}
                     <div className={styles.coverWrap}>
-                        {org.cover_image ? (
-                            <img src={org.cover_image} alt="" className={styles.coverImg} />
+                        {org.cover_image && !cover.failed ? (
+                            <img src={org.cover_image} alt="" className={styles.coverImg} {...cover.imgProps} />
                         ) : (
-                            <div className={styles.coverFallback} aria-hidden="true">
-                                <Icon
-                                    icon={primarySport?.icon_name || "mdi:office-building"}
-                                    width={96}
-                                    height={96}
-                                />
-                                <div className={styles.coverGrid} aria-hidden="true" />
-                            </div>
+                            // The same pitch artwork as a person's empty cover,
+                            // seeded by the org so neighbouring pages differ.
+                            <DefaultArt variant="cover" seed={org.id} />
                         )}
                         <div className={styles.coverOverlay} aria-hidden="true" />
 
@@ -485,7 +484,8 @@ function OrgProfileInner({ org, isOwn, orgId, isPublicView = false, publicPage }
                             </button>
                         )}
 
-                        {!isMe && org.cover_image && (
+                        {/* A cover that failed to load has nothing to view. */}
+                        {!isMe && org.cover_image && !cover.failed && (
                             <button
                                 className={styles.coverViewBtn}
                                 onClick={() => setPhotoModal("cover")}

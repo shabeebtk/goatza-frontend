@@ -5,7 +5,7 @@
  * always there. Both values arrive already resolved by the server.
  */
 
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { PublicCV } from "../../services/cv.api"
@@ -117,5 +117,29 @@ describe("PublicCVView season", () => {
   it("has no season section when the server sends none", () => {
     render(<PublicCVView username="asha" cv={cv()} url={URL} />)
     expect(screen.queryByText(/This season/)).toBeNull()
+  })
+})
+
+describe("PublicCVView cover", () => {
+  const COVER = "https://cdn.test/covers/asha.webp"
+  const withCover = (cover_photo: string) =>
+    cv({ profile: { ...cv().profile, cover_photo } as PublicCV["profile"] })
+
+  it("no cover photo draws the pitch artwork", () => {
+    const { container } = render(<PublicCVView username="asha" cv={cv()} url={URL} />)
+    expect(container.querySelector("[data-default-art='cover']")).toBeTruthy()
+  })
+
+  it("a cover photo draws no artwork", () => {
+    const { container } = render(<PublicCVView username="asha" cv={withCover(COVER)} url={URL} />)
+    expect(container.querySelector(`img[src='${COVER}']`)).toBeTruthy()
+    expect(container.querySelector("[data-default-art]")).toBeNull()
+  })
+
+  it("a cover photo that fails to load falls back to the artwork", () => {
+    const { container } = render(<PublicCVView username="asha" cv={withCover(COVER)} url={URL} />)
+    fireEvent.error(container.querySelector(`img[src='${COVER}']`)!)
+    expect(container.querySelector(`img[src='${COVER}']`)).toBeNull()
+    expect(container.querySelector("[data-default-art='cover']")).toBeTruthy()
   })
 })

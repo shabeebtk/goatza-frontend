@@ -28,6 +28,7 @@ import { careerDuration, formatCareerRange } from "@/features/career/utils/caree
 import type { PublicPosition } from "@/features/profile/services/publicProfile.api"
 import type { CVPrimarySport, CVSeason } from "../../services/cv.api"
 import styles from "./PublicCVView.module.css"
+import CVImage from "./CVImage"
 
 // ── The card frame ────────────────────────────────────────────
 
@@ -177,12 +178,12 @@ export function CVCareerTimeline({ entries }: { entries: CareerEntry[] }) {
           return (
             <li key={entry.id} className={styles.timelineItem}>
               <span className={styles.timelineLogo} aria-hidden="true">
-                {logo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={logo} alt="" loading="lazy" decoding="async" />
-                ) : (
-                  organizationInitials(entry.organization_name)
-                )}
+                {/* A logo that fails to load shows the initials, as a missing one does. */}
+                <CVImage
+                  src={logo}
+                  loading="lazy"
+                  fallback={organizationInitials(entry.organization_name)}
+                />
               </span>
 
               <div className={styles.timelineBody}>

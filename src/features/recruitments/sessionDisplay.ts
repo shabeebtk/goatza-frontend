@@ -280,6 +280,44 @@ export function formatSessionDate(date: string, timeZone: string): string {
 }
 
 /**
+ * A day as the separate pieces a calendar tile draws: "Sat", "9", "Jan".
+ * English, like every trial date here (formatSessionDate is en-GB too).
+ */
+export type DateParts = { weekday: string; day: string; month: string }
+
+function datePartsOf(parsed: Date, timeZone: string): DateParts | null {
+    if (Number.isNaN(parsed.getTime())) return null
+    const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        ...SESSION_DATE_OPTIONS,
+    }).formatToParts(parsed)
+    const read = (type: Intl.DateTimeFormatPartTypes) =>
+        parts.find((part) => part.type === type)?.value ?? ""
+    const out = { weekday: read("weekday"), day: read("day"), month: read("month") }
+    return out.day && out.month ? out : null
+}
+
+/**
+ * The parts of a session's date, read EXACTLY as formatSessionDate reads it:
+ * a date-only string at noon UTC in the trial's zone (so it never shifts a
+ * day), an instant in that zone. The trial card's date tile is built from
+ * this, so the tile and the written date can never name two different days.
+ */
+export function sessionDateParts(date: string, timeZone: string): DateParts | null {
+    if (date.includes("T")) return instantDateParts(date, timeZone)
+    return datePartsOf(new Date(`${date}T12:00:00Z`), timeZone)
+}
+
+/** The parts of an instant (`event_date`, a deadline) in the venue's zone. */
+export function instantDateParts(
+    iso: string | null | undefined,
+    timeZone: string,
+): DateParts | null {
+    if (!iso) return null
+    return datePartsOf(new Date(iso), timeZone)
+}
+
+/**
  * "9:00 am" from "09:00:00". Null when the date carries no time.
  *
  * NO ZONE, and that is not an omission. `start_time` is a WALL CLOCK at the

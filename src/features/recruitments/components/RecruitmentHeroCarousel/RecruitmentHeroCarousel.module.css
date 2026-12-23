@@ -51,12 +51,9 @@
   flex: 0 0 100%;
   height: 100%;
   overflow: hidden;
-  /* The brand dark treatment from the mockup. It is the BACKGROUND of every
-     slide, not a fallback element: a video with no poster frame shows it
-     through, and a portrait image simply covers it. */
-  background:
-    radial-gradient(120% 90% at 70% 12%, rgba(0, 201, 110, 0.28), transparent 55%),
-    linear-gradient(200deg, #12291a 0%, #0a1a10 45%, #060d08 100%);
+  /* The artwork's own ground. A slide with no still draws the pitch artwork
+     (DefaultArt) over it; one with a still covers it with the image. */
+  background: #06100a;
 }
 
 .skeleton {

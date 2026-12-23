@@ -7,6 +7,7 @@ import { Icon } from "@iconify/react"
 import { Button } from "@/shared/components/ui"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import { authUrlWithNext } from "@/shared/services/authRedirect"
 import { profilePath } from "@/shared/services/profileUrl"
 import { useAuthStore } from "@/store/auth.store"
@@ -52,11 +53,13 @@ function Wordmark() {
 
 function Hero({ view }: { view: SquadInviteView }) {
   const { squad } = view
+  // A photo that fails to load shows the pitch, as a missing one does.
+  const photo = useImageFailed(squad.photo_url)
   return (
     <div className={styles.hero}>
-      {squad.photo_url ? (
+      {squad.photo_url && !photo.failed ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={squad.photo_url} alt="" className={styles.heroPhoto} />
+        <img src={squad.photo_url} alt="" className={styles.heroPhoto} {...photo.imgProps} />
       ) : (
         <div className={styles.pitch} aria-hidden="true">
           <span className={styles.pitchHalfway} />
@@ -80,14 +83,16 @@ function Header({ view }: { view: SquadInviteView }) {
     squad.season,
     countLabel(squad.members_count, "player", "players"),
   ].filter(Boolean)
+  // A logo that fails to load shows the initials, as a missing one does.
+  const logo = useImageFailed(organization.logo)
 
   return (
     <div className={styles.header}>
       <div className={styles.club}>
         <span className={styles.logoRing}>
-          {organization.logo ? (
+          {organization.logo && !logo.failed ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={organization.logo} alt="" className={styles.logo} />
+            <img src={organization.logo} alt="" className={styles.logo} {...logo.imgProps} />
           ) : (
             <span className={styles.logoInitials} aria-hidden="true">
               {organization.name.slice(0, 2).toUpperCase()}

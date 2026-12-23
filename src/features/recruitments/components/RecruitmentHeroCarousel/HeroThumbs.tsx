@@ -14,6 +14,8 @@
 
 import { Icon } from "@iconify/react"
 
+import DefaultArt from "@/shared/components/ui/DefaultArt/DefaultArt"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import { posterSrc } from "@/shared/services/mediaDelivery"
 import type { RecruitmentMedia } from "../../services/recruitments.api"
 import { formatDuration } from "./formatDuration"
@@ -33,6 +35,8 @@ interface HeroThumbsProps {
      */
     onActivate?: (index: number) => void
     className?: string
+    /** Seeds the artwork on a thumb with no still: the recruitment's id. */
+    artSeed?: string
 }
 
 export default function HeroThumbs({
@@ -41,58 +45,91 @@ export default function HeroThumbs({
     onSelect,
     onActivate,
     className,
+    artSeed,
 }: HeroThumbsProps) {
     if (media.length <= 1) return null
 
     return (
         <div className={`${styles.thumbs} ${className ?? ""}`}>
-            {media.map((item, i) => {
-                const isVideo = item.media_type === "video"
-                // Images use their own 640px thumbnail when one exists; a video
-                // uses its poster frame. `posterSrc` already encodes that
-                // fallback order, so the two cases read the same field set.
-                const still = isVideo
-                    ? posterSrc(item)
-                    : item.thumbnail_url || item.file_url
-                const duration = isVideo ? formatDuration(item.duration) : null
-                const active = i === index
-
-                return (
-                    <button
-                        key={item.id}
-                        type="button"
-                        className={`${styles.thumb} ${active ? styles.thumbActive : ""}`}
-                        aria-label={`${isVideo ? "Video" : "Photo"} ${i + 1} of ${media.length}`}
-                        aria-current={active}
-                        onClick={() => {
-                            if (active) onActivate?.(i)
-                            else onSelect(i)
-                        }}
-                    >
-                        {still && (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img
-                                src={still}
-                                alt=""
-                                className={styles.thumbImg}
-                                loading="lazy"
-                                decoding="async"
-                                draggable={false}
-                            />
-                        )}
-                        {isVideo && (
-                            <>
-                                <span className={styles.thumbPlay} aria-hidden="true">
-                                    <Icon icon="mdi:play" width={15} height={15} />
-                                </span>
-                                {duration && (
-                                    <span className={styles.thumbDuration}>{duration}</span>
-                                )}
-                            </>
-                        )}
-                    </button>
-                )
-            })}
+            {media.map((item, i) => (
+                <HeroThumb
+                    key={item.id}
+                    item={item}
+                    index={i}
+                    total={media.length}
+                    active={i === index}
+                    artSeed={artSeed}
+                    onPress={() => {
+                        if (i === index) onActivate?.(i)
+                        else onSelect(i)
+                    }}
+                />
+            ))}
         </div>
+    )
+}
+
+/**
+ * One thumb. Its own component so each can hold a `useImageFailed`: a thumb
+ * whose still fails to load shows the artwork tile, as one with no still does,
+ * never the broken-image icon.
+ */
+function HeroThumb({
+    item,
+    index,
+    total,
+    active,
+    artSeed,
+    onPress,
+}: {
+    item: RecruitmentMedia
+    index: number
+    total: number
+    active: boolean
+    artSeed?: string
+    onPress: () => void
+}) {
+    const isVideo = item.media_type === "video"
+    // Images use their own 640px thumbnail when one exists; a video uses its
+    // poster frame. `posterSrc` already encodes that fallback order, so the two
+    // cases read the same field set.
+    const still = isVideo ? posterSrc(item) : item.thumbnail_url || item.file_url
+    const stillImg = useImageFailed(still)
+    const duration = isVideo ? formatDuration(item.duration) : null
+
+    return (
+        <button
+            type="button"
+            className={`${styles.thumb} ${active ? styles.thumbActive : ""}`}
+            aria-label={`${isVideo ? "Video" : "Photo"} ${index + 1} of ${total}`}
+            aria-current={active}
+            onClick={onPress}
+        >
+            {still && !stillImg.failed ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                    src={still}
+                    alt=""
+                    className={styles.thumbImg}
+                    loading="lazy"
+                    decoding="async"
+                    draggable={false}
+                    {...stillImg.imgProps}
+                />
+            ) : (
+                // A span: a button holds phrasing content only.
+                <DefaultArt variant="tile" seed={artSeed ?? item.id} as="span" />
+            )}
+            {isVideo && (
+                <>
+                    <span className={styles.thumbPlay} aria-hidden="true">
+                        <Icon icon="mdi:play" width={15} height={15} />
+                    </span>
+                    {duration && (
+                        <span className={styles.thumbDuration}>{duration}</span>
+                    )}
+                </>
+            )}
+        </button>
     )
 }

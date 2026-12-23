@@ -11,6 +11,7 @@
  * and a made-up "0" would be a number nobody entered.
  */
 
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import { formatMatchDay, formatMatchDayLong } from "../../matchDates"
 import {
     HIGHLIGHT_LABELS,
@@ -68,6 +69,9 @@ export function MatchEntryCard({
     entry: MatchEntry
     onOpen: (entry: MatchEntry) => void
 }) {
+    // A thumb that fails to load is simply not drawn: the card lays out exactly
+    // as a match with no photo, never with the broken-image box.
+    const thumb = useImageFailed(entry.photo_url)
     return (
         <li className={styles.card}>
             <button
@@ -86,7 +90,7 @@ export function MatchEntryCard({
 
                 <MyNumbers entry={entry} />
 
-                {entry.photo_url && (
+                {entry.photo_url && !thumb.failed && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                         src={entry.photo_url}
@@ -94,6 +98,7 @@ export function MatchEntryCard({
                         className={styles.cardThumb}
                         loading="lazy"
                         decoding="async"
+                        {...thumb.imgProps}
                     />
                 )}
             </button>

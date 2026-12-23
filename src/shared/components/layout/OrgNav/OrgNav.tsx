@@ -24,6 +24,7 @@ import { unreadByAccount } from "@/features/Notifications/otherAccounts"
 import { useConversationsUnreadSummary } from "@/features/messages/hooks/useConversationQueries"
 import { useScrollChrome } from "@/shared/hooks/useScrollChrome"
 import { useHtmlFlag } from "@/shared/hooks/useHtmlFlag"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import { useSwitchAccount } from "@/shared/hooks/useSwitchAccount"
 import {
   ORG_PERMISSIONS,
@@ -325,6 +326,8 @@ function OrgLogoMark({
   orgName?: string
   roleName: string
 }) {
+  // A logo that fails to load shows the initials, as a missing one does.
+  const logo = useImageFailed(logoUrl)
   return (
     <Link
       href={`${orgBase(orgId)}/feed`}
@@ -332,8 +335,8 @@ function OrgLogoMark({
       className={styles.logoLink}
     >
       <div className={styles.logoImgWrap}>
-        {logoUrl ? (
-          <img src={logoUrl} alt="" aria-hidden="true" className={styles.logoImg} />
+        {logoUrl && !logo.failed ? (
+          <img src={logoUrl} alt="" aria-hidden="true" className={styles.logoImg} {...logo.imgProps} />
         ) : (
           <span className={styles.logoInitials}>{orgName?.slice(0, 2).toUpperCase() ?? "OR"}</span>
         )}

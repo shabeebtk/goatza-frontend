@@ -4,6 +4,8 @@ import Link from "next/link"
 import dayjs from "dayjs"
 import { Icon } from "@iconify/react"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import DefaultArt from "@/shared/components/ui/DefaultArt/DefaultArt"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import { useNavigation } from "@/shared/services/navigation.service"
 import { TYPE_LABEL } from "@/features/recruitments/recruitmentCopy"
 import type { SharedRecruitmentPreview } from "../../services/conversations.api"
@@ -84,6 +86,12 @@ export default function SharedRecruitmentMessage({
       </span>
     ) : null
 
+  // A cover that fails to load shows the trophy placeholder, as a missing one
+  // does. Before the early return, as hooks must be.
+  const cover = useImageFailed(
+    preview && !preview.unavailable ? preview.cover_url : null
+  )
+
   // ── Unavailable: deleted or no longer visible to the viewer ──
   if (!preview || preview.unavailable) {
     return (
@@ -129,17 +137,20 @@ export default function SharedRecruitmentMessage({
         >
           {/* Cover / sport placeholder */}
           <div className={styles.cover}>
-            {preview.cover_url ? (
+            {preview.cover_url && !cover.failed ? (
               <img
                 src={preview.cover_url}
                 alt=""
                 className={styles.coverImg}
                 loading="lazy"
+                {...cover.imgProps}
               />
             ) : (
-              <div className={styles.coverPlaceholder}>
-                <Icon icon="mdi:trophy-outline" width={30} height={30} />
-              </div>
+              // A trial with no poster (or a failed one): the pitch artwork,
+              // seeded by the trial, so it is the same shot its card shows.
+              <DefaultArt variant="cover" seed={preview.id} className={styles.coverPlaceholder}>
+                <Icon icon="mdi:trophy-outline" width={30} height={30} aria-hidden="true" />
+              </DefaultArt>
             )}
             {closedTag && <span className={styles.statusTag}>{closedTag}</span>}
           </div>

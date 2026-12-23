@@ -1,8 +1,12 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Icon } from "@iconify/react"
+import PlayersRail from "@/features/explore/components/PlayersRail/PlayersRail"
+import OrgsRail from "@/features/explore/components/OrgsRail/OrgsRail"
+import { useAuthStore } from "@/store/auth.store"
 import SearchInput from "../SearchInput/SearchInput"
 import RecentSearches from "../RecentSearches/RecentSearches"
 import SearchPostsList from "../SearchPostsList/SearchPostsList"
@@ -22,10 +26,20 @@ const TEAMS_TYPES = "club,team"
 const ACADEMY_TYPES = "academy"
 const DEBOUNCE_MS = 350
 
+/** Open trials are a player's list: a club has no trial to apply to, and
+ *  /recruitments from the org dashboard would leave it. */
+const OPEN_TRIALS_HREF = "/recruitments"
+
 /**
  * /search — one query fans out to Players / Teams & Clubs / Academies rails and
- * a vertical Posts feed (LinkedIn-style sectioned results). Empty input shows
- * recent searches.
+ * a vertical Posts feed (LinkedIn-style sectioned results).
+ *
+ * Idle (nothing typed, or under the 2-character threshold) it is a start
+ * screen rather than a blank page: recent searches when there are any (or one
+ * line saying what can be searched), Quick picks into the explore lists and
+ * open trials, then the same "near you" players rail and Academies rail the
+ * Explore page shows. Those rails are mounted ONLY while idle, so a search
+ * never runs their queries underneath its own.
  *
  * The URL `?q=` is the single source of truth for the *committed* (debounced)
  * query — it drives every section hook and is restored on back-navigation from
@@ -39,6 +53,7 @@ export default function SearchPage() {
   const searchParams = useSearchParams()
   const spString = searchParams.toString()
   const { toExploreList } = useNavigation()
+  const isOrgAdminView = useAuthStore((s) => s.isOrgAdminView)
 
   // URL is the source of truth for the committed query.
   const committedQ = searchParams.get("q") ?? ""
@@ -155,12 +170,66 @@ export default function SearchPage() {
       </header>
 
       {!active ? (
-        <RecentSearches
-          recents={recents}
-          onPick={runRecent}
-          onRemove={remove}
-          onClear={clear}
-        />
+        <div className={styles.start}>
+          {recents.length > 0 ? (
+            <RecentSearches
+              recents={recents}
+              onPick={runRecent}
+              onRemove={remove}
+              onClear={clear}
+            />
+          ) : (
+            <p className={styles.startHint}>
+              Search players, clubs, academies and posts
+            </p>
+          )}
+
+          <nav className={styles.quickPicks} aria-labelledby="search-quick-picks">
+            <h2 id="search-quick-picks" className={styles.startHeading}>
+              Quick picks
+            </h2>
+            <ul className={styles.chips}>
+              <li>
+                <Link href={toExploreList("players")} className={styles.chip}>
+                  <Icon icon="mdi:run" width={18} height={18} aria-hidden="true" />
+                  Players
+                </Link>
+              </li>
+              <li>
+                <Link href={toExploreList("academies")} className={styles.chip}>
+                  <Icon icon="mdi:school-outline" width={18} height={18} aria-hidden="true" />
+                  Academies
+                </Link>
+              </li>
+              <li>
+                <Link href={toExploreList("organizations")} className={styles.chip}>
+                  <Icon icon="mdi:shield-outline" width={18} height={18} aria-hidden="true" />
+                  Clubs &amp; teams
+                </Link>
+              </li>
+              {!isOrgAdminView && (
+                <li>
+                  <Link href={OPEN_TRIALS_HREF} className={styles.chip}>
+                    <Icon icon="mdi:whistle-outline" width={18} height={18} aria-hidden="true" />
+                    Open trials
+                  </Link>
+                </li>
+              )}
+            </ul>
+          </nav>
+
+          {/* Exactly as ExplorePage mounts them: the nearby rail hides itself
+              with no location on the profile. */}
+          <div className={styles.startRails}>
+            <PlayersRail mode="nearby" />
+            <OrgsRail
+              types={ACADEMY_TYPES}
+              nearbyTitle="Academies"
+              popularTitle="academies"
+              seeAllHref={toExploreList("academies")}
+            />
+          </div>
+        </div>
       ) : allEmpty ? (
         <div className={styles.emptyState} role="status">
           <Icon

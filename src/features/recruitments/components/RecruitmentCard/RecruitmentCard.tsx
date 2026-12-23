@@ -4,7 +4,9 @@ import { useState } from "react"
 import Link from "next/link"
 import { Icon } from "@iconify/react"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import DefaultArt from "@/shared/components/ui/DefaultArt/DefaultArt"
 import { useProgressiveSrc } from "@/shared/hooks/useProgressiveSrc"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import { useNavigation } from "@/shared/services/navigation.service"
 import { recruitmentUrl } from "@/shared/services/recruitmentUrl"
 import { useAuthStore } from "@/store/auth.store"
@@ -19,11 +21,15 @@ import {
   firstLiveSession,
   formatInstant,
   formatSessionDate,
+  instantDateParts,
+  sessionDateParts,
   upcomingSessions,
 } from "../../sessionDisplay"
 import { canShareRecruitment } from "../../canShareRecruitment"
 import { FALLBACK_TRIAL_TIME_ZONE, isTrialOver } from "../../trialEnded"
 import { Recruitment } from "../../services/recruitments.api"
+import { PILL_CLASS, pickPill } from "./cardPill"
+import RecruitmentCardRow, { type DateTile } from "./RecruitmentCardRow"
 
 // ── Variant ───────────────────────────────────────────────────
 
@@ -50,52 +56,8 @@ export type RecruitmentCardVariant = "owner" | "viewer"
  */
 const PROGRESSIVE_CARDS = 2
 
-// ── Status pill ───────────────────────────────────────────────
-
-/**
- * EXACTLY ONE pill, picked in this order. There used to be three separate
- * badges in three positions — "APPLICATIONS CLOSED" top-right on a wide card
- * and bottom-left on a narrow one, DRAFT / ENDED top-left — which is three
- * places to look for one idea.
- *
- * Amber is reserved for the one that changes daily; "Live" is deliberately
- * quiet, because it is the normal state and not an event.
- */
-type PillTone = "draft" | "closing" | "live" | "closed" | "ended"
-
-type Pill = { label: string; tone: PillTone; dot: boolean }
-
-const CLOSING_SOON_DAYS = 7
-
-function pickPill(args: {
-  isDraft: boolean
-  trialOver: boolean
-  accepting: boolean
-  days: number | null
-}): Pill | null {
-  const { isDraft, trialOver, accepting, days } = args
-
-  if (isDraft) return { label: "Draft", tone: "draft", dot: false }
-
-  if (accepting && days !== null && days >= 0 && days <= CLOSING_SOON_DAYS) {
-    // "0 days left" is not a thing anybody says.
-    const label =
-      days === 0 ? "Last day" : days === 1 ? "1 day left" : `${days} days left`
-    return { label, tone: "closing", dot: true }
-  }
-
-  if (accepting) return { label: "Live", tone: "live", dot: true }
-  if (!trialOver) return { label: "Closed", tone: "closed", dot: false }
-  return { label: "Ended", tone: "ended", dot: false }
-}
-
-const PILL_CLASS: Record<PillTone, string> = {
-  draft: "pillDraft",
-  closing: "pillClosing",
-  live: "pillLive",
-  closed: "pillClosed",
-  ended: "pillEnded",
-}
+// The status pill (pickPill, PILL_CLASS) lives in ./cardPill: both layouts
+// draw it from that one rule.
 
 // ── Helpers ───────────────────────────────────────────────────
 
@@ -150,6 +112,15 @@ interface RecruitmentCardProps {
    * thumb. Left off (a preview, a one-off) the card takes the cheap path.
    */
   index?: number
+  /**
+   * "poster" (the default, so every caller that says nothing is unchanged):
+   * the 4:5 card the rails and the create preview show. "row": the compact
+   * ~120px row the LISTS use, so a phone shows about five trials a screen
+   * instead of one and a half. A second LAYOUT of the same card: every value
+   * below is worked out once, here, and only the markup differs
+   * (RecruitmentCardRow).
+   */
+  layout?: "poster" | "row"
 }
 
 // ── Component ─────────────────────────────────────────────────
@@ -159,6 +130,7 @@ export default function RecruitmentCard({
   showOrg = true,
   variant,
   index,
+  layout = "poster",
 }: RecruitmentCardProps) {
   const { toRecruitment, toProfile } = useNavigation()
   const [shareOpen, setShareOpen] = useState(false)
@@ -172,10 +144,16 @@ export default function RecruitmentCard({
   // Hooks before the early return below, always — a draft that renders null
   // for a viewer must not change how many hooks ran.
   const isFirstCard = index === 0
+  // The row draws the cover as a 76px thumbnail, which the 640px thumb
+  // already more than fills: upgrading it to the full file would download a
+  // second copy for nothing. So only the poster upgrades.
   const coverSrc = useProgressiveSrc(
     cover,
-    index !== undefined && index < PROGRESSIVE_CARDS
+    layout === "poster" && index !== undefined && index < PROGRESSIVE_CARDS
   )
+  // A cover that fails to load gives the card its no-media layout, exactly as
+  // a trial with no cover gets.
+  const coverImg = useImageFailed(coverSrc)
 
   /**
    * The variant comes from WHO IS ACTING, never from which page the card is
@@ -267,6 +245,14 @@ export default function RecruitmentCard({
         .join(" · ")
     : [venuePrimary, distance].filter(Boolean).join(" · ")
 
+  // The venue's tooltip: the full centre ("Corporation Stadium · Kannur ·
+  // 6 km · Mon 20 Oct"), or the city behind a stadium name.
+  const venueTitle = nearestCentre
+    ? [nearestCentre.venue_name?.trim(), venueValue].filter(Boolean).join(" · ")
+    : venueName && city
+      ? city
+      : venueValue
+
   // "+2 more centres" — quiet, and only where there is more than one place to
   // be. `upcomingSessions` decides what counts as live so this agrees with
   // the dates the apply picker will actually offer.
@@ -314,6 +300,21 @@ export default function RecruitmentCard({
   })
   const date = trialDay ?? (deadlineDay ? `Apply by ${deadlineDay}` : null)
 
+  // The SAME day, in pieces, for the row's calendar tile: the first live
+  // session (or event_date for an old payload) and otherwise the deadline,
+  // read in the venue's zone exactly as the two strings above are.
+  const trialDayParts = opening
+    ? sessionDateParts(opening.date, timeZone)
+    : instantDateParts(recruitment.event_date, timeZone)
+  const deadlineParts = trialDayParts
+    ? null
+    : instantDateParts(recruitment.application_deadline, timeZone)
+  const dateTile: DateTile | null = trialDayParts
+    ? { kind: "trial", ...trialDayParts }
+    : deadlineParts
+      ? { kind: "deadline", day: deadlineParts.day, month: deadlineParts.month }
+      : null
+
   // Informational, never prohibitive. Dropped when the pill already says it.
   const rawBadge = match?.eligibility_badge ?? null
   const badge =
@@ -327,7 +328,7 @@ export default function RecruitmentCard({
   // says why. Nothing here touches Apply — that stays server-derived.
   const isMuted = match?.is_eligible === false
 
-  const hasCover = !!coverSrc
+  const hasCover = !!coverSrc && !coverImg.failed
   const photoCount = recruitment.media_count ?? 0
   const isLookingForPlayers = recruitment.recruitment_type === "player_looking"
 
@@ -344,6 +345,67 @@ export default function RecruitmentCard({
     : applications > 0
       ? `${fmtCount(applications)} applied`
       : null
+
+  const href = toRecruitment(recruitment.id)
+  const orgHref = toProfile(recruitment.organization.username, "organization")
+  const onToggleSave = () => toggleSave.mutate(recruitment.id)
+  const onShare = () => setShareOpen(true)
+
+  const shareSheet = canShare ? (
+    <ShareSheet
+      open={shareOpen}
+      onClose={() => setShareOpen(false)}
+      target={{ type: "recruitment", id: recruitment.id }}
+      shareUrl={recruitmentUrl(recruitment.id)}
+      previewNode={
+        <RecruitmentSharePreview
+          title={recruitment.title}
+          orgName={recruitment.organization.name}
+          sportName={recruitment.sport.name}
+          sportIcon={recruitment.sport.icon_name}
+        />
+      }
+    />
+  ) : null
+
+  if (layout === "row") {
+    return (
+      <RecruitmentCardRow
+        recruitment={recruitment}
+        titleId={titleId}
+        href={href}
+        orgHref={showOrg ? orgHref : null}
+        isOwner={isOwner}
+        isDraft={isDraft}
+        isMuted={isMuted}
+        trialOver={trialOver}
+        isSaved={isSaved}
+        canShare={canShare}
+        pill={pill}
+        badge={badge}
+        isBestMatch={isBestMatch}
+        venueValue={venueValue}
+        venueTitle={venueTitle}
+        otherCentres={otherCentres}
+        date={date}
+        dateTile={dateTile}
+        ageFeeValue={ageFeeValue}
+        countLabel={countLabel}
+        sortedPositions={sortedPositions}
+        matched={matched}
+        cover={
+          hasCover
+            ? { src: coverSrc, eager: isFirstCard, imgProps: coverImg.imgProps }
+            : null
+        }
+        actionLabel={actionLabel}
+        onToggleSave={onToggleSave}
+        onShare={onShare}
+      >
+        {shareSheet}
+      </RecruitmentCardRow>
+    )
+  }
 
   return (
     <div className={styles.cardWrap}>
@@ -379,6 +441,7 @@ export default function RecruitmentCard({
                 className={styles.mediaImg}
                 loading={isFirstCard ? "eager" : "lazy"}
                 decoding="async"
+                {...coverImg.imgProps}
               />
               <span className={styles.mediaScrim} aria-hidden="true" />
               {ageSummary && (
@@ -393,32 +456,35 @@ export default function RecruitmentCard({
                 </span>
               )}
             </>
-          ) : isDraft ? (
-            // Dashed and all but empty on purpose: there is nothing to show
-            // yet, and the slot says so rather than pretending otherwise.
-            <span className={styles.mediaDraft}>
-              <Icon icon="mdi:image-outline" width={22} height={22} />
-            </span>
-          ) : isLookingForPlayers ? (
-            // A different SHAPE from the trial panel below — centred, not
-            // cornered — so the two types are told apart before the title is
-            // read.
-            <span className={styles.mediaSeeking}>
-              <Icon icon="mdi:account-search-outline" className={styles.mediaSeekingIcon} />
-              <span className={styles.mediaSeekingText}>Looking for players</span>
-            </span>
           ) : (
-            <span className={styles.mediaSport}>
-              <Icon
-                icon={recruitment.sport.icon_name || "mdi:trophy-outline"}
-                className={styles.mediaWatermark}
-                aria-hidden="true"
-              />
-              <span className={styles.mediaSportName}>
-                {recruitment.sport.name}
-              </span>
-              {ageSummary && <span className={styles.ageBand}>{ageSummary}</span>}
-            </span>
+            // No cover, or one that failed: the pitch artwork, seeded by the
+            // trial so a list of posterless trials is not one picture
+            // repeated. The three states below are laid on top of it, as they
+            // used to be laid on a flat panel.
+            <DefaultArt variant="poster" seed={recruitment.id}>
+              {isDraft ? (
+                // Dashed and all but empty on purpose: there is nothing to show
+                // yet, and the slot says so rather than pretending otherwise.
+                <span className={styles.mediaDraft}>
+                  <Icon icon="mdi:image-outline" width={22} height={22} />
+                </span>
+              ) : isLookingForPlayers ? (
+                // A different SHAPE from the trial panel below — centred, not
+                // cornered — so the two types are told apart before the title
+                // is read.
+                <span className={styles.mediaSeeking}>
+                  <Icon icon="mdi:account-search-outline" className={styles.mediaSeekingIcon} />
+                  <span className={styles.mediaSeekingText}>Looking for players</span>
+                </span>
+              ) : (
+                <span className={styles.mediaSport}>
+                  <span className={styles.mediaSportName}>
+                    {recruitment.sport.name}
+                  </span>
+                  {ageSummary && <span className={styles.ageBand}>{ageSummary}</span>}
+                </span>
+              )}
+            </DefaultArt>
           )}
         </div>
 
@@ -435,7 +501,7 @@ export default function RecruitmentCard({
               above the title, both with CSS only — the markup keeps the
               order that belongs in it. */}
           <div className={styles.rowTop}>
-            <Link href={toRecruitment(recruitment.id)} className={styles.titleLink}>
+            <Link href={href} className={styles.titleLink}>
               <h3 id={titleId} className={styles.title}>
                 {recruitment.title}
               </h3>
@@ -449,10 +515,7 @@ export default function RecruitmentCard({
           </div>
 
           {showOrg && (
-            <Link
-              href={toProfile(recruitment.organization.username, "organization")}
-              className={styles.orgLink}
-            >
+            <Link href={orgHref} className={styles.orgLink}>
               <Avatar
                 src={recruitment.organization.logo}
                 initials={recruitment.organization.name?.slice(0, 2).toUpperCase()}
@@ -478,15 +541,7 @@ export default function RecruitmentCard({
             {venueValue && (
               <span
                 className={`${styles.fact} ${styles.factVenue}`}
-                title={
-                  nearestCentre
-                    ? [nearestCentre.venue_name?.trim(), venueValue]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : venueName && city
-                      ? city
-                      : venueValue
-                }
+                title={venueTitle}
               >
                 <Icon icon="mdi:map-marker-outline" width={13} height={13} />
                 <span className={styles.factText}>{venueValue}</span>
@@ -554,7 +609,7 @@ export default function RecruitmentCard({
                   <button
                     type="button"
                     className={`${styles.iconBtn} ${isSaved ? styles.iconBtnOn : ""}`}
-                    onClick={() => toggleSave.mutate(recruitment.id)}
+                    onClick={onToggleSave}
                     aria-pressed={isSaved}
                     aria-label={isSaved ? "Remove from saved" : "Save recruitment"}
                     title={isSaved ? "Saved" : "Save"}
@@ -570,7 +625,7 @@ export default function RecruitmentCard({
                 <button
                   type="button"
                   className={styles.iconBtn}
-                  onClick={() => setShareOpen(true)}
+                  onClick={onShare}
                   aria-label="Share recruitment"
                   title="Share"
                 >
@@ -583,7 +638,7 @@ export default function RecruitmentCard({
               </div>
               )}
 
-              <Link href={toRecruitment(recruitment.id)} className={styles.actionBtn}>
+              <Link href={href} className={styles.actionBtn}>
                 {actionLabel}
                 <Icon icon="mdi:arrow-right" width={14} height={14} />
               </Link>
@@ -592,22 +647,7 @@ export default function RecruitmentCard({
         </div>
       </article>
 
-      {canShare && (
-      <ShareSheet
-        open={shareOpen}
-        onClose={() => setShareOpen(false)}
-        target={{ type: "recruitment", id: recruitment.id }}
-        shareUrl={recruitmentUrl(recruitment.id)}
-        previewNode={
-          <RecruitmentSharePreview
-            title={recruitment.title}
-            orgName={recruitment.organization.name}
-            sportName={recruitment.sport.name}
-            sportIcon={recruitment.sport.icon_name}
-          />
-        }
-      />
-      )}
+      {shareSheet}
     </div>
   )
 }

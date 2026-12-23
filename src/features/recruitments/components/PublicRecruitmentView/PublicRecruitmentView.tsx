@@ -47,10 +47,12 @@ import { useRouter } from "next/navigation"
 import { Icon } from "@iconify/react"
 
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import DefaultArt from "@/shared/components/ui/DefaultArt/DefaultArt"
 import { authUrlWithNext } from "@/shared/services/authRedirect"
 import { posterSrc } from "@/shared/services/mediaDelivery"
 import { recruitmentDetailPath } from "@/shared/services/recruitmentUrl"
 import { useAuthStore } from "@/store/auth.store"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import { ageGroupGenderWord, formatBirthYears, formatReportingTime } from "../../eligibility"
 import { formatCountdown } from "../../countdown"
 import { canShareRecruitment } from "../../canShareRecruitment"
@@ -155,6 +157,22 @@ function RecruitmentUnavailable({ nextPath }: { nextPath: string }) {
 }
 
 // ── Sections ──────────────────────────────────────────────────
+
+/**
+ * The poster image, or the pitch artwork when there is none. A cover that
+ * fails to load (this page is server-rendered, so it can fail before React is
+ * listening) gets the artwork too: a failed picture looks like a missing one.
+ * Seeded by the trial, so it is the same shot the in-app card and detail draw.
+ */
+function HeroCover({ src, seed }: { src: string; seed: string }) {
+  const { failed, imgProps } = useImageFailed(src)
+  if (!src || failed) return <DefaultArt variant="poster" seed={seed} />
+  // Plain <img>, same call RecruitmentHeroCarousel makes: the src is on the
+  // media domain and next/image would need it in remotePatterns for no gain on
+  // a full-bleed image that is already the right size.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="" className={styles.heroImg} decoding="async" {...imgProps} />
+}
 
 function Sect({ children }: { children: React.ReactNode }) {
   return <h2 className={styles.sectHead}>{children}</h2>
@@ -266,15 +284,7 @@ export default function PublicRecruitmentView({
     <article className={styles.page}>
       {/* ── Poster ── */}
       <header className={styles.hero}>
-        {coverSrc ? (
-          // Plain <img>, same call RecruitmentHeroCarousel makes: the src is on
-          // the media domain and next/image would need it in remotePatterns for
-          // no gain on a full-bleed image that is already the right size.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={coverSrc} alt="" className={styles.heroImg} decoding="async" />
-        ) : (
-          <div className={styles.heroEmpty} aria-hidden="true" />
-        )}
+        <HeroCover src={coverSrc} seed={r.id} />
 
         <div className={styles.scrim}>
           <div className={styles.chips}>

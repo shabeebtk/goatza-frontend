@@ -172,28 +172,16 @@
   display: none;
 }
 
-/* ── State 2: no photo, open trial. A tinted panel, the sport's glyph as
-   a watermark behind it, the sport named small in the corner. ── */
+/* ── States 2-4 sit on the pitch artwork (DefaultArt, poster), which IS
+   the panel now: it fills .media, and these are laid on it with no ground
+   of their own. The artwork is dark in both themes, so every colour here
+   is a poster token, never a theme one. ── */
+
+/* ── State 2: no photo, open trial. The sport named small in the corner. ── */
 .mediaSport {
   position: absolute;
   inset: 0;
   display: block;
-  /* --color-brand-muted rather than -subtle: an 8% tint over a near-black
-     ground is invisible, and the panel has to read as a panel rather than
-     as the top half of one long dark rectangle. */
-  background:
-    linear-gradient(160deg, var(--color-brand-muted), transparent 72%),
-    rgb(var(--color-poster-ground-rgb));
-}
-
-.mediaWatermark {
-  position: absolute;
-  right: -14%;
-  bottom: 6%;
-  width: 78%;
-  height: 78%;
-  color: var(--color-brand);
-  opacity: 0.16;
 }
 
 /* The panel's BOTTOM-left, not its top: on a poster the top-left corner
@@ -231,9 +219,6 @@
   padding: 12px;
   text-align: center;
   color: var(--color-poster-text-muted);
-  background:
-    radial-gradient(70% 55% at 50% 42%, var(--color-brand-muted), transparent 72%),
-    rgb(var(--color-poster-ground-rgb));
 }
 
 .mediaSeekingIcon {
@@ -261,7 +246,6 @@
   border: 1.5px dashed rgba(var(--color-poster-ink-rgb), 0.3);
   border-radius: inherit;
   color: var(--color-poster-text-muted);
-  background: rgb(var(--color-poster-ground-rgb));
 }
 
 /* The age band and the photo count belong to the ROW's small media box.
@@ -995,19 +979,11 @@
     text-shadow: none;
   }
 
-  .mediaSport {
-    background:
-      linear-gradient(160deg, var(--color-brand-subtle), transparent 70%),
-      var(--color-surface-raised);
-  }
-
+  /* The no-photo states stay on the pitch artwork here too, and it is
+     dark in both themes: their colours stay the poster's. */
   .mediaSeeking {
     gap: 6px;
     padding: 6px;
-    color: var(--color-text-secondary);
-    background:
-      radial-gradient(70% 55% at 50% 42%, var(--color-brand-subtle), transparent 70%),
-      var(--color-surface-raised);
   }
 
   .mediaSeekingIcon {
@@ -1017,13 +993,6 @@
 
   .mediaSeekingText {
     font-size: 0.6rem;
-    color: var(--color-text-muted);
-  }
-
-  .mediaDraft {
-    border-color: var(--color-border);
-    color: var(--color-text-muted);
-    background: var(--color-surface-raised);
   }
 
   .mediaSportName {
@@ -1032,7 +1001,6 @@
     left: 7px;
     right: 7px;
     font-size: 0.6rem;
-    color: var(--color-text-secondary);
   }
 
   /* The age band, bottom-left of the slot in both the photo and the tinted
@@ -1047,7 +1015,8 @@
     font-size: 1rem;
     font-weight: var(--weight-bold);
     letter-spacing: var(--tracking-wide);
-    color: var(--color-text-secondary);
+    /* On the artwork or on a photo's scrim: dark either way. */
+    color: var(--color-poster-text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

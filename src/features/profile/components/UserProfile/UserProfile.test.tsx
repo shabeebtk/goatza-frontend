@@ -5,7 +5,7 @@
  * player with nothing filled in keeps both.
  */
 
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({ profile: {} as Record<string, unknown>, sports: [] as unknown[] }))
@@ -63,7 +63,7 @@ vi.mock("@/features/scouting/components/WatchButton/WatchButton", () => ({ defau
 
 import UserProfile from "./UserProfile"
 
-const show = (role: string, isOwn = true) => {
+const show = (role: string, isOwn = true, extra: Record<string, unknown> = {}) => {
   mocks.profile = {
     id: "u1",
     username: "priya",
@@ -74,8 +74,9 @@ const show = (role: string, isOwn = true) => {
     following_count: "0",
     connections_count: "0",
     location: null,
+    ...extra,
   }
-  render(<UserProfile username="priya" isOwn={isOwn} />)
+  return render(<UserProfile username="priya" isOwn={isOwn} />)
 }
 
 const NUDGE = "Add your sports to help scouts find you"
@@ -118,5 +119,35 @@ describe("every other role", () => {
     expect(screen.getByTitle("Age group").textContent).toBe("Senior")
     expect(screen.getByText(NUDGE)).toBeTruthy()
     expect(screen.queryByText("Your pages row")).toBeNull()
+  })
+})
+
+describe("the cover", () => {
+  it("no cover draws the pitch artwork in the cover's place", () => {
+    const { container } = show("player", false)
+    expect(container.querySelector("[data-default-art='cover']")).toBeTruthy()
+    expect(container.querySelector("img[alt='Cover']")).toBeNull()
+  })
+
+  it("a cover photo draws no artwork", () => {
+    const { container } = show("player", false, { cover_photo: "https://cdn.test/covers/me.webp" })
+    expect(container.querySelector("img[alt='Cover']")).toBeTruthy()
+    expect(container.querySelector("[data-default-art]")).toBeNull()
+  })
+
+  it("a cover photo that fails to load renders exactly as no cover", () => {
+    const none = show("player", false).container.innerHTML
+    cleanup()
+
+    const { container } = show("player", false, { cover_photo: "https://cdn.test/covers/gone.webp" })
+    const img = container.querySelector("img")
+    expect(img?.getAttribute("alt")).toBe("Cover")
+
+    fireEvent.error(img!)
+
+    expect(container.querySelector("img")).toBeNull()
+    expect(screen.queryByAltText("Cover")).toBeNull()
+    expect(container.querySelector("[data-default-art='cover']")).toBeTruthy()
+    expect(container.innerHTML).toBe(none)
   })
 })

@@ -35,6 +35,7 @@ import {
     matchSummarySchema,
     myGoalsOf,
     normalizeVideoUrl,
+    playerCardSchema,
     playerMatchSummarySchema,
     seasonReportSchema,
     upcomingMatchListSchema,
@@ -51,6 +52,7 @@ import {
     type MatchStatus,
     type MatchSummary,
     type MatchType,
+    type PlayerCardData,
     type PlayerMatchSummary,
     type SeasonReport,
     type UpcomingMatchList,
@@ -369,6 +371,19 @@ export const fetchSeasonReportApi = async (season?: number): Promise<SeasonRepor
         params: { season },
     })
     return seasonReportSchema.parse(res.data.data)
+}
+
+/**
+ * The player card's numbers for one season: what the share sheet needs to know
+ * which looks it can offer (none without a match, no Milestone without a
+ * moment) and which the plan includes. The image itself is /card/player.
+ */
+export const fetchPlayerCardApi = async (season: number, sportId?: string): Promise<PlayerCardData> => {
+    const res = await api.get(`${BASE}/card/player`, {
+        actor: { type: "user" },
+        params: { season, sport_id: sportId || undefined },
+    })
+    return playerCardSchema.parse(res.data.data)
 }
 
 /** The same year as a spreadsheet, one row a match. Same plan rule. */

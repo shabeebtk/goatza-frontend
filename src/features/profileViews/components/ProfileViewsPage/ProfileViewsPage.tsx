@@ -19,6 +19,7 @@ import { useNavigation } from "@/shared/services/navigation.service"
 import { useAuthStore } from "@/store/auth.store"
 
 import { useProfileViewsList } from "../../hooks/useProfileViews"
+import { hasEnoughViewDays } from "../../viewsChart"
 import {
   DEFAULT_PROFILE_VIEW_WINDOW,
   PROFILE_VIEWERS_FEATURE,
@@ -226,7 +227,9 @@ function Summary({ first }: { first: ProfileViewsFirstPage }) {
         ))}
       </ul>
 
-      {first.trend.length > 0 && <DailyViewsChart points={first.trend} />}
+      {/* Views on fewer than 3 days: no chart. The total, the tiles and the
+          list above and below it already say everything those views are. */}
+      {hasEnoughViewDays(first.trend) && <DailyViewsChart points={first.trend} />}
 
       {first.top_places.length > 0 && (
         <div className={styles.places}>

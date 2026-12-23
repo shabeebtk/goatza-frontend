@@ -1,5 +1,5 @@
 /**
- * Fetching a match or season share image. The routes read the caller's bearer
+ * Fetching a match, season or player share image. The routes read the caller's bearer
  * token, which an `<img src>` doesn't send, so the image is fetched here and
  * shown as a blob. The token is made fresh first: an expired one comes back as
  * the same 404 as "not yours".
@@ -22,13 +22,19 @@ export const matchCardUrl = (target: MatchShareTarget, look: CardLook): string =
     }
     params.set("season", String(target.season))
     if (target.sportId) params.set("sport_id", target.sportId)
+    if (target.kind === "player") {
+        if (target.milestone) params.set("milestone", target.milestone)
+        return `/card/player?${params}`
+    }
     return `/card/season?${params}`
 }
 
-export const matchCardFileName = (target: MatchShareTarget): string =>
-    target.kind === "match"
-        ? `goatza-match-${target.date}.png`
-        : `goatza-season-${target.season}.png`
+/** The saved file's name. A player card names its design: one season, five looks. */
+export const matchCardFileName = (target: MatchShareTarget, design?: string): string => {
+    if (target.kind === "match") return `goatza-match-${target.date}.png`
+    if (target.kind === "player") return `goatza-player-card-${target.season}-${design ?? "ultimate"}.png`
+    return `goatza-season-${target.season}.png`
+}
 
 export async function fetchMatchCardBlob(
     target: MatchShareTarget,

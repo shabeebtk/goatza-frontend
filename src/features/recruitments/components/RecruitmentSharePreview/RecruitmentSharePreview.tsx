@@ -1,6 +1,7 @@
 "use client"
 
 import { Icon } from "@iconify/react"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import styles from "./RecruitmentSharePreview.module.css"
 
 /**
@@ -25,11 +26,13 @@ export default function RecruitmentSharePreview({
   sportIcon,
   coverUrl,
 }: RecruitmentSharePreviewProps) {
+  // A cover that fails to load shows the sport icon, as a missing one does.
+  const cover = useImageFailed(coverUrl)
   return (
     <div className={styles.card}>
       <div className={styles.thumb}>
-        {coverUrl ? (
-          <img src={coverUrl} alt="" className={styles.cover} loading="lazy" />
+        {coverUrl && !cover.failed ? (
+          <img src={coverUrl} alt="" className={styles.cover} loading="lazy" {...cover.imgProps} />
         ) : (
           <Icon
             icon={sportIcon || "mdi:trophy-outline"}

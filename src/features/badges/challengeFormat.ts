@@ -52,6 +52,19 @@ export const challengeTimeLine = (challenge: Pick<ChallengeView, "days_left" | "
     return "Ended"
 }
 
+export type ChallengeTimeTone = "running" | "urgent" | "upcoming" | "ended"
+
+/**
+ * How the time chip reads: urgent on the last two days of a running challenge
+ * ("2 days left", "1 day left", "Last day"), quiet once it is over. The words
+ * are always challengeTimeLine's, so the colour is never the only signal.
+ */
+export const challengeTimeTone = (challenge: Pick<ChallengeView, "days_left" | "starts_in_days">): ChallengeTimeTone => {
+    const phase = challengePhase(challenge)
+    if (phase === "active") return (challenge.days_left ?? 0) <= 2 ? "urgent" : "running"
+    return phase === "upcoming" ? "upcoming" : "ended"
+}
+
 /** 0..1 towards the target. */
 export const challengeProgress = (value: number | null | undefined, target: number): number => {
     if (typeof value !== "number" || !Number.isFinite(value) || target <= 0) return 0

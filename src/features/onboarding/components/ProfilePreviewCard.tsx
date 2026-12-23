@@ -2,8 +2,10 @@
 
 import { Icon } from "@iconify/react"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import DefaultArt from "@/shared/components/ui/DefaultArt/DefaultArt"
 import Button from "@/shared/components/ui/Button/Button"
 import type { UserProfile } from "@/features/profile/services/profile.api"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import styles from "./ProfilePreviewCard.module.css"
 
 /**
@@ -23,18 +25,20 @@ export default function ProfilePreviewCard({
   profile: UserProfile
   onEditPhoto: (type: "profile" | "cover") => void
 }) {
+  // A cover that fails to load shows the artwork, as a missing one does.
+  const cover = useImageFailed(profile.cover_photo)
   const sport = profile.primary_sport
 
   return (
     <div className={styles.card}>
       {/* ── Cover ── */}
       <div className={styles.coverWrap}>
-        {profile.cover_photo ? (
-          <img src={profile.cover_photo} alt="Cover" className={styles.coverImg} />
+        {profile.cover_photo && !cover.failed ? (
+          <img src={profile.cover_photo} alt="Cover" className={styles.coverImg} {...cover.imgProps} />
         ) : (
-          <div className={styles.coverFallback} aria-hidden="true">
-            <Icon icon="mdi:soccer" width={64} height={64} />
-          </div>
+          // The same pitch artwork, and the same seed, the profile itself will
+          // show: this card is a preview of it.
+          <DefaultArt variant="cover" seed={profile.id} />
         )}
         <div className={styles.coverOverlay} aria-hidden="true" />
         <button

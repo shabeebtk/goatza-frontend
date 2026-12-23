@@ -1,11 +1,12 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, useCallback } from "react"
+import { useEffect, useMemo, useRef, useState, useCallback, type CSSProperties } from "react"
 import Link from "next/link"
 import { Icon } from "@iconify/react"
 import dayjs from "dayjs"
 import relativeTime from "dayjs/plugin/relativeTime"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import { OverlayPresence } from "@/shared/components/ui/Overlay"
 import CareerAddPromptSheet from "@/features/career/components/CareerAddPromptSheet/CareerAddPromptSheet"
 import OrgInviteActions from "@/features/orgMembers/components/OrgInviteActions/OrgInviteActions"
@@ -130,6 +131,39 @@ const NOTIF_COLOR: Record<NotificationType, string> = {
   boost_stopped: "var(--color-text-muted)",
 }
 
+// ── Post thumbnail ────────────────────────────────────────────
+
+/**
+ * The post's picture beside the row. One that fails to load (a deleted post's
+ * file) is the row's no-picture tile, never the broken-image icon.
+ */
+function PostThumb({ src, isVideo }: { src?: string; isVideo: boolean }) {
+  const { failed, imgProps } = useImageFailed(src)
+  if (!src || failed) return <Icon icon="mdi:image-outline" width={20} height={20} />
+  return (
+    <div className={styles.imageWrapper}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt=""
+        width={60}
+        height={60}
+        loading="lazy"
+        decoding="async"
+        className={styles.thumbnailImage}
+        {...imgProps}
+      />
+
+      {/* 🎥 Video overlay */}
+      {isVideo && (
+        <div className={styles.videoIcon}>
+          <Icon icon="mdi:play-circle" width={18} height={18} />
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ── Single notification item ──────────────────────────────────
 
 function NotificationItem({
@@ -198,6 +232,12 @@ function NotificationItem({
     notif.type === "match_result_reminder" ||
     notif.type === "badge_earned" ||
     (isAboutOwnBoost && !actor)
+  // A grouped badge row (the server folds the badges one save moved into one
+  // row): how many, for the pill on the tile. The text says the rest.
+  const badgeCount =
+    notif.type === "badge_earned" && typeof notif.data?.badge_count === "number"
+      ? notif.data.badge_count
+      : 0
   const publicationError = isPublicationFailed
     ? notif.data?.error_message?.trim()
     : undefined
@@ -244,7 +284,17 @@ function NotificationItem({
             ))}
           </div>
         ) : isFromGoatza ? (
-          <Avatar src="/brand/goatza-logo.svg" initials="G" alt="Goatza" size="md" />
+          // Goatza speaking: a tile in the type's colour with the type's icon
+          // (a badge's own), so a training nudge, a digest and a badge don't all
+          // wear the same G. Hidden: the row's text already says what it is.
+          <span
+            className={styles.typeTile}
+            style={{ "--tile-color": color } as CSSProperties}
+            data-testid="notif-type-tile"
+            aria-hidden="true"
+          >
+            <Icon icon={icon} width={22} height={22} />
+          </span>
         ) : (
           <Avatar
             src={actor?.avatar}
@@ -252,13 +302,29 @@ function NotificationItem({
             size="md"
           />
         )}
-        <span
-          className={styles.typeIcon}
-          style={{ background: color }}
-          aria-hidden="true"
-        >
-          <Icon icon={icon} width={11} height={11} />
-        </span>
+        {isFromGoatza ? (
+          // The tile already is the type icon; a grouped badge row puts its
+          // count where the corner icon would be.
+          badgeCount >= 2 && (
+            <span
+              className={styles.countPill}
+              style={{ "--tile-color": color } as CSSProperties}
+              data-testid="notif-count"
+              aria-hidden="true"
+            >
+              ×{badgeCount}
+            </span>
+          )
+        ) : (
+          <span
+            className={styles.typeIcon}
+            style={{ background: color }}
+            data-testid="notif-type-icon"
+            aria-hidden="true"
+          >
+            <Icon icon={icon} width={11} height={11} />
+          </span>
+        )}
       </div>
 
       {/* Content */}
@@ -340,29 +406,10 @@ function NotificationItem({
       {notif.post && notif.post.media && (
 
         <div className={styles.mediaThumbnail} aria-hidden="true">
-          {notif.post.media ? (
-            <div className={styles.imageWrapper}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={notif.post.media.type === "video" ? (notif.post.media.thumbnail || notif.post.media.url) : notif.post.media.url}
-                alt="post preview"
-                width={60}
-                height={60}
-                loading="lazy"
-                decoding="async"
-                className={styles.thumbnailImage}
-              />
-
-              {/* 🎥 Video overlay */}
-              {notif.post.media.type === "video" && (
-                <div className={styles.videoIcon}>
-                  <Icon icon="mdi:play-circle" width={18} height={18} />
-                </div>
-              )}
-            </div>
-          ) : (
-            <Icon icon="mdi:image-outline" width={20} height={20} />
-          )}
+          <PostThumb
+            src={notif.post.media.type === "video" ? (notif.post.media.thumbnail || notif.post.media.url) : notif.post.media.url}
+            isVideo={notif.post.media.type === "video"}
+          />
         </div>
       )}
     </>

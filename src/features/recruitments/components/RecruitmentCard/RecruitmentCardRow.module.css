@@ -1,0 +1,596 @@
+/* ============================================================
+   GOATZA — RecruitmentCardRow: the compact trial row
+
+   RecruitmentCard's second layout (layout="row"), for the lists a
+   player scans. ~120-130px tall at 360-390px wide, so about five
+   trials fit on a phone screen where the poster fitted one and a half.
+
+   Three columns: a fixed 76x95 (4:5) thumb, a text column that takes
+   what is left (about 178px at 360px), and a 36px control column.
+   Nothing in the text column wraps except the title (two lines max):
+   every other line is one line that truncates.
+
+   The action pill is wider than the control column (60px against 36),
+   and it hangs into the text column's bottom-right corner rather than
+   widening the column: a column as wide as the pill cost the title,
+   the org and the chips 24px on every line, to clear two short lines.
+   Those two lines (the last two in the text column) clear it instead.
+
+   The row sits on the theme's surface and follows the theme. The
+   thumb does not: a cover is a photo, and with no cover it is the
+   pitch artwork (DefaultArt), dark in both themes, so the date tile
+   on it uses the poster's always-dark tokens.
+   ============================================================ */
+
+/* The grid cell. `height: 100%` so two rows side by side in a 2-column
+   list (from ~864px, the lists' own container query) are the same
+   height. A container, so the positions can join the meta line only
+   when the row is wide enough for them. */
+.wrap {
+  container-type: inline-size;
+  container-name: recrow;
+  height: 100%;
+}
+
+/* `position: relative` and nothing else: the title's stretched ::after
+   is the row's tap target and is laid against this box. */
+.row {
+  /* The action pill's width, and how far the last two text lines stop
+     short of the edge to clear it: its overhang past the 36px control
+     column, less the 10px gap, plus 6px of air. */
+  --action-w: 60px;
+  --action-clear: calc(var(--action-w) - 36px - 10px + 6px);
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  transition:
+    box-shadow var(--duration-base),
+    border-color var(--duration-base);
+  /* A long press opens, it does not copy (see the poster's stylesheet). */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.row:hover {
+  border-color: var(--color-brand-muted);
+  box-shadow: var(--shadow-card);
+}
+
+/* A brief press of the whole row on a tap of its stretched link, never on
+   a tap of save / share / the action. */
+.row:has(.titleLink:active) {
+  scale: 0.98;
+}
+
+/* Sunk in the ranking: readable and shareable, never disabled. */
+.muted {
+  opacity: 0.72;
+}
+
+/* The trial day has passed: dimmed, never hidden. */
+.ended {
+  opacity: 0.8;
+}
+
+.muted:hover,
+.ended:hover {
+  opacity: 1;
+}
+
+/* Unpublished: the dashed edge as well as the Draft pill. On a row the
+   border is part of the card, so dashing it reads as a state. */
+.draft {
+  border-style: dashed;
+}
+
+/* ── Thumb ─────────────────────────────────────────────────────
+   Fixed in both dimensions, so nothing moves when a cover arrives or
+   never does. The poster's ground behind it while a cover loads. */
+
+.thumb {
+  position: relative;
+  flex: 0 0 76px;
+  width: 76px;
+  height: 95px;
+  align-self: flex-start;
+  overflow: hidden;
+  /* The row's 16px corner less its 8px padding, so the corners nest. */
+  border-radius: 10px;
+  background: rgb(var(--color-poster-ground-rgb));
+}
+
+.thumbImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* The date tile, laid out on the DefaultArt root. */
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  text-align: center;
+  color: var(--color-poster-text);
+}
+
+/* "SAT", "APPLY BY": small caps, set as spaced capitals. */
+.tileSmall,
+.tileMonth {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tileSmall {
+  color: var(--color-poster-text-muted);
+}
+
+.tileDay {
+  font-family: var(--font-display);
+  font-size: 38px;
+  line-height: 0.92;
+  color: var(--color-poster-text);
+}
+
+.tileMonth {
+  color: var(--color-poster-text);
+}
+
+.tileIcon {
+  width: 30px;
+  height: 30px;
+  color: var(--color-poster-text);
+  opacity: 0.85;
+}
+
+/* ── Text column ───────────────────────────────────────────────
+   Static on purpose: positioned, it would capture the title's ::after
+   and shrink the tap target to the text. */
+
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+/* The last two lines, whichever they are (facts and meta, or org and facts
+   when a trial has no meta line), share their height with the action
+   pill hanging in from the control column. */
+.body > :nth-last-child(-n + 2) {
+  box-sizing: border-box;
+  padding-right: var(--action-clear);
+}
+
+/* Line 1: the pill and its badges, lifted above the title (the DOM keeps
+   title first). ONE line of whole chips: they wrap, and the line is one
+   chip tall, so a chip that does not fit drops out of sight instead of
+   showing as "BEST M…". A screen reader still reads it. */
+.status {
+  order: -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  height: 18px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.pill,
+.bestMatch,
+.badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 18px;
+  max-width: 100%;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  font-family: var(--font-ui);
+  font-size: 0.6rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wider);
+  line-height: 1.4;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* The same tones as the poster, on the theme. The ink carries the tone and
+   uses the -strong tokens, which are the ones that can hold a label. */
+.pillDraft {
+  color: var(--color-text-secondary);
+  border-color: var(--color-border);
+  border-style: dashed;
+}
+
+/* Amber for the one pill whose words change daily. */
+.pillClosing {
+  color: var(--color-warn-strong);
+  background: var(--color-surface-raised);
+  border-color: var(--color-warn);
+}
+
+.pillLive {
+  color: var(--color-brand-strong);
+  background: var(--color-brand-subtle);
+  border-color: var(--color-brand-muted);
+}
+
+.pillClosed {
+  color: var(--color-text-secondary);
+  background: var(--color-surface-raised);
+  border-color: var(--color-border);
+}
+
+.pillEnded {
+  color: var(--color-text-secondary);
+  border-color: var(--color-border);
+}
+
+.bestMatch {
+  color: var(--color-brand-strong);
+  background: var(--color-brand-subtle);
+  border-color: var(--color-brand-muted);
+}
+
+.badge {
+  font-weight: var(--weight-semi);
+  letter-spacing: var(--tracking-wide);
+  color: var(--color-text-secondary);
+  background: var(--color-surface-raised);
+}
+
+.titleLink {
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The row's press is on the row (.row:has above); the global a:active
+   press on the title alone would shrink just the words. */
+.row .titleLink:active {
+  scale: none;
+}
+
+/* The stretched link: one tap target over the whole row, thumb included,
+   without wrapping the row in an <a>. */
+.titleLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+
+.titleLink:focus-visible {
+  outline: none;
+}
+
+.titleLink:focus-visible::after {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: var(--weight-semi);
+  line-height: 1.2;
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  transition: color var(--duration-fast);
+}
+
+.titleLink:hover .title {
+  color: var(--color-brand-strong);
+}
+
+/* The org: a 16px logo and the name, one line. Above the stretched link. */
+.orgLink {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: var(--weight-medium);
+  line-height: 16px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+
+.orgLink:hover {
+  color: var(--color-brand-strong);
+}
+
+/* Avatar's `xs` is 28px; the row wants 16. Two classes deep so it outranks
+   the component's own size whichever stylesheet loads first. */
+.orgLink .orgAvatar {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  font-size: 7px;
+  border-width: 1px;
+}
+
+.orgName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Venue · date, one line. The venue gives way; the date never does. */
+.facts {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.venue {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.date {
+  flex-shrink: 0;
+  font-weight: var(--weight-medium);
+  color: var(--color-text-primary);
+}
+
+.venue + .date::before,
+.venue ~ .more::before,
+.date + .more::before {
+  content: "·";
+  margin-right: 4px;
+  color: var(--color-text-secondary);
+}
+
+.more {
+  flex-shrink: 0;
+}
+
+/* Ages · fee (the owner: applicants first), one line. */
+.meta {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta > span + span:not(.srOnly)::before {
+  content: "·";
+  margin: 0 4px;
+}
+
+.metaStrong {
+  font-weight: var(--weight-semi);
+  color: var(--color-text-primary);
+}
+
+/* Positions: only on a wide row, where they fit. Matched ones are first
+   (the card sorts them) and in the brand's label green. */
+.positions {
+  display: none;
+}
+
+.hit {
+  font-weight: var(--weight-semi);
+  color: var(--color-brand-strong);
+}
+
+@container recrow (min-width: 480px) {
+  .positions {
+    display: inline;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Control column ────────────────────────────────────────────
+   Save and share stacked at the top, the action at the bottom. 36px
+   wide whatever the action says (see the header). */
+
+.side {
+  display: flex;
+  flex: 0 0 36px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  width: 36px;
+}
+
+.icons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.iconBtn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background var(--duration-fast),
+    border-color var(--duration-fast),
+    color var(--duration-fast);
+}
+
+.iconGlyph {
+  width: 18px;
+  height: 18px;
+}
+
+.iconBtn:hover {
+  border-color: var(--color-brand);
+  background: var(--color-brand-subtle);
+  color: var(--color-brand-strong);
+}
+
+/* Saved: the filled bookmark (aria-pressed says it too) in brand. */
+.iconBtnOn {
+  border-color: var(--color-brand);
+  background: var(--color-brand-subtle);
+  color: var(--color-brand-strong);
+}
+
+/* The action: "Apply" / "Manage" / "View" / "Results" as a compact pill,
+   pinned to the bottom of the column. One width for all four (the longest,
+   "Results", is 43px of text), so the overhang the text lines clear is a
+   constant. The negative margin hangs it left out of the 36px column. The
+   solid pair that can be read in both themes (brand-strong under on-brand). */
+.action {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--action-w);
+  margin-top: auto;
+  margin-left: calc(36px - var(--action-w));
+  min-height: 28px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-strong);
+  color: var(--color-on-brand);
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide);
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: background var(--duration-fast);
+}
+
+.action:hover {
+  background: var(--color-brand-strong-hover);
+}
+
+/* 44px touch boxes on compact controls, and never overlapping: the two
+   36px buttons sit 8px apart, so their centred 44px boxes meet exactly
+   (36 + 8 = 44). The action's box grows DOWN through the row's padding
+   (8px past its edge, still 4px short of the next row) and never up into
+   the share button's. */
+.iconBtn::before,
+.action::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  min-width: 44px;
+  width: 100%;
+  transform: translateX(-50%);
+}
+
+.iconBtn::before {
+  top: -4px;
+  bottom: -4px;
+}
+
+.action::before {
+  top: 0;
+  bottom: -16px;
+}
+
+.orgLink:focus-visible,
+.iconBtn:focus-visible,
+.action:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* The title is the one string somebody copies, and copying is a pointer's
+   job (a held link on iOS raises the Open / Copy Link sheet). */
+@media (hover: hover) and (pointer: fine) {
+  .title {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    transition: none;
+  }
+}

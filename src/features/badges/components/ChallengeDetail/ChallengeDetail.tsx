@@ -1,9 +1,11 @@
 "use client"
 
 /**
- * /challenges/[slug]: one challenge. The icon, the name, the dates and the
- * time line, what it asks, how many are in it; the reward (its badge as a
- * gold medal, the not-earned look until completed); and the player's place:
+ * /challenges/[slug]: one challenge. A dark hero on the pitch artwork (dark
+ * in both themes): the reward badge as a large medal, ringed with the
+ * player's progress while joined, the name, the time chip, the dates and
+ * "12 players in". Below it, what it asks; the reward (its badge as a gold
+ * medal, the not-earned look until completed); and the player's place:
  *
  * - not joined → "Join challenge" (primary);
  * - joined → the bar, "6 / 12 sessions", "Joined 3 Jan 2027", and a quiet
@@ -21,25 +23,26 @@ import { Icon } from "@iconify/react"
 
 import { BackHeader, Button } from "@/shared/components/ui"
 import ConfirmDialog from "@/shared/components/ui/ConfirmDialog/ConfirmDialog"
+import DefaultArt from "@/shared/components/ui/DefaultArt/DefaultArt"
 import { useToast } from "@/shared/components/ui/Toast/Toast"
 import { ProgramBar } from "@/features/training/components/ProgramCard/ProgramCard"
 
 import { formatEarnedDate } from "../../badgeFormat"
 import {
-    CHALLENGE_FALLBACK_ICON,
     canJoin,
     canLeave,
     challengeDates,
     challengeProgress,
     challengeProgressLine,
     challengeStatus,
-    challengeTimeLine,
     participantsLine,
 } from "../../challengeFormat"
 import { useChallenge, useJoinChallenge, useLeaveChallenge } from "../../hooks/useChallenges"
 import type { ChallengeView, NewBadge } from "../../types"
 import BadgeMedal from "../BadgeMedal/BadgeMedal"
 import BadgesEarnedCard from "../BadgesEarnedCard/BadgesEarnedCard"
+import ChallengeMedal from "../ChallengeMedal/ChallengeMedal"
+import ChallengeTimeChip from "../ChallengeTimeChip/ChallengeTimeChip"
 import styles from "./ChallengeDetail.module.css"
 
 export const CHALLENGE_NOT_FOUND = "This challenge isn't available."
@@ -124,25 +127,30 @@ function ChallengeBody({ challenge }: { challenge: ChallengeView }) {
         <div className={styles.page}>
             <BackHeader title="Challenge" fallback="/challenges" />
 
+            {/* Who is in it is a number, never faces: a challenge is joined
+                by strangers, and their avatars are not this page's to show. */}
             <section className={styles.hero} aria-labelledby="challenge-name">
-                <span className={styles.icon} aria-hidden="true">
-                    <Icon icon={challenge.icon || CHALLENGE_FALLBACK_ICON} width={32} height={32} />
-                </span>
-                <h1 id="challenge-name" className={styles.name}>
-                    {challenge.name}
-                </h1>
-                <p className={styles.when}>
-                    {challengeDates(challenge.starts_on, challenge.ends_on)}
-                    <span aria-hidden="true"> · </span>
-                    <span className="sr-only">, </span>
-                    <span className={styles.timeLine}>{challengeTimeLine(challenge)}</span>
-                </p>
-                {challenge.description && <p className={styles.description}>{challenge.description}</p>}
-                <p className={styles.players}>
-                    <Icon icon="mdi:account-group-outline" width={18} height={18} aria-hidden="true" />
-                    {participantsLine(challenge.participants)}
-                </p>
+                <DefaultArt variant="cover" seed={challenge.id} />
+                <div className={styles.heroInner}>
+                    <ChallengeMedal
+                        challenge={challenge}
+                        size="lg"
+                        celebrate={earned.length > 0}
+                        className={styles.heroMedal}
+                    />
+                    <h1 id="challenge-name" className={styles.name}>
+                        {challenge.name}
+                    </h1>
+                    <ChallengeTimeChip challenge={challenge} surface="dark" />
+                    <p className={styles.when}>{challengeDates(challenge.starts_on, challenge.ends_on)}</p>
+                    <p className={styles.players}>
+                        <Icon icon="mdi:account-group-outline" width={18} height={18} aria-hidden="true" />
+                        {participantsLine(challenge.participants)} in
+                    </p>
+                </div>
             </section>
+
+            {challenge.description && <p className={styles.description}>{challenge.description}</p>}
 
             {earned.length > 0 ? (
                 <BadgesEarnedCard badges={earned} />

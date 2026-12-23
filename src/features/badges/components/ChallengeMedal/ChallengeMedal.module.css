@@ -1,0 +1,12 @@
+/* A challenge with no badge: its icon on the brand tint, the medal's size
+   (given as width/height on the element). */
+
+.fallback {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-brand-subtle);
+  color: var(--color-brand-strong);
+}

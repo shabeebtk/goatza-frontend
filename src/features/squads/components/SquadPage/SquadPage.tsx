@@ -256,6 +256,7 @@ export default function SquadPage({
             photoUrl={squad.photo_url}
             sport={squad.sport}
             showAddHint={canManage}
+            seed={squad.id}
             className={styles.banner}
           >
             <SportChip sport={squad.sport} />

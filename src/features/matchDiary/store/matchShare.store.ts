@@ -9,6 +9,8 @@ import { create } from "zustand"
 export type MatchShareTarget =
     | { kind: "match"; matchId: string; date: string }
     | { kind: "season"; season: number; sportId?: string }
+    /** The player card (/card/player). `milestone` is the moment the Milestone look shows. */
+    | { kind: "player"; season: number; sportId?: string; milestone?: string }
 
 type MatchShareState = {
     target: MatchShareTarget | null

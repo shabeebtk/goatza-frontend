@@ -104,3 +104,95 @@
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
+
+/* ── The player card ───────────────────────────────────────────── */
+
+/* A look that can't be made yet: still there, so the hint under it means something. */
+.chip[aria-disabled="true"] {
+  border-style: dashed;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: default;
+}
+
+/* Why, right under the pills it explains. */
+.hint {
+  margin: calc(var(--space-2) * -1) 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+/* Inline in the sentence, with a 44px target that doesn't move the line. */
+.hintLink {
+  display: inline-block;
+  margin: -10px 0;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-brand-strong);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.hintLink:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* The moments scroll sideways, edge to edge of the sheet, newest first. */
+.moments {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 calc(var(--space-5) * -1);
+  padding: 2px var(--space-5);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 var(--space-5);
+  scrollbar-width: none;
+}
+
+.moments::-webkit-scrollbar {
+  display: none;
+}
+
+.moment {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  scroll-snap-align: start;
+}
+
+/* No card to make: the card's shape, holding the reason. */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  box-sizing: border-box;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.empty[data-format="story"] {
+  aspect-ratio: 9 / 16;
+}
+
+.empty[data-format="post"] {
+  aspect-ratio: 4 / 5;
+}
+
+.emptyText {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}

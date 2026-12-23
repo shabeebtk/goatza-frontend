@@ -65,6 +65,7 @@ import { SELF_RATING_MAX, type MatchEntry } from "../../types"
 import { HeadToHead, HighlightChips } from "../MatchPieces/MatchPieces"
 import TeamCrest from "../TeamCrest/TeamCrest"
 import styles from "./MatchDetailModal.module.css"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import {
     BackdropTransition,
     OverlayPresence,
@@ -428,21 +429,12 @@ export default function MatchDetailModal({
                                 <ul className={styles.photos} aria-label="Photos">
                                     {entry.photos.map((photo, index) => (
                                         <li key={photo.id}>
-                                            <button
-                                                type="button"
-                                                className={styles.photoBtn}
-                                                onClick={() => setViewingPhoto(index)}
-                                                aria-label={`View photo ${index + 1} of ${entry.photos.length}`}
-                                            >
-                                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                <img
-                                                    src={photo.url}
-                                                    alt=""
-                                                    className={styles.photo}
-                                                    loading="lazy"
-                                                    decoding="async"
-                                                />
-                                            </button>
+                                            <MatchPhoto
+                                                url={photo.url}
+                                                index={index}
+                                                total={entry.photos.length}
+                                                onOpen={() => setViewingPhoto(index)}
+                                            />
                                         </li>
                                     ))}
                                 </ul>
@@ -633,5 +625,54 @@ export default function MatchDetailModal({
                 </OverlayPresence>
             </Portal>
         </>
+    )
+}
+
+/**
+ * One photo in the strip. A photo whose file has gone (deleted, an expired
+ * link) becomes a quiet "Photo unavailable" tile of the same size, never the
+ * browser's broken-image box. It is not a button: there is nothing to view, so
+ * it does not open the viewer. The owner takes it off in Edit. Each photo owns
+ * its own useImageFailed, so the others are unaffected.
+ */
+function MatchPhoto({
+    url,
+    index,
+    total,
+    onOpen,
+}: {
+    url: string
+    index: number
+    total: number
+    onOpen: () => void
+}) {
+    const { failed, imgProps } = useImageFailed(url)
+
+    if (failed) {
+        return (
+            <div className={styles.photoUnavailable}>
+                <Icon icon="mdi:image-off-outline" width={26} height={26} aria-hidden="true" />
+                <span>Photo unavailable</span>
+            </div>
+        )
+    }
+
+    return (
+        <button
+            type="button"
+            className={styles.photoBtn}
+            onClick={onOpen}
+            aria-label={`View photo ${index + 1} of ${total}`}
+        >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+                src={url}
+                alt=""
+                className={styles.photo}
+                loading="lazy"
+                decoding="async"
+                {...imgProps}
+            />
+        </button>
     )
 }

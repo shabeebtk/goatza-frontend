@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Icon } from "@iconify/react"
 import Avatar from "@/shared/components/ui/Avatar/Avatar"
+import DefaultArt from "@/shared/components/ui/DefaultArt/DefaultArt"
 import Button from "@/shared/components/ui/Button/Button"
 import PhotoEditModal from "@/features/profile/components/PhotoEditModal/PhotoEditModal"
 import EditProfileModal from "@/features/profile/components/EditProfileModal/EditProfileModal"
@@ -41,6 +42,7 @@ import { canRecordProfileView } from "@/features/profileViews/recordRule"
 import WatchButton from "@/features/scouting/components/WatchButton/WatchButton"
 import { canShowWatch } from "@/features/scouting/scouting"
 import { useAuthStore } from "@/store/auth.store"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import styles from "./UserProfile.module.css"
 
 // ── Stat pill ─────────────────────────────────────────────────
@@ -163,6 +165,10 @@ export default function UserProfile({
 
   const wall = (action: string) => () => publicView?.openLoginWall(action)
 
+  // A cover that fails to load shows the plain cover, as a missing one does.
+  // Before the early returns, as hooks must be.
+  const cover = useImageFailed(profile?.cover_photo)
+
   // Who viewed your profile: record this open, as the active actor, once per
   // actor and username per page session. Never your own profile, never the
   // logged-out view, never a profile you blocked (one that blocked you never
@@ -238,6 +244,9 @@ export default function UserProfile({
     ? null
     : profile.age_group ?? ageGroupBadge(profile.birthdate)
 
+  // A cover that failed to load is no cover: no photo and nothing to view.
+  const hasCover = Boolean(profile.cover_photo) && !cover.failed
+
   return (
     <>
       <div className={styles.profilePage}>
@@ -245,12 +254,12 @@ export default function UserProfile({
 
           {/* ── Cover ── */}
           <div className={styles.coverWrap}>
-            {profile.cover_photo ? (
-              <img src={profile.cover_photo} alt="Cover" className={styles.coverImg} />
+            {hasCover ? (
+              <img src={profile.cover_photo} alt="Cover" className={styles.coverImg} {...cover.imgProps} />
             ) : (
-              <div className={styles.coverFallback} aria-hidden="true">
-                <Icon icon="mdi:soccer" width={80} height={80} />
-              </div>
+              // The pitch artwork, seeded by the profile so two people with no
+              // cover still get two different shots.
+              <DefaultArt variant="cover" seed={profile.id} />
             )}
             <div className={styles.coverOverlay} aria-hidden="true" />
 
@@ -268,7 +277,7 @@ export default function UserProfile({
 
             {/* Viewing a photo full-screen is free — it's already on the page.
                 Only the EDIT affordances above are owner-gated. */}
-            {!isMe && profile.cover_photo && (
+            {!isMe && hasCover && (
               <button
                 className={styles.coverViewBtn}
                 onClick={() => setPhotoModal("cover")}

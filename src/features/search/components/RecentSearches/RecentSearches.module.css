@@ -115,25 +115,3 @@
     color: var(--color-ink);
 }
 
-/* ── Empty hint (no history yet) ──────────────────────────────── */
-
-.hint {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-16) var(--space-6);
-    text-align: center;
-}
-
-.hintIcon {
-    color: var(--color-text-muted);
-    opacity: 0.4;
-}
-
-.hintText {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    max-width: 260px;
-    line-height: var(--leading-normal);
-}

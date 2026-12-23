@@ -1,10 +1,13 @@
 "use client"
 
 /**
- * One challenge as a card on /challenges: the icon on a brand-tint disc, the
- * name, "1–31 Jan · 12 days left", "1,250 players", and the player's place in
- * it — a bar and "6 / 12 sessions" while joined, a check and "Completed" once
- * done, or an inline Join while it is open to them.
+ * One challenge as a card on /challenges: its reward badge as a medal (or its
+ * icon on a brand-tint circle when it has none), the name with the time chip
+ * top-right ("9 days left", red on the last two days; "Starts in 3 days";
+ * "Ended"), the dates, "1,250 players", and the player's place in it: the
+ * ring round the medal, a bar and "6 / 12 sessions" while joined, a green
+ * "Completed" chip once done, or an inline Join while it is open to them.
+ * Joined and running, the card's edge is brand green.
  *
  * The whole card opens the challenge's page: the name's link is stretched
  * over the card (`::after`), so the Join button is never inside a link.
@@ -17,17 +20,18 @@ import { Button } from "@/shared/components/ui"
 import { ProgramBar } from "@/features/training/components/ProgramCard/ProgramCard"
 
 import {
-    CHALLENGE_FALLBACK_ICON,
     canJoin,
     challengeDates,
+    challengePhase,
     challengeProgress,
     challengeProgressLine,
     challengeStatus,
-    challengeTimeLine,
     participantsLine,
 } from "../../challengeFormat"
 import { useJoinChallenge } from "../../hooks/useChallenges"
 import type { ChallengeView } from "../../types"
+import ChallengeMedal from "../ChallengeMedal/ChallengeMedal"
+import ChallengeTimeChip from "../ChallengeTimeChip/ChallengeTimeChip"
 import styles from "./ChallengeCard.module.css"
 
 export const challengeHref = (slug: string) => `/challenges/${encodeURIComponent(slug)}`
@@ -38,23 +42,21 @@ export default function ChallengeCard({ challenge }: { challenge: ChallengeView 
     const progressLine = challengeProgressLine(challenge)
 
     return (
-        <article className={styles.card} data-status={status}>
-            <span className={styles.icon} aria-hidden="true">
-                <Icon icon={challenge.icon || CHALLENGE_FALLBACK_ICON} width={24} height={24} />
-            </span>
+        <article className={styles.card} data-status={status} data-phase={challengePhase(challenge)}>
+            <ChallengeMedal challenge={challenge} size="md" />
 
             <div className={styles.body}>
-                <h3 className={styles.name}>
-                    <Link href={challengeHref(challenge.slug)} className={styles.link}>
-                        {challenge.name}
-                    </Link>
-                </h3>
-                <p className={styles.meta}>
-                    {challengeDates(challenge.starts_on, challenge.ends_on)}
-                    <span aria-hidden="true"> · </span>
-                    <span className="sr-only">, </span>
-                    {challengeTimeLine(challenge)}
-                </p>
+                {/* The name first, the chip beside it: a screen reader hears
+                    "January Kickoff, 9 days left, 1–31 Jan". */}
+                <div className={styles.head}>
+                    <h3 className={styles.name}>
+                        <Link href={challengeHref(challenge.slug)} className={styles.link}>
+                            {challenge.name}
+                        </Link>
+                    </h3>
+                    <ChallengeTimeChip challenge={challenge} />
+                </div>
+                <p className={styles.meta}>{challengeDates(challenge.starts_on, challenge.ends_on)}</p>
                 <p className={styles.players}>
                     <Icon icon="mdi:account-group-outline" width={16} height={16} aria-hidden="true" />
                     {participantsLine(challenge.participants)}
@@ -69,8 +71,10 @@ export default function ChallengeCard({ challenge }: { challenge: ChallengeView 
 
                 {status === "completed" && (
                     <p className={styles.done}>
-                        <Icon icon="mdi:check-circle" width={18} height={18} aria-hidden="true" />
-                        Completed
+                        <span className={styles.doneChip}>
+                            <Icon icon="mdi:check" width={14} height={14} aria-hidden="true" />
+                            Completed
+                        </span>
                     </p>
                 )}
             </div>

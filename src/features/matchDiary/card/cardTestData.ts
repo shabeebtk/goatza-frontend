@@ -1,11 +1,14 @@
 /** What the card and report endpoints answer, for the tests. */
 
+import payloads from "../contract.payloads.json"
 import {
     matchCardSchema,
+    playerCardSchema,
     seasonCardSchema,
     seasonReportSchema,
     type MatchCardData,
     type MatchRow,
+    type PlayerCardData,
     type SeasonCardData,
     type SeasonReport,
 } from "../types"
@@ -124,5 +127,57 @@ export const makeReport = (overrides: Partial<SeasonReport> = {}): SeasonReport 
             }),
         ],
         seasons: [2026, 2025],
+        ...overrides,
+    })
+
+// ── The player card ───────────────────────────────────────────
+
+type PlayerCardPlayer = PlayerCardData["player"]
+
+export const PLAYER_CARD_FREE_DESIGNS = {
+    allowed: ["ultimate"],
+    all: ["ultimate", "black", "milestone", "scout", "retro"],
+    can_hide_mark: false,
+}
+
+/**
+ * The player card as the server answered it (a 16-match Gold season, saved in
+ * contract.payloads.json), with `overrides` on top; `player` merges into the
+ * player rather than replacing it.
+ */
+export const makePlayerCard = (
+    overrides: Omit<Partial<PlayerCardData>, "player"> & { player?: Partial<PlayerCardPlayer> } = {}
+): PlayerCardData => {
+    const base = playerCardSchema.parse(payloads.playerCard)
+    const { player, ...rest } = overrides
+    return playerCardSchema.parse({ ...base, ...rest, player: { ...base.player, ...player } })
+}
+
+/** A season with nothing in it: no match, no moment, no badge. */
+export const makeEmptyPlayerCard = (
+    overrides: Omit<Partial<PlayerCardData>, "player"> & { player?: Partial<PlayerCardPlayer> } = {}
+): PlayerCardData =>
+    makePlayerCard({
+        totals: {
+            matches: 0,
+            wins: 0,
+            draws: 0,
+            losses: 0,
+            minutes: 0,
+            goals: 0,
+            assists: 0,
+            goals_for: 0,
+            goals_against: 0,
+            scored_matches: 0,
+            average_rating: null,
+        },
+        highlights: { hat_tricks: 0, clean_sheets: 0, player_of_match: 0, captain: 0, penalty_wins: 0 },
+        badges_earned: 0,
+        rating: { average: null, rated_matches: 0, number: null },
+        tier: null,
+        tier_label: null,
+        headline: { key: "matches", value: 0, label: "Matches" },
+        milestones: [],
+        milestone: null,
         ...overrides,
     })

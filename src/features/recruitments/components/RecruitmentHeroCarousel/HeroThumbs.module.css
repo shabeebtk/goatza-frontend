@@ -23,11 +23,9 @@
   overflow: hidden;
   border-radius: 12px;
   border: 2px solid transparent;
-  /* Same brand treatment as the stage, so a video with no poster frame reads
-     as the same object in both places. */
-  background:
-    radial-gradient(110% 80% at 30% 20%, rgba(0, 201, 110, 0.2), transparent 55%),
-    linear-gradient(160deg, #0e2415 0%, #071009 60%);
+  /* The artwork's ground. A thumb with no still (or a failed one) draws the
+     pitch artwork as a tile, the stage's slide the same shot as a poster. */
+  background: #06100a;
   cursor: pointer;
 }
 

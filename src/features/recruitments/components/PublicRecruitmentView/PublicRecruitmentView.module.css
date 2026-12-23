@@ -41,16 +41,8 @@
   object-fit: cover;
 }
 
-/* No media: the scrim still has to carry the identity, so it gets the poster's
-   own brand treatment instead of sitting on a blank box. Same gradient the
-   authenticated poster falls back to. */
-.heroEmpty {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(120% 90% at 70% 12%, rgba(0, 201, 110, 0.28), transparent 55%),
-    linear-gradient(200deg, #12291a 0%, #0a1a10 45%, #060d08 100%);
-}
+/* No media: HeroCover draws the pitch artwork (DefaultArt, poster) under
+   the scrim, the same one the in-app detail falls back to. */
 
 .scrim {
   position: relative;

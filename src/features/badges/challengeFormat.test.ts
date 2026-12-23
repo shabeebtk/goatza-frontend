@@ -1,7 +1,8 @@
 /**
  * The challenge words. What this pins: the date ranges (one month, two
  * months, two years, one day, the year only when it isn't this one); the time
- * line at every edge (last day, one day, starts tomorrow, ended); the progress
+ * line at every edge (last day, one day, starts tomorrow, ended) and its tone
+ * (urgent on the last two days, never on an upcoming or ended one); the progress
  * line's units, separators and stop at the target; players with separators;
  * when Join and Leave are offered; and the edit toast's challenge line.
  */
@@ -18,6 +19,7 @@ import {
     challengeProgressLine,
     challengeStatus,
     challengeTimeLine,
+    challengeTimeTone,
     challengeToastLine,
     participantsLine,
 } from "./challengeFormat"
@@ -65,6 +67,21 @@ describe("challengeTimeLine", () => {
         expect(challengePhase(challengeView())).toBe("active")
         expect(challengePhase(upcomingView())).toBe("upcoming")
         expect(challengePhase(pastView())).toBe("past")
+    })
+})
+
+describe("challengeTimeTone", () => {
+    it("running until the last two days, then urgent", () => {
+        expect(challengeTimeTone({ days_left: 12, starts_in_days: null })).toBe("running")
+        expect(challengeTimeTone({ days_left: 3, starts_in_days: null })).toBe("running")
+        expect(challengeTimeTone({ days_left: 2, starts_in_days: null })).toBe("urgent")
+        expect(challengeTimeTone({ days_left: 1, starts_in_days: null })).toBe("urgent")
+        expect(challengeTimeTone({ days_left: 0, starts_in_days: null })).toBe("urgent")
+    })
+
+    it("upcoming and ended are never urgent, however close", () => {
+        expect(challengeTimeTone({ days_left: null, starts_in_days: 1 })).toBe("upcoming")
+        expect(challengeTimeTone({ days_left: null, starts_in_days: null })).toBe("ended")
     })
 })
 

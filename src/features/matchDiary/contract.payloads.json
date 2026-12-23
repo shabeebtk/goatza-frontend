@@ -1639,5 +1639,181 @@
       ],
       "can_hide_mark": false
     }
+  },
+  "playerCard": {
+    "season": 2026,
+    "player": {
+      "name": "Arjun Menon",
+      "username": "arjun_10",
+      "photo_url": null,
+      "position": "Forward",
+      "position_short": "FWD",
+      "keeps_clean_sheets": false,
+      "age_group": "U19",
+      "birth_year": 2007,
+      "height_cm": 176,
+      "weight_kg": 68,
+      "city": "Kozhikode",
+      "country_code": "IN",
+      "club": {
+        "name": "Kozhikode Football Academy",
+        "initials": "KFA"
+      },
+      "cv_public": true,
+      "is_limited_view": false
+    },
+    "totals": {
+      "matches": 16,
+      "wins": 11,
+      "draws": 3,
+      "losses": 2,
+      "minutes": 1360,
+      "goals": 14,
+      "assists": 11,
+      "goals_for": 31,
+      "goals_against": 17,
+      "scored_matches": 16,
+      "average_rating": 3.79
+    },
+    "highlights": {
+      "hat_tricks": 1,
+      "clean_sheets": 0,
+      "player_of_match": 2,
+      "captain": 0,
+      "penalty_wins": 0
+    },
+    "badges_earned": 1,
+    "rating": {
+      "average": 3.8,
+      "rated_matches": 14,
+      "number": 76
+    },
+    "tier": "gold",
+    "tier_label": "Gold",
+    "headline": {
+      "key": "goals",
+      "value": 14,
+      "label": "Goals"
+    },
+    "milestones": [
+      {
+        "id": "badge:01a2a255-73de-78aa-899e-db6575493977",
+        "kind": "badge",
+        "title": "Playmaker",
+        "date": "2026-10-04",
+        "match": null,
+        "badge": {
+          "name": "Playmaker",
+          "tier": "silver",
+          "icon": "mdi:handshake"
+        }
+      },
+      {
+        "id": "match:01a2a255-737a-7850-aafd-61f173d41b81:hat_trick",
+        "kind": "hat_trick",
+        "title": "Hat-trick hero",
+        "date": "2026-09-23",
+        "match": {
+          "match_id": "01a2a255-737a-7850-aafd-61f173d41b81",
+          "date": "2026-09-23",
+          "team": "",
+          "opponent_name": "Wayanad Youth",
+          "competition_name": "Kerala Youth League",
+          "match_type": "friendly",
+          "match_type_label": "Friendly",
+          "score_display": "4–1",
+          "result": "win",
+          "minutes_played": 70,
+          "goals": 3,
+          "assists": 1,
+          "self_rating": 5,
+          "highlights": [
+            "hat_trick",
+            "player_of_match"
+          ]
+        },
+        "badge": null
+      },
+      {
+        "id": "match:01a2a255-737a-7850-aafd-61f173d41b81:potm",
+        "kind": "potm",
+        "title": "Player of the match",
+        "date": "2026-09-23",
+        "match": {
+          "match_id": "01a2a255-737a-7850-aafd-61f173d41b81",
+          "date": "2026-09-23",
+          "team": "",
+          "opponent_name": "Wayanad Youth",
+          "competition_name": "Kerala Youth League",
+          "match_type": "friendly",
+          "match_type_label": "Friendly",
+          "score_display": "4–1",
+          "result": "win",
+          "minutes_played": 70,
+          "goals": 3,
+          "assists": 1,
+          "self_rating": 5,
+          "highlights": [
+            "hat_trick",
+            "player_of_match"
+          ]
+        },
+        "badge": null
+      },
+      {
+        "id": "match:01a2a255-7303-7ca9-8664-06a250797804:potm",
+        "kind": "potm",
+        "title": "Player of the match",
+        "date": "2026-06-08",
+        "match": {
+          "match_id": "01a2a255-7303-7ca9-8664-06a250797804",
+          "date": "2026-06-08",
+          "team": "",
+          "opponent_name": "Thrissur Tigers",
+          "competition_name": "Kerala Youth League",
+          "match_type": "friendly",
+          "match_type_label": "Friendly",
+          "score_display": "3–1",
+          "result": "win",
+          "minutes_played": 90,
+          "goals": 1,
+          "assists": 2,
+          "self_rating": 5,
+          "highlights": [
+            "player_of_match"
+          ]
+        },
+        "badge": null
+      }
+    ],
+    "milestone": {
+      "id": "badge:01a2a255-73de-78aa-899e-db6575493977",
+      "kind": "badge",
+      "title": "Playmaker",
+      "date": "2026-10-04",
+      "match": null,
+      "badge": {
+        "name": "Playmaker",
+        "tier": "silver",
+        "icon": "mdi:handshake"
+      }
+    },
+    "designs": {
+      "allowed": [
+        "ultimate",
+        "black",
+        "milestone",
+        "scout",
+        "retro"
+      ],
+      "all": [
+        "ultimate",
+        "black",
+        "milestone",
+        "scout",
+        "retro"
+      ],
+      "can_hide_mark": false
+    }
   }
 }

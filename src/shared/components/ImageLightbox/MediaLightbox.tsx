@@ -47,6 +47,7 @@ import { useSuspendPlayback } from "@/shared/media/playback"
 import { useVideoSound } from "@/shared/hooks/useVideoSound"
 import { useZoomPan } from "@/shared/hooks/useZoomPan"
 import { useProgressiveSrc } from "@/shared/hooks/useProgressiveSrc"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import { posterSrc, videoSrc } from "@/shared/services/mediaDelivery"
 import { useSoundStore } from "@/store/sound.store"
 
@@ -546,6 +547,31 @@ function ImageSlide({
 }) {
     const src = useProgressiveSrc(item)
     const { containerProps, attachMedia, mediaStyle, isZoomed, cursor } = zoom
+    // A photo that fails to load says so in its slide, never the broken-image
+    // box on the black stage. The rest of the gallery is unaffected.
+    const image = useImageFailed(src)
+    const failRef = image.imgProps.ref
+    // One ref for both: the zoom keeps the element, the failure check reads it.
+    // Memoised, because a new callback every render would detach and attach
+    // the element on each one.
+    const setImg = useCallback(
+        (el: HTMLImageElement | null) => {
+            attachMedia(el)
+            failRef(el)
+        },
+        [attachMedia, failRef],
+    )
+
+    if (image.failed) {
+        return (
+            <div className={styles.slide}>
+                <div className={styles.unavailable}>
+                    <Icon icon="mdi:image-off-outline" width={36} height={36} aria-hidden="true" />
+                    <span>Photo unavailable</span>
+                </div>
+            </div>
+        )
+    }
 
     return (
         <div
@@ -558,12 +584,13 @@ function ImageSlide({
                 image that is already the right size. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-                ref={attachMedia}
+                ref={setImg}
                 src={src}
                 alt=""
                 className={styles.img}
                 style={mediaStyle}
                 draggable={false}
+                onError={image.imgProps.onError}
             />
         </div>
     )

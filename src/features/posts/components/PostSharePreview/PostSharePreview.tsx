@@ -1,6 +1,7 @@
 "use client"
 
 import { Icon } from "@iconify/react"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import styles from "./PostSharePreview.module.css"
 
 /**
@@ -23,13 +24,16 @@ export default function PostSharePreview({
   thumbnailUrl,
   textSnippet,
 }: PostSharePreviewProps) {
-  const hasMedia = Boolean(thumbnailUrl)
+  // A thumbnail that fails to load shows the text icon, as a post with no
+  // media does.
+  const thumb = useImageFailed(thumbnailUrl)
+  const hasMedia = Boolean(thumbnailUrl) && !thumb.failed
 
   return (
     <div className={styles.card}>
       <div className={styles.thumb}>
         {hasMedia ? (
-          <img src={thumbnailUrl} alt="" className={styles.cover} loading="lazy" />
+          <img src={thumbnailUrl} alt="" className={styles.cover} loading="lazy" {...thumb.imgProps} />
         ) : (
           <Icon
             icon="mdi:text-box-outline"

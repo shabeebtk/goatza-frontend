@@ -4,6 +4,7 @@ import Link from "next/link"
 import clsx from "clsx"
 import ProBadge from "@/features/plans/components/ProBadge/ProBadge"
 import { useNavigation } from "@/shared/services/navigation.service"
+import { useImageFailed } from "@/shared/hooks/useImageFailed"
 import styles from "./OrgCard.module.css"
 
 /** Minimal, feature-agnostic data contract (see UserCardData). */
@@ -28,14 +29,16 @@ interface OrgCardProps {
 
 export default function OrgCard({ org, action, meta, className }: OrgCardProps) {
   const { toProfile } = useNavigation()
+  // A logo that fails to load shows the initials tile, as a missing one does.
+  const logo = useImageFailed(org.logo)
 
   return (
     <div className={clsx(styles.card, className)}>
       <Link href={toProfile(org.username, "organization")} className={styles.body}>
         <span className={styles.logoFrame}>
           <span className={styles.logoWrap}>
-            {org.logo ? (
-              <img src={org.logo} alt={`${org.name} logo`} className={styles.logo} />
+            {org.logo && !logo.failed ? (
+              <img src={org.logo} alt={`${org.name} logo`} className={styles.logo} {...logo.imgProps} />
             ) : (
               <span className={styles.logoFallback}>
                 {org.name?.slice(0, 2).toUpperCase()}

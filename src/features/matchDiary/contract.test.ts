@@ -20,6 +20,7 @@ import {
     matchListSchema,
     matchStatFieldListSchema,
     matchSummarySchema,
+    playerCardSchema,
     playerMatchSummarySchema,
     seasonCardSchema,
     seasonReportSchema,
@@ -42,6 +43,7 @@ const SCHEMAS: Record<keyof typeof payloads, ZodType> = {
     matchCard: matchCardSchema,
     seasonCard: seasonCardSchema,
     seasonCardEmpty: seasonCardSchema,
+    playerCard: playerCardSchema,
 }
 
 it("says how many matches the goals speak for, wherever it adds them up", () => {
