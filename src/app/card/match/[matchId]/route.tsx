@@ -8,6 +8,7 @@
 
 import type { NextRequest } from "next/server"
 
+import { drawablePhoto } from "@/features/matchDiary/card/cardPhoto"
 import { MatchCard } from "@/features/matchDiary/card/MatchCards"
 import { serveCard } from "@/features/matchDiary/card/serveCard"
 import { matchCardSchema } from "@/features/matchDiary/types"
@@ -20,6 +21,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         tag: "card/match",
         path: `/matches/${encodeURIComponent(matchId)}/card`,
         schema: matchCardSchema,
+        prepare: async (card) => ({
+            ...card,
+            player: { ...card.player, photo_url: await drawablePhoto(card.player.photo_url, { tag: "card/match" }) },
+        }),
         draw: (card, look) => <MatchCard card={card} look={look} />,
     })
 }

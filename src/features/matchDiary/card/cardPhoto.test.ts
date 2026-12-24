@@ -73,6 +73,13 @@ describe("drawablePhoto", () => {
         expect([meta.width, meta.height]).toEqual([675, 900])
     })
 
+    it("keeps more of a cover, which spans the card", async () => {
+        const webp = await solid(1800, 700).webp().toBuffer()
+        reply = () => new Response(new Uint8Array(webp))
+        const meta = await sharp(bytesOf((await drawablePhoto(PHOTO, { maxSide: 1400 }))!)).metadata()
+        expect(meta.width).toBe(1400)
+    })
+
     it.each(["png", "jpeg", "gif"] as const)("hands a %s over as it is, once", async (kind) => {
         const bytes = await solid(3, 3)[kind]().toBuffer()
         reply = () => new Response(new Uint8Array(bytes), { headers: { "content-type": "application/octet-stream" } })

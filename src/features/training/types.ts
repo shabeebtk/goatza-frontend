@@ -14,6 +14,8 @@ import { z } from "zod"
 
 import { challengeViewSchema, newBadgeSchema, sessionChallengeSchema } from "@/features/badges/types"
 
+import { drillAnimationSchema } from "./drillAnimation"
+
 const num = z.number()
 const nullableNumber = z.number().nullable().catch(null)
 const str = z.string()
@@ -310,6 +312,8 @@ export const exerciseMediaSchema = z.object({
     duration_seconds: z.number().nullable().catch(null),
     width: z.number().nullable().catch(null),
     height: z.number().nullable().catch(null),
+    // `kind: "animation"` only. One this version can't draw is null, and the player skips the row.
+    animation: drillAnimationSchema.nullable().catch(null).optional().transform((v) => v ?? null),
 })
 export type ExerciseMedia = z.infer<typeof exerciseMediaSchema>
 

@@ -22,7 +22,8 @@
 import type { CardFormat } from "./types"
 
 /**
- * Absolute URLs only.
+ * Absolute URLs only, or the data URL a route already made of the photo
+ * (`drawablePhoto`: Satori can't draw a WebP).
  *
  * Satori fetches these mid-render, and a relative path is not something it can
  * resolve — a card is better off falling back to its branded pattern than
@@ -30,7 +31,7 @@ import type { CardFormat } from "./types"
  */
 function renderable(url: string | null | undefined): string | null {
     if (!url) return null
-    return url.startsWith("https://") || url.startsWith("http://") ? url : null
+    return /^(https?:\/\/|data:image\/)/.test(url) ? url : null
 }
 
 export function avatarDerivative(url: string | null | undefined): string | null {

@@ -23,6 +23,19 @@ vi.mock("@/features/profile/services/publicProfile.api", () => ({
   getPublicUserProfile,
 }))
 
+const seen = vi.hoisted(() => ({ photos: [] as (string | null)[] }))
+
+vi.mock("@/features/profile/utils/shareCard/ProfileCard", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/profile/utils/shareCard/ProfileCard")>()
+  return {
+    ...actual,
+    default: (props: Parameters<typeof actual.default>[0]) => {
+      seen.photos.push(props.data.avatarUrl, props.data.coverUrl)
+      return actual.default(props)
+    },
+  }
+})
+
 const { GET } = await import("./route")
 
 /** 1×1 transparent PNG, for the image fetches Satori makes mid-render. */
@@ -45,6 +58,7 @@ function pngSize(png: Buffer) {
 
 beforeEach(() => {
   resetRateLimit()
+  seen.photos = []
   getPublicUserProfile.mockReset()
   getPublicUserProfile.mockResolvedValue(bundle())
 
@@ -90,6 +104,15 @@ describe("404 matrix", () => {
     getPublicUserProfile.mockResolvedValue(bundle({ username: "" }))
 
     expect((await GET(request(), params())).status).toBe(404)
+  })
+})
+
+describe("the photos", () => {
+  it("are fetched first and handed over as data URLs: the renderer can't draw a WebP", async () => {
+    await (await GET(request(), params())).arrayBuffer()
+
+    expect(seen.photos).toHaveLength(2)
+    for (const photo of seen.photos) expect(photo).toMatch(/^data:image\/png;base64,/)
   })
 })
 

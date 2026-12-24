@@ -2,9 +2,10 @@
 
 /**
  * How an exercise is done, shown the way it is shot: a short looping clip, a
- * YouTube segment, or a photo. Tabs when there is more than one ("Front",
- * "Side"…). The box keeps the media's own shape (16:9 when unknown), so
- * nothing jumps as it loads.
+ * YouTube segment, a photo, or a drill in 3D (`DrillPlayer`). Tabs when there
+ * is more than one ("Front", "Side"…). The box keeps the media's own shape
+ * (16:9 when unknown; a 3D drill has a tall one of its own), so nothing jumps
+ * as it loads.
  *
  * A clip plays only while its tab is active and at least half of it is on
  * screen (one IntersectionObserver per player). It is muted, looping and
@@ -25,6 +26,7 @@ import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
 import { PLAYBACK_EXEMPT_ATTR, prefersReducedData, whenFirstFrame } from "@/shared/media/playback"
 
 import type { ExerciseMedia } from "../../types"
+import DrillPlayer from "../DrillPlayer/DrillPlayer"
 import { loadYouTubeApi, type YouTubePlayer } from "./youtubeApi"
 import styles from "./ExerciseMediaPlayer.module.css"
 
@@ -57,7 +59,17 @@ function useHalfVisible(ref: React.RefObject<HTMLElement | null>): boolean {
 }
 
 const tabLabel = (item: ExerciseMedia, index: number) =>
-    item.label || (item.kind === "image" ? `Photo ${index + 1}` : `Video ${index + 1}`)
+    item.label ||
+    (item.kind === "animation" ? "3D" : item.kind === "image" ? `Photo ${index + 1}` : `Video ${index + 1}`)
+
+const TAB_ICONS: Record<string, string> = { image: "mdi:image-outline", animation: "mdi:rotate-3d-variant" }
+
+/** Something this version of the app can show. */
+const usable = (item: ExerciseMedia) => {
+    if (item.kind === "youtube") return Boolean(item.youtube_id)
+    if (item.kind === "animation") return item.animation !== null
+    return Boolean(item.url)
+}
 
 export const youtubeWatchUrl = (item: Pick<ExerciseMedia, "youtube_id" | "start_seconds" | "source_url">) =>
     item.source_url ||
@@ -77,9 +89,7 @@ export default function ExerciseMediaPlayer({
     const visible = useHalfVisible(boxRef)
     const holdStill = useHoldStill()
 
-    const items = media.filter(
-        (item) => (item.kind === "youtube" ? Boolean(item.youtube_id) : Boolean(item.url))
-    )
+    const items = media.filter(usable)
     if (items.length === 0) {
         if (!fallbackThumb) return null
         return (
@@ -110,7 +120,7 @@ export default function ExerciseMediaPlayer({
                             onClick={() => setActiveIndex(i)}
                         >
                             <Icon
-                                icon={item.kind === "image" ? "mdi:image-outline" : "mdi:play-circle-outline"}
+                                icon={TAB_ICONS[item.kind] ?? "mdi:play-circle-outline"}
                                 width={16}
                                 height={16}
                                 aria-hidden="true"
@@ -121,7 +131,12 @@ export default function ExerciseMediaPlayer({
                 </div>
             )}
 
-            <div ref={boxRef} className={styles.box} style={{ aspectRatio: ratio }}>
+            <div
+                ref={boxRef}
+                className={styles.box}
+                data-kind={active.kind}
+                style={active.kind === "animation" ? undefined : { aspectRatio: ratio }}
+            >
                 {items.map((item, i) => {
                     const isActive = i === index
                     return (
@@ -138,6 +153,15 @@ export default function ExerciseMediaPlayer({
                                 isActive ? (
                                     <YouTubeItem item={item} name={name} visible={visible} holdStill={holdStill} />
                                 ) : null
+                            ) : item.kind === "animation" && item.animation ? (
+                                <DrillPlayer
+                                    animation={item.animation}
+                                    name={name}
+                                    posterUrl={item.poster_url}
+                                    active={isActive}
+                                    visible={visible}
+                                    holdStill={holdStill}
+                                />
                             ) : item.kind === "image" ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img

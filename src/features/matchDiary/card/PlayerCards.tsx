@@ -565,6 +565,9 @@ const fadeMask = (direction: "to bottom" | "to right", start: number, end: numbe
  * a flat fade colour shows as a box. A photo fades at all four edges (it is a
  * rectangle with its own background), the silhouette only at its feet.
  * (Nested masks don't work in Satori, hence one radial one for a photo.)
+ *
+ * `clip={false}` on a tilted card: Satori cuts at an `overflow: hidden` box as
+ * it stood BEFORE the parent's tilt, so the photo loses its corners.
  */
 function PlayerPhoto({
     url,
@@ -575,6 +578,7 @@ function PlayerPhoto({
     fade = false,
     radius = 0,
     background,
+    clip = true,
 }: {
     url: string | null
     width: number
@@ -584,6 +588,7 @@ function PlayerPhoto({
     fade?: boolean
     radius?: number
     background?: string
+    clip?: boolean
 }) {
     // The route hands over a data URL (cardPhoto.ts); a plain URL still works.
     const src = url?.startsWith("data:image/") ? url : avatarDerivative(url)
@@ -600,7 +605,7 @@ function PlayerPhoto({
                 position: "relative",
                 width,
                 height,
-                overflow: "hidden",
+                ...(clip ? { overflow: "hidden" } : {}),
                 borderRadius: radius,
                 alignItems: "flex-end",
                 justifyContent: "center",
@@ -1708,6 +1713,15 @@ function Retro({ card, look, origin }: { card: PlayerCardData; look: PlayerLook;
     const club = player.club
         ? fitLine(player.club.name.toUpperCase(), bandText, W - 40 - 52 - crest - 16 - ageRoom, 0.74, 18)
         : null
+    // The picture hangs from the band and ends BEHIND the name bar, which is
+    // drawn after it and is never lower than 68. So it fills the space whether
+    // the name takes one line or two, and nothing has to clip it (see PlayerPhoto).
+    const picture = H - 40 - band - 68
+    // A background, not a floating <svg>, for the same reason as the Crest.
+    // The page shows where the corner was, the flap folds over.
+    const corner = `data:image/svg+xml;utf8,${encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${peel}" height="${peel}"><polygon points="100,0 100,100 0,100" fill="#efe4c9"/><polygon points="0,100 100,0 6,6" fill="#e6dbbf"/><path d="M0 100 L100 0" stroke="rgba(29,26,20,0.25)" stroke-width="2"/></svg>`
+    )}`
 
     return (
         <Root format={look.format} color="#efe4c9">
@@ -1779,26 +1793,27 @@ function Retro({ card, look, origin }: { card: PlayerCardData; look: PlayerLook;
                         display: "flex",
                         flex: 1,
                         position: "relative",
-                        overflow: "hidden",
-                        alignItems: "flex-end",
+                        // A photo fills the picture from the top; the silhouette stands on the name bar.
+                        alignItems: player.photo_url ? "flex-start" : "flex-end",
                         justifyContent: "center",
                         backgroundImage: "radial-gradient(circle at 50% 42%, #ffd88a 0%, #f0a94d 55%, #d9822b 100%)",
                     }}
                 >
-                    <svg viewBox={`0 0 ${W} ${H}`} width={W - 40} height={H} style={{ position: "absolute", top: 0, left: 0 }}>
+                    <svg viewBox={`0 0 ${W - 40} ${picture}`} width={W - 40} height={picture} style={{ position: "absolute", top: 0, left: 0 }}>
                         <defs>
                             <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
                                 <circle cx="11" cy="11" r="4" fill="#ffffff" fillOpacity="0.35" />
                             </pattern>
                         </defs>
-                        <rect width={W} height={H} fill="url(#dots)" />
+                        <rect width={W - 40} height={picture} fill="url(#dots)" />
                     </svg>
                     <PlayerPhoto
                         url={player.photo_url}
                         width={W - 40}
-                        height={story ? 760 : 600}
+                        height={player.photo_url ? picture : story ? 760 : 600}
                         kit={ALBUM_GREEN}
                         collar={CREAM}
+                        clip={false}
                     />
                 </div>
 
@@ -1828,12 +1843,20 @@ function Retro({ card, look, origin }: { card: PlayerCardData; look: PlayerLook;
                     )}
                 </div>
 
-                {/* The peeled corner: the page shows where the corner was, the flap folds over. */}
-                <svg viewBox="0 0 100 100" width={peel} height={peel} style={{ position: "absolute", right: 0, bottom: 0 }}>
-                    <polygon points="100,0 100,100 0,100" fill="#efe4c9" />
-                    <polygon points="0,100 100,0 6,6" fill="#e6dbbf" />
-                    <path d="M0 100 L100 0" stroke="rgba(29,26,20,0.25)" strokeWidth="2" />
-                </svg>
+                {/* The peeled corner. */}
+                <div
+                    style={{
+                        display: "flex",
+                        position: "absolute",
+                        right: 0,
+                        bottom: 0,
+                        width: peel,
+                        height: peel,
+                        backgroundImage: `url("${corner}")`,
+                        backgroundSize: `${peel}px ${peel}px`,
+                        backgroundRepeat: "no-repeat",
+                    }}
+                />
             </div>
 
             {boxes.length > 0 && (

@@ -31,10 +31,12 @@ vi.mock("./MatchCards", async (importOriginal) => {
         ...actual,
         MatchCard: (props: Parameters<typeof actual.MatchCard>[0]) => {
             seen.looks.push(props.look)
+            seen.photos.push(props.card.player.photo_url)
             return actual.MatchCard(props)
         },
         SeasonCard: (props: Parameters<typeof actual.SeasonCard>[0]) => {
             seen.looks.push(props.look)
+            seen.photos.push(props.card.player.photo_url)
             return actual.SeasonCard(props)
         },
     }
@@ -215,6 +217,28 @@ describe("the season card", () => {
         expect(await size(await season("?season=2026"))).toEqual([1080, 1350])
         answer = { status: 200, body: { data: makeSeasonCard({ best_match: null }) } }
         expect(await size(await season("?season=2026&format=story"))).toEqual([1080, 1920])
+    })
+})
+
+describe("a WebP photo on the match and season cards", () => {
+    const PHOTO = "https://media.goatza.test/users/u1/profile.webp?v=7"
+    const who = { name: "Aravind K", username: "aravind10", photo_url: PHOTO, position: "Striker" }
+
+    it.each([
+        ["match", () => makeMatchCard({ player: who }), () => match()],
+        ["season", () => makeSeasonCard({ player: who }), () => season("?season=2026")],
+    ])("is handed to the %s card as a PNG", async (_, data, ask) => {
+        const { default: sharp } = await import("sharp")
+        const webp = await sharp({ create: { width: 30, height: 30, channels: 3, background: "#884422" } })
+            .webp()
+            .toBuffer()
+        answer = { status: 200, body: { data: data() } }
+        const api = globalThis.fetch
+        vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) =>
+            String(input) === PHOTO ? new Response(new Uint8Array(webp)) : api(input, init)
+        )
+        expect(await size(await ask())).toEqual([1080, 1350])
+        expect(seen.photos[0]).toMatch(/^data:image\/png;base64,/)
     })
 })
 

@@ -49,6 +49,17 @@
   background: var(--color-surface-raised);
 }
 
+/* A drill in 3D is a standing player: tall on a phone, wide where there is room. */
+.box[data-kind="animation"] {
+  aspect-ratio: 4 / 5;
+}
+
+@media (min-width: 700px) {
+  .box[data-kind="animation"] {
+    aspect-ratio: 16 / 10;
+  }
+}
+
 .panel {
   position: absolute;
   inset: 0;
