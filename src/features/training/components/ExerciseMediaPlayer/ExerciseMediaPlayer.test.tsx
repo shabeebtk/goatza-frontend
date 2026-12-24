@@ -189,8 +189,15 @@ describe("a 3D drill", () => {
         expect(screen.getByTestId("drill").getAttribute("data-active")).toBe("false")
     })
 
+    it("says so when it is only there for staff to check", () => {
+        const { rerender } = render(<ExerciseMediaPlayer media={[drill(drills["toe-taps"])]} name="Toe taps" />)
+        expect(screen.queryByText(/Not live yet/)).toBeNull()
+        rerender(<ExerciseMediaPlayer media={[{ ...drill(drills["toe-taps"]), draft: true }]} name="Toe taps" />)
+        expect(screen.getByText("Not live yet. Only staff can see this.")).toBeTruthy()
+    })
+
     it("one this version can't draw is dropped", () => {
-        const { container } = render(<ExerciseMediaPlayer media={[drill({ ...drills["toe-taps"], v: 2 })]} name="Toe taps" />)
+        const { container } = render(<ExerciseMediaPlayer media={[drill({ ...drills["toe-taps"], v: 3 })]} name="Toe taps" />)
         expect(container.innerHTML).toBe("")
     })
 

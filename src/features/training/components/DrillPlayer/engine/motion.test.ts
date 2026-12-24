@@ -1,5 +1,5 @@
 /**
- * The movement maths, over the seven real drills (the fixture is the backend's
+ * The movement maths, over the real drills (the fixture is the backend's
  * `apps/training/data/drill_animations.json`). What this pins: a loop closes
  * without a jump; the ball never sinks and never passes through a boot; a
  * planted foot does not slide; no leg is asked to reach further than it can;
@@ -39,7 +39,7 @@ describe.each(drills)("%s", (_slug, animation) => {
             const after = motion.foot(side, motion.loop + 1e-4)
             expect(apart([before.x, before.y, before.z], [after.x, after.y, after.z])).toBeLessThan(0.005)
         }
-        if (motion.ball) expect(apart(motion.ball(motion.loop - 1e-4), motion.ball(motion.loop + 1e-4))).toBeLessThan(0.005)
+        if (motion.ball && motion.ballShown(motion.loop - 1e-4)) expect(apart(motion.ball(motion.loop - 1e-4), motion.ball(motion.loop + 1e-4))).toBeLessThan(0.005)
     })
 
     it("asks for the same thing one loop later", () => {
@@ -49,7 +49,8 @@ describe.each(drills)("%s", (_slug, animation) => {
         expect(later.z).toBeCloseTo(foot.z, 6)
     })
 
-    it("never asks a leg to reach further than it can", () => {
+    // Where the hips lean by themselves (`v: 2`) it takes the whole skeleton: figure.test.ts.
+    it.runIf(animation.v === 1)("never asks a leg to reach further than it can", () => {
         for (const t of times(motion.loop)) {
             const body = motion.body(t)
             for (const side of SIDES) {
@@ -87,12 +88,12 @@ describe.each(drills)("%s", (_slug, animation) => {
 describe("the ground moving under him", () => {
     it("a planted foot moves back exactly as fast as the ground", () => {
         const motion = buildMotion(drillAnimationSchema.parse(fixtures["cone-weave-dribble"]))
-        expect(motion.speed).toBeCloseTo(1.2, 2)
+        expect(motion.velocity[1]).toBeCloseTo(1.2, 2)
         const a = motion.foot(-1, 0.62)
         const b = motion.foot(-1, 0.72)
         expect(a.y).toBeCloseTo(b.y, 6)
         expect(a.x).toBeCloseTo(b.x, 6)
-        expect(a.z - b.z).toBeCloseTo(motion.speed * 0.1, 6)
+        expect(a.z - b.z).toBeCloseTo(motion.velocity[1] * 0.1, 6)
     })
 })
 
@@ -148,7 +149,7 @@ describe("the sole on the ball", () => {
 describe("the data check", () => {
     const taps = fixtures["toe-taps"]
     it("refuses what this version can't draw", () => {
-        for (const bad of [{ ...taps, v: 2 }, { ...taps, loop: 0 }, { ...taps, body: [] }, { ...taps, right_foot: [[0, "heel", 0, 0, 0, 0]] }, null, "x"]) {
+        for (const bad of [{ ...taps, v: 3 }, { ...taps, loop: 0 }, { ...taps, body: [] }, { ...taps, right_foot: [[0, "heel", 0, 0, 0, 0]] }, null, "x"]) {
             expect(drillAnimationSchema.safeParse(bad).success).toBe(false)
         }
     })

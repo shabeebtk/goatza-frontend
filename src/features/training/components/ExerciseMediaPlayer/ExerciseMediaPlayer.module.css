@@ -151,6 +151,13 @@
   color: inherit;
 }
 
+.draft {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-warn-strong);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .video,
   .youtube {

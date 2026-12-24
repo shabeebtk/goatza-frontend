@@ -19,6 +19,7 @@ import {
 } from "three"
 
 import type { DrillAnimation } from "../../../drillAnimation"
+import { touchPoint, type Skeleton } from "./figure"
 import { BALL_RADIUS, clamp, lerp, smooth, wrap, type Motion } from "./motion"
 
 const UP = new Vector3(0, 1, 0)
@@ -38,13 +39,15 @@ void main() {
 }`
 
 function pathMesh(motion: Motion, ball: NonNullable<Motion["ball"]>, from: number, to: number, steps: number, reach: number) {
-    const sides = motion.inAir ? 6 : 2
+    const sides = motion.flies ? 6 : 2
     const points: number[] = []
     const times: number[] = []
     const index: number[] = []
     const at = (t: number) => {
         const [x, y, z] = ball(t)
-        return new Vector3(x, motion.inAir ? y : 0.022, z + motion.speed * t)
+        // On the turf the path lies on the turf; it rises to the middle of a ball in the air.
+        const height = !motion.flies ? 0.022 : motion.free ? y - 0.08 * (1 - smooth((y - BALL_RADIUS) / 0.3)) : y
+        return new Vector3(x + motion.velocity[0] * t, height, z + motion.velocity[1] * t)
     }
     for (let i = 0; i <= steps; i++) {
         const t = lerp(from, to, i / steps)
@@ -58,15 +61,17 @@ function pathMesh(motion: Motion, ball: NonNullable<Motion["ball"]>, from: numbe
         const over = new Vector3().crossVectors(along, across)
         for (let j = 0; j < sides; j++) {
             const p = centre.clone()
-            if (motion.inAir) {
+            if (motion.flies) {
                 const a = (j / sides) * Math.PI * 2
                 p.addScaledVector(across, Math.cos(a) * 0.008).addScaledVector(over, Math.sin(a) * 0.008)
             } else p.addScaledVector(across, j ? 0.018 : -0.018)
             points.push(p.x, p.y, p.z)
             times.push(t)
         }
-        if (i === steps) continue
-        for (let j = 0; j < (motion.inAir ? sides : 1); j++) {
+        // Nothing is drawn while it is held or out of the picture, or to where a new one appears.
+        const loose = (when: number) => motion.ballShown(when) && !motion.ballHeld(when)
+        if (i === steps || !loose(t) || !loose(t + (to - from) / steps)) continue
+        for (let j = 0; j < (motion.flies ? sides : 1); j++) {
             const a = i * sides + j
             const b = i * sides + ((j + 1) % sides)
             index.push(a, b, a + sides, b, b + sides, a + sides)
@@ -93,14 +98,17 @@ function pathMesh(motion: Motion, ball: NonNullable<Motion["ball"]>, from: numbe
 export function createPath(motion: Motion, animation: DrillAnimation, scene: Object3D, ground: Object3D) {
     const { loop } = motion
     const start = animation.path_from
-    const travelling = motion.speed > 0
+    const travelling = motion.velocity.some((v) => v !== 0)
+    // One long ribbon that shows only what is near in time: nothing to stitch where the loop closes.
+    const long = travelling || motion.free
+    const reach = travelling ? 1 : Math.min(1.1, loop * 0.45)
     const half = loop / 2
     const ball = motion.ball
     const pieces =
         ball === null || start == null
             ? []
-            : travelling
-              ? [pathMesh(motion, ball, -loop, 2 * loop, 360, 1)]
+            : long
+              ? [pathMesh(motion, ball, -loop, 2 * loop, 360, reach)]
               : [pathMesh(motion, ball, start, start + half, 150, 99), pathMesh(motion, ball, start + half, start + loop, 150, 99)]
     for (const piece of pieces) (travelling ? ground : scene).add(piece.mesh)
 
@@ -116,10 +124,10 @@ export function createPath(motion: Motion, animation: DrillAnimation, scene: Obj
     scene.add(mark)
 
     return {
-        pose(t: number, camera: Camera) {
+        pose(t: number, camera: Camera, skeleton: Skeleton) {
             const u = wrap(t, loop)
             for (const { mesh, uniforms, from, to } of pieces) {
-                if (travelling) {
+                if (long) {
                     uniforms.now.value = u
                     continue
                 }
@@ -130,24 +138,26 @@ export function createPath(motion: Motion, animation: DrillAnimation, scene: Obj
             }
 
             let strength = 0
-            let side: 1 | -1 = 1
-            for (const touch of motion.touches) {
-                const away = Math.abs(u - touch.t)
+            let touch = motion.touches[0]
+            for (const candidate of motion.touches) {
+                const away = Math.abs(u - candidate.t)
                 const near = clamp(1 - Math.min(away, loop - away) / 0.075)
                 if (near > strength) {
                     strength = near
-                    side = touch.side
+                    touch = candidate
                 }
             }
-            mark.visible = strength > 0.02 && ball !== null
-            if (!mark.visible || !ball) return
+            const part = strength > 0.02 && ball && motion.ballShown(t) ? touchPoint(skeleton, touch.by) : null
+            mark.visible = part !== null
+            if (!part || !ball) return
             const at = new Vector3(...ball(t))
-            const foot = motion.foot(side, t)
-            const towards = motion.inAir
-                ? new Vector3(0, -1, -0.35)
-                : foot.y > 0.24
-                  ? new Vector3(0, 1, -0.15) // the sole, on top
-                  : new Vector3(foot.x + Math.sin(foot.turn) * 0.08, foot.y - 0.04, foot.z + Math.cos(foot.turn) * 0.08).sub(at)
+            const towards = part.clone().sub(at)
+            if (!motion.free) {
+                const foot = motion.foot(touch.by === "L" ? 1 : -1, t)
+                if (motion.flies) towards.set(0, -1, -0.35)
+                else if (foot.y > 0.24) towards.set(0, 1, -0.15) // the sole, on top
+                else towards.set(foot.x + Math.sin(foot.turn) * 0.08, foot.y - 0.04, foot.z + Math.cos(foot.turn) * 0.08).sub(at)
+            }
             mark.position.copy(at).addScaledVector(towards.normalize(), BALL_RADIUS)
             halo.quaternion.copy(camera.quaternion)
             const opacity = smooth(strength * 1.6)

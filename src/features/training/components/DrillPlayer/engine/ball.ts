@@ -107,22 +107,30 @@ export function createBall() {
 
     return {
         mesh,
+        /** Another one just like it, to lie around or be held. */
+        copy() {
+            const other = new Mesh(mesh.geometry, mesh.material)
+            other.castShadow = other.receiveShadow = true
+            return other
+        },
         pose(motion: Motion, t: number) {
-            mesh.visible = motion.ball !== null
+            mesh.visible = motion.ballShown(t)
             if (!motion.ball) return
             const at = new Vector3(...motion.ball(t))
             if (last) {
                 const dt = t - last.t
                 const moved = at.clone().sub(last.at)
                 moved.y = 0
-                moved.z += motion.speed * dt // the ground moves, so the ball covers more of it
+                // The ground moves, so the ball covers more of it.
+                moved.x += motion.velocity[0] * dt
+                moved.z += motion.velocity[1] * dt
                 const distance = moved.length()
                 // More than a stride in one frame is a jump in time, not a roll.
                 if (distance > 1e-6 && distance < 0.6) {
                     axis.set(moved.z, 0, -moved.x).normalize()
                     mesh.quaternion.premultiply(new Quaternion().setFromAxisAngle(axis, distance / BALL_RADIUS))
                 }
-                if (motion.inAir) mesh.quaternion.premultiply(new Quaternion().setFromEuler(new Euler(-2.6 * dt, 0.5 * dt, 0)))
+                if (motion.airborne(t)) mesh.quaternion.premultiply(new Quaternion().setFromEuler(new Euler(-2.6 * dt, 0.5 * dt, 0)))
             }
             last = { at, t }
             mesh.position.copy(at)

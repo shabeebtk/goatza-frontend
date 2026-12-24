@@ -9,14 +9,18 @@
  *   says so and the component builds a new one.
  */
 
-import { InstancedMesh, LinearToneMapping, Mesh, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer, type Material, type Texture } from "three"
+import { Group, InstancedMesh, LinearToneMapping, Mesh, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Material, type Texture } from "three"
 
 import type { DrillAnimation, DrillView } from "../../../drillAnimation"
 import { createBall } from "./ball"
 import { createMannequin } from "./body"
+import { OTHER_KIT, PLAYER_KIT } from "./brand"
+import { buildDrill, poseSkeleton } from "./figure"
+import { frameOf } from "./frame"
 import { createHall } from "./hall"
-import { buildMotion, clamp, lerp, smooth } from "./motion"
+import { clamp, lerp, smooth } from "./motion"
 import { createPath } from "./path"
+import { createProps, grips } from "./props"
 import { createFrameWatch, QUALITY, startLevel } from "./quality"
 
 /** `[around, above]` in radians: 0 is in front of him, π behind. */
@@ -28,11 +32,8 @@ const VIEWS: Record<DrillView, [number, number]> = {
 }
 
 const FIELD_OF_VIEW = 30
-/** Metres that must fit in the picture. */
-const FIT = { height: 1.95, width: 2.25 }
-const LOOK_AT = { y: 0.86, z: 0.12 }
-/** The wall is 8.6 m away: the camera stays inside it. */
-const MAX_DISTANCE = 8
+/** The camera stays this far off the wall. */
+const WALL_GAP = 0.6
 
 export type DrillPlayerOptions = {
     host: HTMLElement
@@ -72,11 +73,23 @@ export function createDrillPlayer(options: DrillPlayerOptions): DrillPlayer {
 
     const scene = new Scene()
     const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 60)
-    const motion = buildMotion(animation)
-    const hall = createHall(renderer, scene, animation)
-    const mannequin = createMannequin()
+    const { motion, others } = buildDrill(animation)
+    const frame3d = frameOf(animation)
+    const hall = createHall(renderer, scene, animation, motion, frame3d)
+    const mannequin = createMannequin(PLAYER_KIT, grips(animation))
     const ball = createBall()
     scene.add(...mannequin.objects, ball.mesh)
+    const props = createProps(animation, scene, hall.ground, ball.copy)
+    const company = others.map((other) => {
+        const place = new Group()
+        place.position.set(other.at[0], 0, other.at[1])
+        place.rotation.y = other.turn
+        const figure = createMannequin(OTHER_KIT, { right: false, left: false })
+        place.add(...figure.objects)
+        scene.add(place)
+        place.updateMatrixWorld()
+        return { ...other, place, figure }
+    })
     const path = createPath(motion, animation, scene, hall.ground)
 
     /* ---------- quality ---------- */
@@ -95,7 +108,11 @@ export function createDrillPlayer(options: DrillPlayerOptions): DrillPlayer {
     /* ---------- camera ---------- */
 
     const start = VIEWS[options.view]
-    const view = { around: start[0], above: start[1], toAround: start[0], toAbove: start[1], zoom: 1, distance: 5 }
+    const view = { around: start[0], above: start[1], toAround: start[0], toAbove: start[1], zoom: 1 }
+
+    /** The part of the picture's height the controls leave him. */
+    let free = 1
+    const tan = Math.tan((FIELD_OF_VIEW * Math.PI) / 360)
 
     const resize = () => {
         const width = host.clientWidth
@@ -103,14 +120,29 @@ export function createDrillPlayer(options: DrillPlayerOptions): DrillPlayer {
         if (!width || !height) return
         renderer.setSize(width, height, false)
         const top = 12
-        const free = Math.max(0.4, (height - top - covered) / height)
-        const tan = Math.tan((FIELD_OF_VIEW * Math.PI) / 360)
-        view.distance = Math.max(FIT.height / free, FIT.width / (width / height)) / (2 * tan)
+        free = Math.max(0.4, (height - top - covered) / height)
         camera.aspect = width / height
         // He stands in the part the controls leave free.
         camera.setViewOffset(width, height, 0, (covered - top) / 2, width, height)
         camera.updateProjectionMatrix()
         wake()
+    }
+
+    /** How far the camera can go this way before it meets the wall. */
+    const roomFor = (x: number, z: number, sin: number, cos: number) => {
+        const limit = frame3d.hall - WALL_GAP
+        const a = sin * sin + cos * cos
+        const b = x * sin + z * cos
+        return a < 1e-6 ? limit : (Math.sqrt(Math.max(0, b * b - a * (x * x + z * z - limit * limit))) - b) / a
+    }
+    /** How far the picture has gone with him. */
+    let gone: [x: number, z: number] | null = null
+    const follow = (dt: number, hips: Vector3) => {
+        if (!frame3d.follow) return
+        // A little behind, so a quick step doesn't shake the picture.
+        const f = 1 - Math.exp(-dt * 5)
+        gone = gone ? [lerp(gone[0], hips.x, f), lerp(gone[1], hips.z, f)] : [hips.x, hips.z]
+        hall.lightUp(frame3d.centre[0] + gone[0], frame3d.centre[2] + gone[1])
     }
 
     /** Moves the camera towards where it should be; false once it is there. */
@@ -120,11 +152,16 @@ export function createDrillPlayer(options: DrillPlayerOptions): DrillPlayer {
         const db = view.toAbove - view.above
         view.around += da * f
         view.above += db * f
-        const distance = Math.min(MAX_DISTANCE, view.distance * view.zoom)
-        const flat = Math.cos(view.above) * distance
-        const y = lerp(LOOK_AT.y, 0.3, smooth((view.above - 0.5) / 0.7))
-        camera.position.set(Math.sin(view.around) * flat, Math.max(0.1, y + Math.sin(view.above) * distance), LOOK_AT.z + Math.cos(view.around) * flat)
-        camera.lookAt(0, y, LOOK_AT.z)
+        const { centre, width, height } = frame3d.from(view.around)
+        const x = centre[0] + (gone?.[0] ?? 0)
+        const z = centre[2] + (gone?.[1] ?? 0)
+        const needed = Math.max(height / free, width / camera.aspect) / (2 * tan)
+        const sin = Math.sin(view.around) * Math.cos(view.above)
+        const cos = Math.cos(view.around) * Math.cos(view.above)
+        const distance = Math.min(roomFor(x, z, sin, cos), needed * view.zoom)
+        const y = lerp(centre[1], 0.3, smooth((view.above - 0.5) / 0.7))
+        camera.position.set(x + sin * distance, Math.max(0.1, y + Math.sin(view.above) * distance), z + cos * distance)
+        camera.lookAt(x, y, z)
         return Math.abs(da) + Math.abs(db) > 1e-3
     }
 
@@ -151,11 +188,18 @@ export function createDrillPlayer(options: DrillPlayerOptions): DrillPlayer {
         lastFrame = now
         const dt = Math.min(0.05, elapsed / 1000)
         if (playing) t += dt * speed
+        const at = motion.ball ? new Vector3(...motion.ball(t)) : null
+        const skeleton = poseSkeleton(motion, t, at)
+        follow(dt, skeleton.hips.at)
         const moving = moveCamera(dt)
-        hall.pose(motion, t)
-        mannequin.pose(motion, t)
+        hall.pose(t)
+        mannequin.pose(skeleton)
+        for (const { motion: his, place, figure } of company) {
+            figure.pose(poseSkeleton(his, t, at && place.worldToLocal(at.clone())))
+        }
+        props.pose(skeleton, t, camera)
         ball.pose(motion, t)
-        path.pose(t, camera)
+        path.pose(t, camera, skeleton)
         renderer.render(scene, camera)
         stale = false
 
