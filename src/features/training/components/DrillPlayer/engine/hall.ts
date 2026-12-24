@@ -1,6 +1,7 @@
 /**
  * The training hall: turf, a plain panelled wall, two chalk lines, the faint G
- * on the ground, the cones, and the light. The same for every drill.
+ * on the ground and the light. The same for every drill, only bigger when a drill
+ * needs the room.
  */
 
 import {
@@ -32,16 +33,16 @@ import {
 
 import type { DrillAnimation } from "../../../drillAnimation"
 import { drawMark, LOOK } from "./brand"
+import type { Frame } from "./frame"
 import type { Motion } from "./motion"
 import { createRandom, paint } from "./paint"
 
-const HALL_RADIUS = 8.6
-const FLOOR_RADIUS = 9
-const FLOOR_REPEAT = 5
+/** Metres of turf one texture covers. */
+const TURF_TILE = 3.6
 /** Metres between two marks on the ground when it moves. */
 const MARK_GAP = 4
 
-function turfTexture() {
+function turfTexture(repeat: number) {
     const random = createRandom(11)
     return paint(
         1024,
@@ -55,11 +56,11 @@ function turfTexture() {
                 g.fillRect(random() * 1024, random() * 1024, 1 + random() * 1.5, 1 + random() * 2.6)
             }
         },
-        [FLOOR_REPEAT, FLOOR_REPEAT]
+        [repeat, repeat]
     )
 }
 
-function wallTexture() {
+function wallTexture(repeat: number) {
     const W = 1024
     const H = 512
     return paint(
@@ -85,7 +86,7 @@ function wallTexture() {
             g.fillRect(0, 246, W, 5)
             g.fillRect(0, H - 9, W, 9)
         },
-        [4, 1]
+        [repeat, 1]
     )
 }
 
@@ -169,17 +170,23 @@ function lightTheRoom(renderer: WebGLRenderer, scene: Scene) {
     return target
 }
 
-export function createHall(renderer: WebGLRenderer, scene: Scene, animation: DrillAnimation) {
+export function createHall(renderer: WebGLRenderer, scene: Scene, animation: DrillAnimation, motion: Motion, frame: Frame) {
     scene.background = new Color(0x2c3632)
     renderer.toneMappingExposure = 0.77
     const room = lightTheRoom(renderer, scene)
 
     scene.add(new HemisphereLight(0xffffff, 0x446644, 0.28 * Math.PI))
     const sun = new DirectionalLight(0xfff8ea, 1.75 * Math.PI)
-    sun.position.set(3, 6, 4.2)
-    sun.target.position.set(0, 0.7, 0.1)
     sun.castShadow = true
-    Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.2, near: 1, far: 16 })
+    // The shadow covers what the picture shows; a wider picture needs the light further off.
+    const wide = Math.max(1, Math.max(frame.width, frame.height) / 2.9)
+    Object.assign(sun.shadow.camera, { left: -2.4 * wide, right: 2.4 * wide, top: 2.4 * wide, bottom: -2.2 * wide, near: 1, far: 16 * wide })
+    const lightUp = (x: number, z: number) => {
+        sun.position.set(x + 3 * wide, 6 * wide, z + 4.1 * wide)
+        sun.target.position.set(x, 0.7, z)
+    }
+    // Where the approved light stands over one player: 3, 6, 4.2 on 0, 0.7, 0.1.
+    lightUp(frame.centre[0], frame.centre[2] - 0.02)
     sun.shadow.normalBias = 0.012
     sun.shadow.bias = -0.0004
     scene.add(sun, sun.target)
@@ -189,29 +196,35 @@ export function createHall(renderer: WebGLRenderer, scene: Scene, animation: Dri
         scene.add(rim)
     }
 
-    const turf = turfTexture()
-    const floor = new Mesh(new CircleGeometry(FLOOR_RADIUS, 64), new MeshLambertMaterial({ map: turf }))
+    const floorRadius = frame.hall + 0.4
+    const tiles = (floorRadius * 2) / TURF_TILE
+    const turf = turfTexture(tiles)
+    const floor = new Mesh(new CircleGeometry(floorRadius, 64), new MeshLambertMaterial({ map: turf }))
     floor.rotation.x = -Math.PI / 2
     floor.receiveShadow = true
     scene.add(floor)
 
+    const wallHeight = frame.hall > 10 ? 8 : 5.6
     const wall = new Mesh(
-        new CylinderGeometry(HALL_RADIUS, HALL_RADIUS, 5.6, 64, 1, true),
-        new MeshBasicMaterial({ map: wallTexture(), side: BackSide, toneMapped: false })
+        new CylinderGeometry(frame.hall, frame.hall, wallHeight, 64, 1, true),
+        new MeshBasicMaterial({ map: wallTexture(Math.round((frame.hall / 8.6) * 4)), side: BackSide, toneMapped: false })
     )
-    wall.position.y = 2.8
+    wall.position.y = wallHeight / 2
     scene.add(wall)
 
     const chalk = new MeshLambertMaterial({ color: 0xf2f4ea, polygonOffset: true, polygonOffsetFactor: -2 })
-    for (const x of [-2.9, 2.9]) {
-        const line = new Mesh(new PlaneGeometry(0.11, 15), chalk)
+    const [vx, vz] = motion.velocity
+    const pace = Math.hypot(vx, vz)
+    const travelling = pace > 0
+    // Lines along his way look the same however far he goes; across it they would have to move.
+    for (const x of vx ? [] : [-2.9, 2.9]) {
+        const line = new Mesh(new PlaneGeometry(0.11, (15 * frame.hall) / 8.6), chalk)
         line.rotation.x = -Math.PI / 2
         line.position.set(x, 0.004, 0)
         line.receiveShadow = true
         scene.add(line)
     }
 
-    const travelling = animation.travel > 0
     const markGeometry = new PlaneGeometry(2.5, 2.5)
     const markMaterial = new MeshLambertMaterial({
         map: paint(512, 512, (g) => drawMark(g, 256, 256, 480, "rgba(190,240,170,.20)")),
@@ -259,12 +272,18 @@ export function createHall(renderer: WebGLRenderer, scene: Scene, animation: Dri
         setGrass(on: boolean) {
             if (grass) grass.visible = on
         },
-        pose(motion: Motion, t: number) {
+        /** The light goes with a picture that moves. */
+        lightUp,
+        pose(t: number) {
             if (!travelling) return
-            const gone = motion.speed * t
-            ground.position.z = -(gone % animation.travel)
-            turf.offset.y = -((gone * FLOOR_REPEAT) / (FLOOR_RADIUS * 2)) % 1
-            for (const { mark, step } of marks) mark.position.z = 0.1 + step * MARK_GAP - (gone % MARK_GAP)
+            const gone = t % motion.loop
+            ground.position.set(-vx * gone, 0, -vz * gone)
+            turf.offset.set(((vx * t) / TURF_TILE) % 1, -((vz * t) / TURF_TILE) % 1)
+            const along = (pace * t) % MARK_GAP
+            for (const { mark, step } of marks) {
+                const far = step * MARK_GAP - along
+                mark.position.set((vx / pace) * far, 0.006, 0.1 + (vz / pace) * far)
+            }
         },
         dispose() {
             room.dispose()

@@ -1,22 +1,74 @@
 /**
- * The one Goatza look every drill shares: a white mannequin, a black shirt with
- * the green sash, a green right boot and a white left one (so right and left
- * can be told apart), a classic ball. Colours are fixed on purpose: this is a
- * picture, not UI, and it is the same in both themes.
+ * THE CHARACTER, in one place: a white mannequin, a black shirt with the green
+ * sash, a green right boot and a white left one (so right and left can be told
+ * apart), a classic ball. Change a colour here and every drill has it, because
+ * a drill holds only movement. (The posters are pictures: they need new ones.)
+ * Colours are fixed on purpose: this is a picture, not UI, and it is the same in
+ * both themes.
  */
 
 export const LOOK = {
     brand: "#00b562",
-    ink: "#1a1d1c",
+    cone: "#e06a00",
+    turf: "#1f4a1a",
+    grass: "#25551d",
+} as const
+
+export type Kit = {
+    skin: string
+    shirt: string
+    /** With the sash come the mark on the chest and GOATZA on the back. */
+    sash: string | null
+    /** Shorts, sleeves and collar. */
+    cloth: string
+    sock: string
+    /** The hoops on the socks. */
+    trim: string
+    rightBoot: string
+    leftBoot: string
+    sole: string
+    lace: string
+}
+
+/** The player whose drill it is. */
+export const PLAYER_KIT: Kit = {
     skin: "#d9d7d1",
+    shirt: "#1a1d1c",
+    sash: LOOK.brand,
+    cloth: "#1a1d1c",
     sock: "#e4e6e0",
+    trim: LOOK.brand,
     rightBoot: "#00c96e",
     leftBoot: "#dfe1dc",
     sole: "#1c211f",
     lace: "#141616",
-    cone: "#e06a00",
-    turf: "#1f4a1a",
-    grass: "#25551d",
+}
+
+/** A partner, a defender, a goalkeeper: plain, so the eye stays on the player. */
+export const OTHER_KIT: Kit = {
+    skin: "#a9aca8",
+    shirt: "#8b9591",
+    sash: null,
+    cloth: "#5b6562",
+    sock: "#8b9591",
+    trim: "#5b6562",
+    rightBoot: "#3a4240",
+    leftBoot: "#3a4240",
+    sole: "#1c211f",
+    lace: "#141616",
+}
+
+/** What a prop may be painted: the names a drill's data uses. */
+export const PROP_PAINT = {
+    white: "#e9ebe6",
+    black: "#1d2120",
+    grey: "#7f8a86",
+    green: LOOK.brand,
+    orange: LOOK.cone,
+    yellow: "#e3b20c",
+    red: "#c2372c",
+    blue: "#2f6bab",
+    wood: "#a27a50",
 } as const
 
 /** public/goatza-logo.svg, 1024 units, drawn around its own middle. */

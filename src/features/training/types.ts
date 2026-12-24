@@ -314,6 +314,8 @@ export const exerciseMediaSchema = z.object({
     height: z.number().nullable().catch(null),
     // `kind: "animation"` only. One this version can't draw is null, and the player skips the row.
     animation: drillAnimationSchema.nullable().catch(null).optional().transform((v) => v ?? null),
+    /** Switched off: only staff are sent one, to look at before players get it. */
+    draft: z.boolean().catch(false).optional().transform((v) => v ?? false),
 })
 export type ExerciseMedia = z.infer<typeof exerciseMediaSchema>
 

@@ -185,6 +185,8 @@ export default function ExerciseMediaPlayer({
                 })}
             </div>
 
+            {active.draft && <p className={styles.draft}>Not live yet. Only staff can see this.</p>}
+
             {active.kind === "youtube" && (
                 <p className={styles.credit}>
                     <a href={youtubeWatchUrl(active)} target="_blank" rel="noopener noreferrer">

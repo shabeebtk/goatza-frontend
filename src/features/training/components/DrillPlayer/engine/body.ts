@@ -13,34 +13,25 @@
 import {
     BufferGeometry,
     CapsuleGeometry,
-    Color,
     CylinderGeometry,
-    DoubleSide,
-    Euler,
     Float32BufferAttribute,
-    Matrix4,
     Mesh,
     MeshDepthMaterial,
     MeshStandardMaterial,
-    Quaternion,
     SphereGeometry,
     Vector2,
     Vector3,
     type IUniform,
     type Object3D,
     type Texture,
-    type WebGLProgramParametersWithUniforms,
 } from "three"
 
-import { drawMark, drawWord, LOOK } from "./brand"
-import { clamp, type Motion, type Side } from "./motion"
+import { drawMark, drawWord, type Kit } from "./brand"
+import { vec, type Limb, type Skeleton } from "./figure"
+import { clamp, type Side } from "./motion"
 import { createRandom, paint } from "./paint"
+import { paintPart, readRoughness, Solid, solidMaterial, type Coat, type Painted } from "./solid"
 
-const THIGH = 0.44
-const SHIN = 0.44
-const UPPER_ARM = 0.285
-const FOREARM = 0.255
-const HIP_HALF = 0.092
 /** Shirt profile heights: 0 = hips, 1 = the base of the neck. */
 const HEM = -0.155
 const COLLAR = 1.035
@@ -53,17 +44,18 @@ const NECK = 4
 const LIMBS = 5
 
 type Part = "skin" | "sock" | "hoop" | "black" | "shirt" | "rightBoot" | "leftBoot" | "sole" | "lace"
-const PAINT: Record<Part, [colour: string, roughness: number]> = {
-    skin: [LOOK.skin, 0.5],
-    sock: [LOOK.sock, 0.85],
-    hoop: [LOOK.brand, 0.8],
-    black: [LOOK.ink, 0.72],
+type Coats = Record<Part, Coat>
+const coatsOf = (kit: Kit): Coats => ({
+    skin: [kit.skin, 0.5],
+    sock: [kit.sock, 0.85],
+    hoop: [kit.trim, 0.8],
+    black: [kit.cloth, 0.72],
     shirt: ["#ffffff", 0.72], // its colours are in the texture
-    rightBoot: [LOOK.rightBoot, 0.34],
-    leftBoot: [LOOK.leftBoot, 0.34],
-    sole: [LOOK.sole, 0.55],
-    lace: [LOOK.lace, 0.5],
-}
+    rightBoot: [kit.rightBoot, 0.34],
+    leftBoot: [kit.leftBoot, 0.34],
+    sole: [kit.sole, 0.55],
+    lace: [kit.lace, 0.5],
+})
 
 /** `[along, half width, front, back]` */
 type Ring = [number, number, number, number]
@@ -147,12 +139,6 @@ vec3 up1 = place(profile + profileStep * .3, angle) - place(profile - profileSte
 vec3 round1 = place(profile, angle + .04) - place(profile, angle - .04);
 vec3 objectNormal = normalize(cross(up1, round1) + vec3(1e-9));`
 
-function readRoughness(shader: WebGLProgramParametersWithUniforms) {
-    shader.fragmentShader =
-        "varying float vRough;\n" +
-        shader.fragmentShader.replace("#include <roughnessmap_fragment>", "float roughnessFactor = vRough;")
-}
-
 /* ---------- building ---------- */
 
 /** Catmull-Rom through the profile keys. */
@@ -173,18 +159,8 @@ function resample(keys: Ring[], count: number): Ring[] {
     })
 }
 
-type Painted = { colours: number[]; rough: number[] }
-function paintPart(out: Painted, part: Part, count: number) {
-    const [hex, roughness] = PAINT[part]
-    const c = new Color(hex)
-    for (let i = 0; i < count; i++) {
-        out.colours.push(c.r, c.g, c.b)
-        out.rough.push(roughness)
-    }
-}
-
 /** Tubes → one mesh whose points the shader places. */
-function bendingMesh(tubes: Tube[], place: string, uniforms: Record<string, IUniform>, segments: number, map: Texture | null) {
+function bendingMesh(coats: Coats, tubes: Tube[], place: string, uniforms: Record<string, IUniform>, segments: number, map: Texture | null) {
     const painted: Painted = { colours: [], rough: [] }
     const profile: number[] = []
     const profileStep: number[] = []
@@ -216,7 +192,7 @@ function bendingMesh(tubes: Tube[], place: string, uniforms: Record<string, IUni
                 index.push(a, b, a + 1, a + 1, b, b + 1)
             }
         }
-        paintPart(painted, tube.part, rings.length * (segments + 1))
+        paintPart(painted, coats[tube.part], rings.length * (segments + 1))
     }
 
     const geometry = new BufferGeometry()
@@ -262,169 +238,79 @@ function bendingMesh(tubes: Tube[], place: string, uniforms: Record<string, IUni
     return mesh
 }
 
-type SolidRing = [centre: Vector3, width: number, height: number]
-const RIGHT = new Vector3(-1, 0, 0)
-
-/** Several shapes baked into one mesh. */
-class Solid {
-    private positions: number[] = []
-    private normals: number[] = []
-    private index: number[] = []
-    private painted: Painted = { colours: [], rough: [] }
-
-    add(geometry: BufferGeometry, part: Part, at: [number, number, number] = [0, 0, 0], turn?: [number, number, number]) {
-        const g = geometry.clone()
-        if (turn) g.applyQuaternion(new Quaternion().setFromEuler(new Euler(...turn)))
-        g.translate(...at)
-        const offset = this.positions.length / 3
-        const p = g.getAttribute("position")
-        const n = g.getAttribute("normal")
-        for (let i = 0; i < p.count; i++) {
-            this.positions.push(p.getX(i), p.getY(i), p.getZ(i))
-            this.normals.push(n.getX(i), n.getY(i), n.getZ(i))
-        }
-        const order = g.index ? Array.from(g.index.array) : Array.from({ length: p.count }, (_, i) => i)
-        for (const i of order) this.index.push(i + offset)
-        paintPart(this.painted, part, p.count)
-        g.dispose()
-        return this
-    }
-
-    /** A skin over oval rings. `square` below 1 squares the ovals off. `axes` gives each ring its own two directions. */
-    loft(rings: SolidRing[], part: Part, segments = 24, square = 1, axes?: (i: number) => [Vector3, Vector3]) {
-        const points: number[] = []
-        const order: number[] = []
-        rings.forEach(([c, width, height], i) => {
-            const [x, y] = axes ? axes(i) : [RIGHT, new Vector3(0, 1, 0)]
-            for (let j = 0; j <= segments; j++) {
-                const a = (j / segments) * Math.PI * 2
-                const u = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** square * width
-                const v = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** square * height
-                points.push(c.x + x.x * u + y.x * v, c.y + x.y * u + y.y * v, c.z + x.z * u + y.z * v)
-            }
-        })
-        for (let i = 0; i < rings.length - 1; i++) {
-            for (let j = 0; j < segments; j++) {
-                const a = i * (segments + 1) + j
-                const b = a + segments + 1
-                order.push(a, b, a + 1, a + 1, b, b + 1)
-            }
-        }
-        const g = new BufferGeometry()
-        g.setAttribute("position", new Float32BufferAttribute(points, 3))
-        g.setIndex(order)
-        g.computeVertexNormals()
-        // The first and last point of a ring are the same place: give them one normal, so no seam shows.
-        const n = g.getAttribute("normal")
-        for (let i = 0; i < rings.length; i++) {
-            const a = i * (segments + 1)
-            const b = a + segments
-            const v = new Vector3(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize()
-            n.setXYZ(a, v.x, v.y, v.z)
-            n.setXYZ(b, v.x, v.y, v.z)
-        }
-        this.add(g, part)
-        g.dispose()
-        return this
-    }
-
-    /** A round tube along a path. */
-    tube(path: Vector3[], radii: number[], part: Part, segments = 12) {
-        const axes = (i: number): [Vector3, Vector3] => {
-            const along = (path[i + 1] ?? path[i]).clone().sub(path[i - 1] ?? path[i]).normalize()
-            const x = RIGHT.clone().addScaledVector(along, -RIGHT.dot(along)).normalize()
-            return [x, x.clone().cross(along)]
-        }
-        return this.loft(path.map((p, i) => [p, radii[i], radii[i]]), part, segments, 1, axes)
-    }
-
-    mesh(material: MeshStandardMaterial) {
-        const g = new BufferGeometry()
-        g.setAttribute("position", new Float32BufferAttribute(this.positions, 3))
-        g.setAttribute("normal", new Float32BufferAttribute(this.normals, 3))
-        g.setAttribute("color", new Float32BufferAttribute(this.painted.colours, 3))
-        g.setAttribute("rough", new Float32BufferAttribute(this.painted.rough, 1))
-        g.setIndex(this.index)
-        const mesh = new Mesh(g, material)
-        mesh.castShadow = mesh.receiveShadow = true
-        mesh.frustumCulled = false
-        return mesh
-    }
-}
-
 /** The origin is the ankle, the toe points to +z. */
-function buildBoot(side: Side, material: MeshStandardMaterial) {
+function buildBoot(side: Side, coats: Coats, material: MeshStandardMaterial) {
     const boot = new Solid()
-    const upper: Part = side > 0 ? "leftBoot" : "rightBoot"
+    const upper = side > 0 ? coats.leftBoot : coats.rightBoot
     /** `[along, half width, bottom, top]`, lifted by 1 so the resampler's floor never touches a height. */
-    const shoe = (keys: Ring[], rings: number, part: Part, square: number) =>
+    const shoe = (keys: Ring[], rings: number, coat: Coat, square: number) =>
         boot.loft(
             resample(keys.map(([z, w, low, high]) => [z, w, low + 1, high + 1]), rings).map(([z, w, low, high]) => [
                 new Vector3(0, (low + high) / 2 - 1, z),
                 w,
                 (high - low) / 2,
             ]),
-            part,
+            coat,
             28,
             square
         )
     shoe([[-0.08, 0.004, -0.05, -0.04], [-0.076, 0.022, -0.075, -0.005], [-0.05, 0.036, -0.088, 0.03], [-0.005, 0.0405, -0.088, 0.04], [0.045, 0.043, -0.088, 0.006], [0.095, 0.048, -0.088, -0.024], [0.145, 0.046, -0.087, -0.042], [0.18, 0.034, -0.084, -0.054], [0.198, 0.014, -0.078, -0.064], [0.202, 0.002, -0.072, -0.07]], 34, upper, 0.82)
-    shoe([[-0.084, 0.004, -0.092, -0.086], [-0.078, 0.028, -0.098, -0.08], [-0.03, 0.038, -0.098, -0.08], [0.03, 0.037, -0.098, -0.08], [0.1, 0.051, -0.098, -0.08], [0.155, 0.046, -0.096, -0.079], [0.192, 0.026, -0.092, -0.075], [0.206, 0.004, -0.086, -0.079]], 26, "sole", 0.6)
+    shoe([[-0.084, 0.004, -0.092, -0.086], [-0.078, 0.028, -0.098, -0.08], [-0.03, 0.038, -0.098, -0.08], [0.03, 0.037, -0.098, -0.08], [0.1, 0.051, -0.098, -0.08], [0.155, 0.046, -0.096, -0.079], [0.192, 0.026, -0.092, -0.075], [0.206, 0.004, -0.086, -0.079]], 26, coats.sole, 0.6)
     const stud = new CylinderGeometry(0.007, 0.005, 0.012, 8)
     for (const [x, z] of [[0.024, -0.05], [-0.024, -0.05], [0.03, 0.07], [-0.03, 0.07], [0.032, 0.115], [-0.032, 0.115], [0, 0.155]]) {
-        boot.add(stud, "sole", [x, -0.102, z])
+        boot.add(stud, coats.sole, [x, -0.102, z])
     }
     stud.dispose()
     const lace = new CapsuleGeometry(0.0026, 0.028, 3, 8)
-    for (let i = 0; i < 4; i++) boot.add(lace, "lace", [0, 0.012 - i * 0.0115, 0.044 + i * 0.017], [0, 0, Math.PI / 2])
+    for (let i = 0; i < 4; i++) boot.add(lace, coats.lace, [0, 0.012 - i * 0.0115, 0.044 + i * 0.017], [0, 0, Math.PI / 2])
     lace.dispose()
     for (const k of [1, -1]) {
         boot.tube(
             [new Vector3(k * 0.036, -0.074, -0.03), new Vector3(k * 0.0425, -0.055, 0), new Vector3(k * 0.0435, -0.035, 0.035), new Vector3(k * 0.036, -0.022, 0.062)],
             [0.002, 0.0042, 0.0042, 0.002],
-            "lace",
+            coats.lace,
             8
         )
     }
     return boot.mesh(material)
 }
 
-/** The origin is the wrist, the fingers point to +z. */
-function buildHand(side: Side, material: MeshStandardMaterial) {
+/** The origin is the wrist, the fingers point to +z. A `fist` is closed round something. */
+function buildHand(side: Side, skin: Coat, material: MeshStandardMaterial, fist: boolean) {
     const hand = new Solid()
     const palm = [[0, 0.021, 0.0185], [0.02, 0.024, 0.0165], [0.045, 0.035, 0.016], [0.07, 0.0405, 0.015], [0.09, 0.038, 0.0125], [0.1, 0.03, 0.006]]
-    hand.loft(palm.map(([z, w, h]) => [new Vector3(0, -z * 0.06, z), w, h]), "skin", 22, 0.9)
+    hand.loft(palm.map(([z, w, h]) => [new Vector3(0, -z * 0.06, z), w, h]), skin, 22, 0.9)
     const fingers = [[-0.029, 0.062, 0.0092], [-0.0098, 0.072, 0.0096], [0.0098, 0.068, 0.0094], [0.0285, 0.054, 0.0084]]
     fingers.forEach(([x, length, radius], i) => {
         const path: Vector3[] = []
         const radii: number[] = []
         const p = new Vector3(x, -0.005, 0.076)
         const step = length / 8
-        let curl = 0.12
+        let curl = fist ? 0.5 : 0.12
         for (let k = 0; k <= 8; k++) {
             path.push(p.clone())
             radii.push(k === 8 ? radius * 0.25 : k === 7 ? radius * 0.68 : radius * (1 - k * 0.035))
             p.add(new Vector3((x * 0.06 * step) / 0.009, -Math.sin(curl) * step, Math.cos(curl) * step))
-            curl += 0.11 + i * 0.012
+            curl += fist ? 0.42 : 0.11 + i * 0.012
         }
-        hand.tube(path, radii, "skin")
+        hand.tube(path, radii, skin)
     })
     const thumb: Vector3[] = []
     const radii: number[] = []
     const p = new Vector3(-side * 0.026, -0.004, 0.026)
-    let out = 0.75
+    let out = fist ? 0.35 : 0.75
     for (let k = 0; k <= 7; k++) {
         thumb.push(p.clone())
         radii.push(k === 7 ? 0.003 : k === 6 ? 0.0075 : 0.0112 - k * 0.0004)
-        p.add(new Vector3(-side * Math.sin(out) * 0.0095, -0.0022, Math.cos(out) * 0.0095))
-        out -= 0.13
+        p.add(new Vector3(-side * Math.sin(out) * 0.0095, fist ? -0.006 : -0.0022, Math.cos(out) * 0.0095))
+        out -= fist ? 0.3 : 0.13
     }
-    hand.tube(thumb, radii, "skin")
+    hand.tube(thumb, radii, skin)
     return hand.mesh(material)
 }
 
 /** A shop-window head: a brow, a nose and eye hollows, no face. */
-function buildHead(material: MeshStandardMaterial) {
+function buildHead(skin: Coat, material: MeshStandardMaterial) {
     const g = new SphereGeometry(1, 56, 42)
     const p = g.getAttribute("position")
     const d = new Vector3()
@@ -438,13 +324,13 @@ function buildHead(material: MeshStandardMaterial) {
         p.setXYZ(i, d.x * 0.0885 * (1 - 0.27 * low ** 1.5), d.y * 0.1285, d.z * 0.106 * (1 - 0.12 * low) + nose + brow + eyes + 0.011 * low)
     }
     g.computeVertexNormals()
-    const head = new Solid().add(g, "skin").mesh(material)
+    const head = new Solid().add(g, skin).mesh(material)
     g.dispose()
     return head
 }
 
-/** Black with the green sash, the mark on the chest and GOATZA on the back. */
-function shirtTexture() {
+/** One colour, with the sash, the mark on the chest and GOATZA on the back when the kit has them. */
+function shirtTexture(kit: Kit) {
     const W = 1024
     const H = 560
     const random = createRandom()
@@ -456,19 +342,21 @@ function shirtTexture() {
         const hem = y(HEM)
         g.fillStyle = "#ffffff"
         g.fillRect(0, 0, W, H)
-        g.fillStyle = LOOK.ink
+        g.fillStyle = kit.shirt
         g.fillRect(0, 0, W, hem)
-        g.fillStyle = LOOK.brand
-        for (const [middle, d] of [[front, 1], [back, -1]]) {
-            g.beginPath()
-            g.moveTo(middle + d * 207, top)
-            g.lineTo(middle + d * 82, top)
-            g.lineTo(middle - d * 215, hem)
-            g.lineTo(middle - d * 90, hem)
-            g.fill()
+        if (kit.sash) {
+            g.fillStyle = kit.sash
+            for (const [middle, d] of [[front, 1], [back, -1]]) {
+                g.beginPath()
+                g.moveTo(middle + d * 207, top)
+                g.lineTo(middle + d * 82, top)
+                g.lineTo(middle - d * 215, hem)
+                g.lineTo(middle - d * 90, hem)
+                g.fill()
+            }
+            drawMark(g, front + 68, y(0.75), 60, "#ffffff", 0.85)
+            drawWord(g, back, y(0.74), 55, "#ffffff", 0.85)
         }
-        drawMark(g, front + 68, y(0.75), 60, "#ffffff", 0.85)
-        drawWord(g, back, y(0.74), 55, "#ffffff", 0.85)
         // Soft cloth folds.
         g.lineCap = "round"
         for (let i = 0; i < 26; i++) {
@@ -488,18 +376,17 @@ function shirtTexture() {
     })
 }
 
-/* ---------- posing ---------- */
-
-const turned = (x: number, y: number, z: number) => new Quaternion().setFromEuler(new Euler(x, y, z, "YXZ"))
-const vec = (x = 0, y = 0, z = 0) => new Vector3(x, y, z)
+/* ---------- the figure ---------- */
 
 export type Mannequin = {
     /** Everything to put in the scene. */
     objects: Object3D[]
-    pose: (motion: Motion, t: number) => void
+    pose: (skeleton: Skeleton) => void
 }
 
-export function createMannequin(): Mannequin {
+/** `grips`: the hands that are closed round something. */
+export function createMannequin(kit: Kit, grips: { right: boolean; left: boolean }): Mannequin {
+    const coats = coatsOf(kit)
     const vectors = () => ({ value: Array.from({ length: LIMBS }, () => vec()) })
     const limbs = { jointA: vectors(), jointB: vectors(), jointC: vectors(), hinge: vectors(), bent: { value: new Array<number>(LIMBS).fill(0) } }
     const trunk = {
@@ -519,111 +406,63 @@ export function createMannequin(): Mannequin {
         ...[LEFT_ARM, RIGHT_ARM].flatMap((limb) => ARM_TUBES.map((tube) => ({ ...tube, limb }))),
         { ...NECK_TUBE, limb: NECK },
     ]
-    const skin = bendingMesh(tubes, PLACE_LIMB, limbs, 24, null)
-    const clothes = bendingMesh([SHIRT_TUBE, SHORTS_TUBE], PLACE_TRUNK, trunk, 44, shirtTexture())
+    const skin = bendingMesh(coats, tubes, PLACE_LIMB, limbs, 24, null)
+    const clothes = bendingMesh(coats, [SHIRT_TUBE, SHORTS_TUBE], PLACE_TRUNK, trunk, 44, shirtTexture(kit))
 
-    const solid = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide })
-    solid.onBeforeCompile = (shader) => {
-        shader.vertexShader =
-            "attribute float rough;\nvarying float vRough;\n" +
-            shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvRough = rough;")
-        readRoughness(shader)
+    const solid = solidMaterial()
+    const both = (left: Mesh, right: Mesh) => ({ 1: left, [-1]: right }) as Record<Side, Mesh>
+    const boots = both(buildBoot(1, coats, solid), buildBoot(-1, coats, solid))
+    const hands = both(buildHand(1, coats.skin, solid, grips.left), buildHand(-1, coats.skin, solid, grips.right))
+    const head = buildHead(coats.skin, solid)
+
+    const bend = (index: number, { from, joint, end, hinge, bent }: Limb) => {
+        limbs.jointA.value[index].copy(from)
+        limbs.jointB.value[index].copy(joint)
+        limbs.jointC.value[index].copy(end)
+        limbs.hinge.value[index].copy(hinge)
+        limbs.bent.value[index] = bent
     }
-    const boots: Record<Side, Mesh> = { 1: buildBoot(1, solid), [-1]: buildBoot(-1, solid) } as Record<Side, Mesh>
-    const hands: Record<Side, Mesh> = { 1: buildHand(1, solid), [-1]: buildHand(-1, solid) } as Record<Side, Mesh>
-    const head = buildHead(solid)
-
-    /** Two bones from `from` towards `target`, bending towards `pole`. */
-    function reach(limb: number, from: Vector3, target: Vector3, pole: Vector3, first: number, second: number) {
-        const along = target.clone().sub(from)
-        const d = clamp(along.length(), 0.12, first + second - 0.004)
-        along.normalize()
-        const end = from.clone().addScaledVector(along, d)
-        const out = pole.addScaledVector(along, -pole.dot(along)).normalize()
-        const a = (first * first - second * second + d * d) / (2 * d)
-        const h = Math.sqrt(Math.max(0, first * first - a * a))
-        const joint = from.clone().addScaledVector(along, a).addScaledVector(out, h)
-        limbs.jointA.value[limb].copy(from)
-        limbs.jointB.value[limb].copy(joint)
-        limbs.jointC.value[limb].copy(end)
-        limbs.hinge.value[limb].crossVectors(along, out).normalize()
-        limbs.bent.value[limb] = h / first
-        return { joint, end }
+    const put = (mesh: Mesh, { at, turn }: Skeleton["head"]) => {
+        mesh.position.copy(at)
+        mesh.quaternion.copy(turn)
     }
 
-    const basis = new Matrix4()
-
-    function pose(motion: Motion, t: number) {
-        const body = motion.body(t)
-        const ball = motion.ball?.(t)
-        const hips = vec(body.x, body.y, body.z)
-        const hipTurn = turned(body.forwardLean * 0.35, body.turn, body.sideLean * 0.45)
-        // Juggling turns the chest against the hips; everything else takes it along.
-        const chestTurn = turned(body.forwardLean, body.turn * (motion.inAir ? -0.5 : 0.55), body.sideLean)
-        const chest = hips.clone().add(vec(0, 0.3, 0).applyQuaternion(hipTurn.clone().slerp(chestTurn, 0.5)))
-        const neck = chest.clone().add(vec(0, 0.205, 0).applyQuaternion(chestTurn))
-
-        // He looks at the ball, or ahead when there is none.
-        const look = ball ? vec(...ball).sub(neck) : vec(0, -0.1, 1)
-        const down = ball ? clamp(0.42 * Math.atan2(-look.y + 0.12, Math.max(0.3, look.z)), -0.3, 0.56) : 0.05 + body.forwardLean * 0.4
-        const aside = clamp(Math.atan2(look.x, Math.max(0.5, look.z + 0.4)), -0.55, 0.55) * 0.8
-        const headTurn = turned(down, aside, body.sideLean * 0.3)
-        const skull = neck.clone().add(vec(0, 0.06, 0.008).applyQuaternion(chestTurn)).add(vec(0, 0.122, 0.022).applyQuaternion(headTurn))
-        head.position.copy(skull)
-        head.quaternion.copy(headTurn)
-
-        trunk.spineA.value.copy(hips)
+    function pose({ hips, chest, neck, head: skull, legs, arms, boots: feet, hands: palms }: Skeleton) {
+        trunk.spineA.value.copy(hips.at)
         trunk.spineD.value.copy(neck)
-        trunk.hipSide.value.set(1, 0, 0).applyQuaternion(hipTurn)
-        trunk.chestSide.value.set(1, 0, 0).applyQuaternion(chestTurn)
-        trunk.hipUp.value.set(0, 1, 0).applyQuaternion(hipTurn)
-        trunk.chestUp.value.set(0, 1, 0).applyQuaternion(chestTurn)
-        trunk.spineB.value.copy(hips).addScaledVector(trunk.hipUp.value, 0.2)
+        trunk.hipSide.value.set(1, 0, 0).applyQuaternion(hips.turn)
+        trunk.chestSide.value.set(1, 0, 0).applyQuaternion(chest.turn)
+        trunk.hipUp.value.set(0, 1, 0).applyQuaternion(hips.turn)
+        trunk.chestUp.value.set(0, 1, 0).applyQuaternion(chest.turn)
+        trunk.spineB.value.copy(hips.at).addScaledVector(trunk.hipUp.value, 0.2)
         trunk.spineC.value.copy(neck).addScaledVector(trunk.chestUp.value, -0.2)
 
         const throat = neck.clone().addScaledVector(trunk.chestUp.value, -0.03)
-        const nape = skull.clone().add(vec(0, -0.035, -0.02).applyQuaternion(headTurn))
-        const neckAlong = nape.clone().sub(throat).normalize()
-        const chestSide = trunk.chestSide.value
-        limbs.jointA.value[NECK].copy(throat)
-        limbs.jointC.value[NECK].copy(nape)
-        limbs.jointB.value[NECK].copy(throat).lerp(nape, 0.5).addScaledVector(vec(0, 0, -1).applyQuaternion(chestTurn), 0.006)
-        limbs.hinge.value[NECK].copy(chestSide).addScaledVector(neckAlong, -chestSide.dot(neckAlong)).normalize()
+        const nape = skull.at.clone().add(vec(0, -0.035, -0.02).applyQuaternion(skull.turn))
+        const along = nape.clone().sub(throat).normalize()
+        const across = trunk.chestSide.value
+        bend(NECK, {
+            from: throat,
+            joint: throat.clone().lerp(nape, 0.5).addScaledVector(vec(0, 0, -1).applyQuaternion(chest.turn), 0.006),
+            end: nape,
+            hinge: across.clone().addScaledVector(along, -across.dot(along)).normalize(),
+            bent: 0,
+        })
+        put(head, skull)
 
-        const ahead = vec(0, 0, 1).applyQuaternion(hipTurn)
+        const ahead = vec(0, 0, 1).applyQuaternion(hips.turn)
         for (const side of [1, -1] as const) {
-            const foot = motion.foot(side, t)
-            const other = motion.foot(side === 1 ? -1 : 1, t)
-
-            const hip = hips.clone().add(vec(side * HIP_HALF, -0.035, 0).applyQuaternion(hipTurn))
-            const kneeOut = vec(Math.sin(body.turn * 0.6 + foot.turn * 0.5) + side * 0.12, 0.1, 1)
-            const leg = reach(side > 0 ? LEFT_LEG : RIGHT_LEG, hip, vec(foot.x, foot.y, foot.z), kneeOut, THIGH, SHIN)
-            boots[side].position.copy(leg.end)
-            boots[side].quaternion.copy(turned(-foot.lift, foot.turn, 0))
+            bend(side > 0 ? LEFT_LEG : RIGHT_LEG, legs[side])
+            bend(side > 0 ? LEFT_ARM : RIGHT_ARM, arms[side])
+            put(boots[side], feet[side])
+            put(hands[side], palms[side])
 
             // The hem makes room for the thigh under it.
-            const thigh = leg.joint.sub(hip).normalize()
+            const thigh = legs[side].joint.clone().sub(legs[side].from).normalize()
             const straight = Math.max(0.35, -thigh.dot(trunk.hipUp.value))
             const lift = clamp((0.085 * thigh.dot(ahead)) / straight + 0.108 / straight - 0.122, 0, 0.1)
             if (side > 0) trunk.hemLift.value.x = lift
             else trunk.hemLift.value.y = lift
-
-            // The arms balance the legs: each swings with the opposite foot.
-            const wide = motion.inAir ? 0.05 : 0
-            const swing = clamp((other.z - foot.z) * 0.5 + (other.y - foot.y) * 0.35, -0.2, 0.2)
-            const shoulder = chest.clone().add(vec(side * 0.166, 0.112, -0.008).applyQuaternion(chestTurn))
-            const wrist = vec(side * (0.37 + wide + 0.15 * Math.abs(body.sideLean)), -0.265 + wide + Math.abs(swing) * 0.25, 0.11 + swing)
-                .applyQuaternion(chestTurn)
-                .add(chest)
-            const elbowOut = vec(side * 0.7, -0.3, -0.8).applyQuaternion(chestTurn)
-            const arm = reach(side > 0 ? LEFT_ARM : RIGHT_ARM, shoulder, wrist, elbowOut, UPPER_ARM, FOREARM)
-            const z = arm.end.clone().sub(arm.joint).normalize()
-            z.z += 0.12
-            z.normalize()
-            const y = vec(side * 0.85, 0.45, 0)
-            y.addScaledVector(z, -y.dot(z)).normalize()
-            hands[side].quaternion.setFromRotationMatrix(basis.makeBasis(vec().crossVectors(y, z), y, z))
-            hands[side].position.copy(arm.end)
         }
     }
 
