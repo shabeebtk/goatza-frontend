@@ -14,7 +14,11 @@ import type { NextRequest } from "next/server"
 
 import { resetRateLimit } from "@/features/profile/utils/shareCard/rateLimit"
 
-const seen = vi.hoisted(() => ({ designs: [] as string[], formats: [] as string[] }))
+const seen = vi.hoisted(() => ({
+    designs: [] as string[],
+    formats: [] as string[],
+    photos: [] as (string | null | undefined)[],
+}))
 
 vi.mock("@/features/training/utils/SessionCard", async (importOriginal) => {
     const actual = await importOriginal<typeof import("@/features/training/utils/SessionCard")>()
@@ -23,6 +27,7 @@ vi.mock("@/features/training/utils/SessionCard", async (importOriginal) => {
         default: (props: Parameters<typeof actual.default>[0]) => {
             seen.designs.push(props.design)
             seen.formats.push(props.format)
+            seen.photos.push(props.card.user.photo_url)
             return actual.default(props)
         },
     }
@@ -86,6 +91,7 @@ beforeEach(() => {
     resetRateLimit()
     seen.designs = []
     seen.formats = []
+    seen.photos = []
     apiCalls.length = 0
     answer = { status: 200, body: { data: card() } }
     vi.stubEnv("NEXT_PUBLIC_API_URL", `${API}/`)
@@ -107,6 +113,14 @@ beforeEach(() => {
 afterEach(() => {
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
+})
+
+describe("the photo", () => {
+    it("is fetched first and handed over as a data URL: the renderer can't draw a WebP", async () => {
+        const response = await GET(request(), params())
+        await response.arrayBuffer()
+        expect(seen.photos[0]).toMatch(/^data:image\/png;base64,/)
+    })
 })
 
 describe("the owner rule", () => {

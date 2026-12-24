@@ -6,6 +6,7 @@
 
 import type { NextRequest } from "next/server"
 
+import { drawablePhoto } from "@/features/matchDiary/card/cardPhoto"
 import { SeasonCard } from "@/features/matchDiary/card/MatchCards"
 import { serveCard } from "@/features/matchDiary/card/serveCard"
 import { seasonCardSchema } from "@/features/matchDiary/types"
@@ -23,6 +24,10 @@ export async function GET(request: NextRequest) {
         tag: "card/season",
         path: `/matches/card/season?${params}`,
         schema: seasonCardSchema,
+        prepare: async (card) => ({
+            ...card,
+            player: { ...card.player, photo_url: await drawablePhoto(card.player.photo_url, { tag: "card/season" }) },
+        }),
         draw: (card, look) => <SeasonCard card={card} look={look} />,
     })
 }

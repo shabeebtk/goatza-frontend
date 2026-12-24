@@ -17,6 +17,7 @@
 import { ImageResponse } from "next/og"
 import type { NextRequest } from "next/server"
 
+import { drawablePhoto } from "@/features/matchDiary/card/cardPhoto"
 import { getPublicUserProfile } from "@/features/profile/services/publicProfile.api"
 import ProfileCard from "@/features/profile/utils/shareCard/ProfileCard"
 import { toCardData } from "@/features/profile/utils/shareCard/cardData"
@@ -122,12 +123,20 @@ export async function GET(
     return notFound()
   }
 
-  const data = toCardData(
+  const card = toCardData(
     bundle,
     format,
     requestedSlots,
     qrOn ? qrTarget(bundle.profile.username, request.url) : null
   )
+  // Both photos are fetched before the render, side by side: Satori can't draw
+  // a WebP, which is what most phones upload (cardPhoto.ts). The cover spans the
+  // card, so it keeps more of its pixels than the avatar.
+  const [avatarUrl, coverUrl] = await Promise.all([
+    drawablePhoto(card.avatarUrl, { tag: "card/profile" }),
+    drawablePhoto(card.coverUrl, { tag: "card/profile", maxSide: 1400 }),
+  ])
+  const data = { ...card, avatarUrl, coverUrl }
   const { width, height } = CARD_SIZES[format]
 
   const response = new ImageResponse(<ProfileCard data={data} format={format} />, {

@@ -1,6 +1,7 @@
 /**
- * The player's photo, in a form the card renderer can draw, or null for the
- * silhouette.
+ * A photo in a form the card renderer can draw, or null for what the card shows
+ * without one (a silhouette, initials, the branded pattern). Every /card/ route
+ * that draws a photo gets it from here.
  *
  * Satori (next/og) draws PNG, JPEG and GIF, and NOTHING for anything else: it
  * logs "Unsupported image type: image/webp" and leaves the slot empty, not even
@@ -11,7 +12,7 @@
  * So the photo is fetched here, once, before the render:
  *   - PNG / JPEG / GIF go in as a data URL, so Satori doesn't fetch it again;
  *   - WebP / AVIF become a PNG with sharp (the image library Next itself uses,
- *     loaded only on this path), at most 900px on a side;
+ *     loaded only on this path), at most 900px on a side (`maxSide`);
  *   - anything else, a failed or slow fetch, or a sharp that won't load → null,
  *     and the card draws the silhouette.
  */
@@ -41,12 +42,12 @@ export function imageKind(bytes: Uint8Array): ImageKind | null {
 
 const dataUrl = (type: string, bytes: Uint8Array) => `data:${type};base64,${Buffer.from(bytes).toString("base64")}`
 
-async function toPng(bytes: Uint8Array, tag: string): Promise<Uint8Array | null> {
+async function toPng(bytes: Uint8Array, tag: string, maxSide: number): Promise<Uint8Array | null> {
     try {
         const { default: sharp } = await import("sharp")
         return await sharp(bytes)
             .rotate()
-            .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
+            .resize({ width: maxSide, height: maxSide, fit: "inside", withoutEnlargement: true })
             .png()
             .toBuffer()
     } catch (error) {
@@ -57,7 +58,11 @@ async function toPng(bytes: Uint8Array, tag: string): Promise<Uint8Array | null>
 
 export async function drawablePhoto(
     url: string | null | undefined,
-    { tag = "card", timeoutMs = TIMEOUT_MS }: { tag?: string; timeoutMs?: number } = {}
+    {
+        tag = "card",
+        timeoutMs = TIMEOUT_MS,
+        maxSide = MAX_SIDE,
+    }: { tag?: string; timeoutMs?: number; maxSide?: number } = {}
 ): Promise<string | null> {
     if (!url || !/^https?:\/\//.test(url)) return null
     const controller = new AbortController()
@@ -75,7 +80,7 @@ export async function drawablePhoto(
         const kind = imageKind(bytes)
         if (kind === "png" || kind === "jpeg" || kind === "gif") return dataUrl(`image/${kind}`, bytes)
         if (kind === "webp" || kind === "avif") {
-            const png = await toPng(bytes, tag)
+            const png = await toPng(bytes, tag, maxSide)
             return png ? dataUrl("image/png", png) : null
         }
         console.error(`[${tag}] The photo isn't an image the card can draw`)

@@ -7,13 +7,15 @@
  * is held still behind a play button and nothing is fetched until the tap; a
  * YouTube segment is muted with its start/end, credited "Video: {credit} ·
  * YouTube" with a link to the watch page, and falls back to "Watch on YouTube"
- * when the player fails.
+ * when the player fails; a 3D drill gets `DrillPlayer` in a box of its own
+ * shape, and one this version can't draw is dropped like any unusable row.
  */
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { exerciseMediaSchema, type ExerciseMedia } from "../../types"
+import drills from "../DrillPlayer/engine/__fixtures__/drillAnimations.json"
 import ExerciseMediaPlayer, { youtubeWatchUrl } from "./ExerciseMediaPlayer"
 
 const mocks = vi.hoisted(() => ({
@@ -35,6 +37,11 @@ vi.mock("@/shared/media/playback", () => ({
     prefersReducedData: () => false,
     whenFirstFrame: () => () => {},
 }))
+vi.mock("../DrillPlayer/DrillPlayer", () => ({
+    default: (props: { name: string; active: boolean; posterUrl?: string | null }) => (
+        <div data-testid="drill" data-active={props.active} data-poster={props.posterUrl ?? ""}>{props.name}</div>
+    ),
+}))
 vi.mock("./youtubeApi", () => ({ loadYouTubeApi: () => mocks.loadYT() }))
 
 const media = (overrides: Partial<ExerciseMedia> & { id: string; kind: string }): ExerciseMedia =>
@@ -50,6 +57,7 @@ const media = (overrides: Partial<ExerciseMedia> & { id: string; kind: string })
         duration_seconds: null,
         width: null,
         height: null,
+        animation: null,
         ...overrides,
     })
 
@@ -159,6 +167,35 @@ describe("tabs", () => {
         fireEvent.click(screen.getByRole("tab", { name: "Side" }))
         await waitFor(() => expect(play).toHaveBeenCalledTimes(2))
         expect(pause).toHaveBeenCalled()
+    })
+})
+
+describe("a 3D drill", () => {
+    const drill = (animation: unknown = drills["toe-taps"]) =>
+        exerciseMediaSchema.parse({ id: "d", kind: "animation", label: "", poster_url: "https://cdn/p.webp", animation })
+
+    it("gets the 3D player, in a box without a shape of its own", () => {
+        const { container } = render(<ExerciseMediaPlayer media={[drill()]} name="Toe taps" />)
+        expect(screen.getByTestId("drill").getAttribute("data-poster")).toBe("https://cdn/p.webp")
+        const box = container.querySelector("[data-kind=animation]") as HTMLElement
+        expect(box.style.aspectRatio).toBe("")
+    })
+
+    it("sits beside a clip, and only the chosen tab is active", () => {
+        render(<ExerciseMediaPlayer media={[drill(), clip("a", "Real clip")]} name="Toe taps" />)
+        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["3D", "Real clip"])
+        expect(screen.getByTestId("drill").getAttribute("data-active")).toBe("true")
+        fireEvent.click(screen.getByRole("tab", { name: "Real clip" }))
+        expect(screen.getByTestId("drill").getAttribute("data-active")).toBe("false")
+    })
+
+    it("one this version can't draw is dropped", () => {
+        const { container } = render(<ExerciseMediaPlayer media={[drill({ ...drills["toe-taps"], v: 2 })]} name="Toe taps" />)
+        expect(container.innerHTML).toBe("")
+    })
+
+    it("a server that does not send the field yet still parses", () => {
+        expect(exerciseMediaSchema.parse({ id: "v", kind: "video", url: "https://cdn/a.mp4" }).animation).toBeNull()
     })
 })
 

@@ -85,7 +85,7 @@ export async function serveCard<
          * anything else is Classic); the player card brings its own five.
          */
         pickDesign?: (asked: string | null, allowed: readonly string[], card: z.infer<Schema>) => Design
-        /** Anything the card needs fetched before it is drawn (the player card's photo). */
+        /** Anything the card needs fetched before it is drawn (the photo: cardPhoto.ts). */
         prepare?: (card: z.infer<Schema>) => Promise<z.infer<Schema>>
     }
 ): Promise<Response> {

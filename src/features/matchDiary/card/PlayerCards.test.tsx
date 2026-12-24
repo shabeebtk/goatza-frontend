@@ -302,6 +302,28 @@ describe("the crest", () => {
     )
 })
 
+describe("the Retro sticker's picture", () => {
+    const PHOTO = "data:image/jpeg;base64,AAAA"
+
+    it.each(["post", "story"] as const)("nothing in the tilted card clips the photo (%s)", (format) => {
+        const said = markup(makePlayerCard({ player: { photo_url: PHOTO } }), { design: "retro", format })
+        const card = said.slice(said.indexOf("rotate(-2.5deg)"), said.indexOf(PHOTO))
+        // The card's own clip, and no other between it and the photo.
+        expect(card.match(/overflow:hidden/g)).toHaveLength(1)
+    })
+
+    it("fills the space from the band down to behind the name", () => {
+        const photo = (format: "post" | "story") =>
+            Number(
+                markup(makePlayerCard({ player: { photo_url: PHOTO } }), { design: "retro", format }).match(
+                    /<img[^>]*height="(\d+)"/
+                )?.[1]
+            )
+        expect(photo("post")).toBe(900 - 40 - 100 - 68)
+        expect(photo("story")).toBe(1120 - 40 - 120 - 68)
+    })
+})
+
 describe("the Retro sticker's club name", () => {
     it.each(["post", "story"] as const)("is whole when a smaller size fits it (%s)", (format) => {
         expect(words(makePlayerCard(), { design: "retro", format })).toContain("KOZHIKODE FOOTBALL ACADEMY")

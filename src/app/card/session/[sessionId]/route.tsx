@@ -31,6 +31,7 @@
 import { ImageResponse } from "next/og"
 import type { NextRequest } from "next/server"
 
+import { drawablePhoto } from "@/features/matchDiary/card/cardPhoto"
 import { cardFonts } from "@/features/profile/utils/shareCard/fonts"
 import { RETRY_AFTER_SECONDS, allowRender, clientKey } from "@/features/profile/utils/shareCard/rateLimit"
 import SessionCard, {
@@ -117,8 +118,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const authorization = bearer(request)
     if (!authorization) return notFound()
 
-    const card = await loadCard(sessionId, authorization)
-    if (!card) return notFound()
+    const loaded = await loadCard(sessionId, authorization)
+    if (!loaded) return notFound()
+    // Fetched before the render: Satori can't draw a WebP (cardPhoto.ts).
+    const card = {
+        ...loaded,
+        user: { ...loaded.user, photo_url: await drawablePhoto(loaded.user.photo_url, { tag: "card/session" }) },
+    }
 
     const search = new URL(request.url).searchParams
     const format: SessionCardFormat = search.get("format") === "story" ? "story" : "post"
